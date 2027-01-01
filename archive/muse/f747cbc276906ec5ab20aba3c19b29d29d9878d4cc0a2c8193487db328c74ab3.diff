@@ -1,0 +1,100 @@
+diff --git a/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c b/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
+index 2ca95dd872a0fd66b5a94a0ce0c5f4ff3d74dd58..00810f4b4eb21831ff88871c6306aaa4bd5539c3 100644
+--- a/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
++++ b/drivers/pmdomain/mediatek/mtk-mfg-pmdomain.c
+@@ -9,6 +9,7 @@
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+ #include <linux/container_of.h>
++#include <linux/errno.h>
+ #include <linux/iopoll.h>
+ #include <linux/nvmem-provider.h>
+ #include <linux/mailbox_client.h>
+@@ -285,6 +286,7 @@ struct mtk_mfg_variant {
+ 	/** @turbo_below: opp indices below this value are considered turbo */
+ 	unsigned int turbo_below;
+ 	int (*init)(struct mtk_mfg *mfg);
++	int (*eb_on)(struct mtk_mfg *mfg);
+ };
+ 
+ static inline struct mtk_mfg *mtk_mfg_from_genpd(struct generic_pm_domain *pd)
+@@ -625,6 +627,7 @@ static const struct mtk_mfg_variant mtk_mfg_mt8196_variant = {
+ 	.num_regulators = ARRAY_SIZE(mtk_mfg_mt8196_regulators),
+ 	.turbo_below = 7,
+ 	.init = mtk_mfg_mt8196_init,
++	.eb_on = mtk_mfg_eb_on,
+ };
+ 
+ static void mtk_mfg_mbox_rx_callback(struct mbox_client *cl, void *mssg)
+@@ -718,7 +721,7 @@ static int mtk_mfg_power_on(struct generic_pm_domain *pd)
+ 	if (ret)
+ 		goto err_disable_eb_clk;
+ 
+-	ret = mtk_mfg_eb_on(mfg);
++	ret = mfg->variant->eb_on(mfg);
+ 	if (ret)
+ 		goto err_disable_clks;
+ 
+@@ -1049,33 +1052,43 @@ static int mtk_mfg_probe(struct platform_device *pdev)
+ }
+ 
+ /*
+- * RFC / Stage 2 skeleton: MT6899 (rodin, Mali-G720).
++ * MT6899 (rodin, Mali-G720), stage 4.
+  *
+- * Measured against the vendor GPUEB/gpufreq sources: the shared-memory magic
+- * GPUEB_MEM_MAGIC (0xBABADADA), the sleep magic 0x55667788 and the IPI
+- * command enum (0..18, CMD_NUM 19) match the MT6899 gpufreq ABI, so the
+- * MT8196 variant data is reused as a starting point only.
++ * The GPUEB mailbox RX offset (0xd8, see mtk-gpueb-mailbox) and the
++ * shared-memory/IPI ABI match the vendor gpufreq sources, but the
++ * MFG0/GPUEB power-on sequence does not: the vendor path goes
++ * through SPM mfg0_pwr_con and an SMC whose function ID and MFG0
++ * bits are not in the sources available here. Copying the MT8196
++ * RPC GHPM sequence (or its clocks/regulators/turbo threshold)
++ * would write unverified registers, so eb_on fails safe with
++ * -EOPNOTSUPP, before any register access, until the SMC/MFG0
++ * sequence is measured. Probe therefore fails cleanly and the
++ * compatible must stay out of DT until then.
+  *
+- * Not valid for MT6899 as-is, still to be implemented or verified:
+- * - GPUEB mailbox RX starts at 0xD8 on MT6899 (see mtk-gpueb-mailbox);
+- * - MFG0/GPUEB power-on: vendor uses SPM mfg0_pwr_con 0x1c001f04 and an SMC,
+- *   not the MT8196 RPC GHPM sequence;
+- * - clocks: MT6899 has mfgpll/mfgscpll, not "core"/"stack0"/"stack1";
+- * - the "hw-revision" resource read by mtk_mfg_mt8196_init is unverified;
+- * - vendor DT node is "mediatek,gpufreq" (gpufreq@13fbf000).
++ * Clocks are the MT6899 mfgpll/mfgscpll pair, not the MT8196
++ * "core"/"stack0"/"stack1" set. No regulator names are claimed:
++ * none are measured for MT6899 yet.
+  */
++static const char *const mtk_mfg_mt6899_clk_names[] = {
++	"mfgpll",
++	"mfgscpll",
++};
++
++static int mtk_mfg_mt6899_eb_on(struct mtk_mfg *mfg)
++{
++	dev_err(&mfg->pdev->dev,
++		"MT6899 GPUEB power-on (SMC/MFG0) not measured yet\n");
++	return -EOPNOTSUPP;
++}
++
+ static const struct mtk_mfg_variant mtk_mfg_mt6899_variant = {
+-	.clk_names = mtk_mfg_mt8196_clk_names,
+-	.num_clks = ARRAY_SIZE(mtk_mfg_mt8196_clk_names),
+-	.regulator_names = mtk_mfg_mt8196_regulators,
+-	.num_regulators = ARRAY_SIZE(mtk_mfg_mt8196_regulators),
+-	.turbo_below = 7,
+-	.init = mtk_mfg_mt8196_init,
++	.clk_names = mtk_mfg_mt6899_clk_names,
++	.num_clks = ARRAY_SIZE(mtk_mfg_mt6899_clk_names),
++	.eb_on = mtk_mfg_mt6899_eb_on,
+ };
+ 
+ static const struct of_device_id mtk_mfg_of_match[] = {
+ 	{ .compatible = "mediatek,mt8196-gpufreq", .data = &mtk_mfg_mt8196_variant },
+-	/* RFC / Stage 2 skeleton */
+ 	{ .compatible = "mediatek,mt6899-mfg", .data = &mtk_mfg_mt6899_variant },
+ 	{}
+ };

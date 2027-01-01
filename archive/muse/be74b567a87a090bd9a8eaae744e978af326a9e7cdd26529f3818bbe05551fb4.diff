@@ -1,0 +1,18 @@
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index 15c347f5e6604add880acb21a2a37709ea8a4e49..c0dabf6a882ef9c38075a6d8141b4bf4e083f089 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -19,11 +19,11 @@ properties:
+ 
+   clocks:
+     minItems: 1
+-    maxItems: 8
++    maxItems: 13
+ 
+   clock-names:
+     minItems: 1
+-    maxItems: 8
++    maxItems: 13
+ 
+   phys:
+     maxItems: 1

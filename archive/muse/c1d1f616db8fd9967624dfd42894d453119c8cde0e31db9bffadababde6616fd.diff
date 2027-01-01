@@ -1,0 +1,33 @@
+diff --git a/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml b/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
+index b5e07dd31085191866f033a3be3c7da9840e286c..58c72d87a80b52838a5f7d09e31f020a7ca25770 100644
+--- a/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
++++ b/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
+@@ -2,7 +2,7 @@
+ %YAML 1.2
+ ---
+ $id: http://devicetree.org/schemas/display/panel/xiaomi,rodin-o10.yaml#
+-$schema: /schemas/display/panel/panel-common.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
+ 
+ title: Xiaomi rodin O10 DSI panel (Stage 7, not hardware tested)
+ 
+@@ -52,10 +52,15 @@ unevaluatedProperties: false
+ 
+ examples:
+   - |
+-    panel@0 {
+-        compatible = "xiaomi,rodin-o10-42-02-0a";
+-        reg = <0>;
+-        status = "disabled";
++    dsi {
++        #address-cells = <1>;
++        #size-cells = <0>;
++
++        panel@0 {
++            compatible = "xiaomi,rodin-o10-42-02-0a";
++            reg = <0>;
++            status = "disabled";
++        };
+     };
+ 
+ ...

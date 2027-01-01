@@ -1,0 +1,64 @@
+diff --git a/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..83f3b0cc23286fc01a359ba27e6c948098611ecf
+--- /dev/null
++++ b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/net/wireless/mediatek,mt6899-consys.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek Connectivity Subsystem for MT6899 (Stage 8, not tested)
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Rodin MT6899 is a connv2 platform (vendor compatible
++  mediatek,mt6899-consys, consys@18000000; bloco AA2). The connv3
++  -ENODEV on this SoC is benign: no connv3 node exists. Wi-Fi
++  (gen4m_6899) and Bluetooth are vendor modules with no upstream
++  driver yet, and the reg size, clocks, supplies and pinctrl are
++  not extracted, so this binding only reserves the compatible
++  and nodes must stay disabled. No register is invented here.
++
++properties:
++  compatible:
++    const: mediatek,mt6899-consys
++
++  reg:
++    maxItems: 1
++
++  interrupts: true
++  clocks: true
++  clock-names: true
++  power-domains: true
++  memory-region: true
++
++required:
++  - compatible
++
++additionalProperties: true
++
++examples:
++  - |
++    consys {
++        compatible = "mediatek,mt6899-consys";
++        status = "disabled";
++    };
++
++...
+diff --git a/MAINTAINERS b/MAINTAINERS
+index be6068fbf3414b9f6c98ae36ae0e85a71c07002f..2334ec830132ebd6f1ec9f6b24b31d51aeed6569 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -16743,6 +16743,7 @@ MEDIATEK MT6899 RODIN STAGE7 BINDINGS
+ M:	Deivinho (Muse) <author@example.invalid>
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
++F:	Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+ F:	Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+ 
+ MEDIATEK MT76 WIRELESS LAN DRIVER

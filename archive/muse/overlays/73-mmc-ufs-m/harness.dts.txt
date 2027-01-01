@@ -1,0 +1,14 @@
+/dts-v1/;
+/* Standalone dtc harness for mt6899-storage.dtsi (authored, offline). */
+/ {
+	compatible = "mediatek,mt6899";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+	};
+};
+#include "mt6899-storage.dtsi"

@@ -1,0 +1,45 @@
+diff --git a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+index d03e4a9251635970d756bc0955f251d037b38bea..2fb06d903df7526bb5411261c6505e6c5c8c2fa0 100644
+--- a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
++++ b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+@@ -27,6 +27,9 @@ properties:
+       - mediatek,mt6795-power-controller
+       - mediatek,mt6858-power-controller
+       - mediatek,mt6893-power-controller
++      - mediatek,mt6899-hfrp-power-controller
++      - mediatek,mt6899-hwv-hfrp-power-controller
++      - mediatek,mt6899-power-controller
+       - mediatek,mt8167-power-controller
+       - mediatek,mt8173-power-controller
+       - mediatek,mt8183-power-controller
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index 33f37b72c58ea3e6efec786e5671fa16027b9748..3d68acc230e7ea72096ee88db93665acd6686f73 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -22,6 +22,7 @@
+ #include "mt6795-pm-domains.h"
+ #include "mt6858-pm-domains.h"
+ #include "mt6893-pm-domains.h"
++#include "mt6899-pm-domains.h"
+ #include "mt8167-pm-domains.h"
+ #include "mt8173-pm-domains.h"
+ #include "mt8183-pm-domains.h"
+@@ -1295,6 +1296,18 @@ static const struct of_device_id scpsys_of_match[] = {
+ 		.compatible = "mediatek,mt6893-power-controller",
+ 		.data = &mt6893_scpsys_data,
+ 	},
++	{
++		.compatible = "mediatek,mt6899-power-controller",
++		.data = &mt6899_scpsys_data,
++	},
++	{
++		.compatible = "mediatek,mt6899-hfrp-power-controller",
++		.data = &mt6899_hfrpsys_data,
++	},
++	{
++		.compatible = "mediatek,mt6899-hwv-hfrp-power-controller",
++		.data = &mt6899_hfrpsys_hwv_data,
++	},
+ 	{
+ 		.compatible = "mediatek,mt8167-power-controller",
+ 		.data = &mt8167_scpsys_data,

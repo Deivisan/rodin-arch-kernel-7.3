@@ -1,0 +1,14 @@
+diff --git a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+index d71e9d376c3758a8bf832276903b6befc747e803..b9fa5211e2a451bc2741fc97406d05e61b25d7b2 100644
+--- a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
++++ b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+@@ -31,6 +31,9 @@ properties:
+   power-domains: true
+   memory-region: true
+ 
++  status:
++    const: disabled
++
+ required:
+   - compatible
+ 

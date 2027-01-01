@@ -1,0 +1,17 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 47c6dc884d1ab9d7ef8bc1459e2ebd3ebf9baae4..7039474368c2c520ca06b4d5e85b435a3453a2dc 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -861,6 +861,12 @@ afe: audio-controller {
+ 	 * vusb33 = mt6368_vusb always-on no DT vivo; gate B3
+ 	 * (regulators/late_cleanup) decide antes do flip.
+ 	 */
++	/*
++	 * B5 USB gate pos-VV: no ssusb completo disabled ja
++	 * na serie (0108, DT vivo HH97). Flip okay segue
++	 * BLOQUEADO ate B1 clocks + B3 vusb33 provados e
++	 * phy/typec/extcon com driver; sem flip neste patch.
++	 */
+ 	ssusb: usb0@11201000 {
+ 		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+ 		reg = <0 0x11201000 0 0x2e00>, <0 0x11203e00 0 0x100>;

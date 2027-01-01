@@ -1,0 +1,52 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index f9dfc05380f927cb6f6160ca2c46c794b3279bec..3754d3faa809bf45275f66d2621b270119688ffd 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -58,9 +58,44 @@ memory@40000000 {
+ 	scpsys: power-controller@1c001000 { compatible = "mediatek,mt6899-scpsys", "syscon";
+ 		reg = <0x0 0x1c001000 0x0 0x1000>;
+ 		#power-domain-cells = <1>; status = "disabled"; };
+-	/* pinctrl: 16 blocos medidos, enderecos NAO-verificados - sem reg inventado */
+-	pio: pinctrl { compatible = "mediatek,mt6899-pinctrl";
+-		gpio-controller; #gpio-cells = <2>; status = "disabled"; };
++	/*
++	 * Pinctrl Stage 9 (DD4): 16 bases do comentario vendor
++	 * pinctrl-mt6899.c (GPIO + 15 IOCFG), ordem = base_names do
++	 * driver paris. Tamanho 0x1000 e convencao mt6878, NAO medido
++	 * (dtsi do SoC ausente do RAG; sem overlap, gap >= 0x10000).
++	 * EINT/sysirq e pinmux alternativo NAO extraidos: sem
++	 * interrupts/interrupt-controller e sem nos -pins (rodin.dts
++	 * vendor so prova dsi1_te interrupt-parent &pio <10 1 10 1>
++	 * e 11 pinmux nao-GPIO sem numero de mux; pinfunc ausente).
++	 * Disabled ate extrair dtsi/pinfunc e validar em hardware.
++	 */
++	pio: pinctrl@10005000 {
++		compatible = "mediatek,mt6899-pinctrl";
++		reg = <0x0 0x10005000 0x0 0x1000>,
++		      <0x0 0x11b30000 0x0 0x1000>,
++		      <0x0 0x11b40000 0x0 0x1000>,
++		      <0x0 0x11b50000 0x0 0x1000>,
++		      <0x0 0x11c30000 0x0 0x1000>,
++		      <0x0 0x11d40000 0x0 0x1000>,
++		      <0x0 0x11d50000 0x0 0x1000>,
++		      <0x0 0x11d60000 0x0 0x1000>,
++		      <0x0 0x11d70000 0x0 0x1000>,
++		      <0x0 0x11e10000 0x0 0x1000>,
++		      <0x0 0x11e20000 0x0 0x1000>,
++		      <0x0 0x11e50000 0x0 0x1000>,
++		      <0x0 0x11eb0000 0x0 0x1000>,
++		      <0x0 0x11f20000 0x0 0x1000>,
++		      <0x0 0x11f50000 0x0 0x1000>,
++		      <0x0 0x11f60000 0x0 0x1000>;
++		reg-names = "gpio", "iocfg_rt1", "iocfg_rt2", "iocfg_rt3",
++			    "iocfg_rb", "iocfg_bl", "iocfg_bm1", "iocfg_br",
++			    "iocfg_bm2", "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
++			    "iocfg_lb", "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
++		gpio-controller;
++		#gpio-cells = <2>;
++		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
++		status = "disabled";
++	};
+ 
+ 	/*
+ 	 * SPMI/PMIC Stage 6: base 0x1cc04000 measured (bloco-f),

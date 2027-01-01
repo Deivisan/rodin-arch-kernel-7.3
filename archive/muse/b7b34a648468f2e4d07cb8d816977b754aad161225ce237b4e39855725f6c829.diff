@@ -1,0 +1,31 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 6c5a3122a4ffcdf77e9eb05058306f5544596f5b..36db676efc42c1e6541487fd389d1b585e88bfbc 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -822,11 +822,23 @@ ufsphy: ufs-phy@112a0000 {
+ 			vcc-supply = <&mt6363_vemc>;
+ 			status = "disabled"; };
+ 
+-		/* GPU: nao instanciar ate mtk-mfg seguro (cer4cc) */
+-		gpu: gpu@13000000 { compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";
++		/*
++		 * GPU Mali-G720 (panthor): keep disabled. Binding
++		 * arm,mali-valhall-csf requires clocks, which are not
++		 * described yet (mfgpll/mfgscpll providers unmeasured),
++		 * and power-domains (mtk-mfg/GPUEB, bloco W/cer4cc),
++		 * iommus and mali_csffw.bin firmware are all missing.
++		 * Enabling before MFG power sequencing is safe risks
++		 * a hang on probe; do not flip status without them.
++		 */
++		gpu: gpu@13000000 {
++			compatible = "mediatek,mt6899-mali",
++				     "arm,mali-valhall-csf";
+ 			reg = <0x0 0x13000000 0x0 0x480000>;
+ 			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
+-			interrupt-names = "job", "mmu", "gpu"; status = "disabled"; };
++			interrupt-names = "job", "mmu", "gpu";
++			status = "disabled";
++		};
+ 	};
+ 
+ 	/*

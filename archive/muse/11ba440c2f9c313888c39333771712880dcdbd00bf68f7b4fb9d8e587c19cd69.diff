@@ -1,0 +1,74 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index b10b53d35025604345573902feb0e6fb6917cd72..0fbd26d7f8c5ddb4bbcfdf608fdb99dc8dd4baf9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -340,19 +340,24 @@ pio: pinctrl@10005000 {
+ 	};
+ 
+ 	/*
+-	 * SPMI/PMIC Stage 9: exact vendor node (mt6899.dts
++	 * SPMI/PMIC Stage 10: exact vendor node (mt6899.dts
+ 	 * spmi@1cc04000, kernel_device_modules-6.6). 6 reg ranges:
+ 	 * pmif/spmimst, pmif-m2/spmimst-m2, pmif-p/spmimst-p.
+ 	 * RCS IRQs on pio GPIO253/255 (level high = 4), then
+ 	 * pmif/nack GIC SPIs 833/832, 957/958, 865/864; no
+-	 * rcs_irq_p in vendor. Driver maps only the first master
+-	 * and fails closed on m2/p, and no RCS domain exists, so
+-	 * the whole bus stays disabled. MT6363 USID 4 (vendor
+-	 * mt6363.dtsi), MT6368 USID 5 (mt6368.dtsi second_pmic@5);
+-	 * master behind each USID unmeasured. REGULATOR_MT6363
+-	 * exists upstream but regulators stay disabled until the
+-	 * SPMI IRQ domain exists. Vendor irq-event-en/spmi-dev-mask
+-	 * props are not copied: no upstream consumer.
++	 * rcs_irq_p in vendor. USID -> master measured in vendor
++	 * spmi-mtk-pmif-core.c: spmi-dev-mask bit set routes to
++	 * pmif-m2, clear to the first pmif, none to pmif-p. Mask
++	 * 0x1000 routes only USID 12 to pmif-m2; MT6363 USID 4
++	 * (vendor mt6363.dtsi) and MT6368 USID 5 (mt6368.dtsi
++	 * second_pmic@5) sit behind the first pmif. Driver maps
++	 * pmif + pmif-m2, never touches pmif-p, and registers one
++	 * RCS domain for rcs_irq + rcs_irq_m2 with 3-cell child
++	 * specifiers; PMIC children are not interrupt controllers
++	 * so sub-devices find the SPMI domain as IRQ parent.
++	 * Whole bus and regulators stay disabled until pinctrl/GIC
++	 * parents and clocks are validated on hardware. Vendor
++	 * irq-event-en props are not copied: no upstream consumer.
+ 	 */
+ 	spmi: spmi@1cc04000 {
+ 		compatible = "mediatek,mt6899-spmi";
+@@ -372,18 +377,17 @@ spmi: spmi@1cc04000 {
+ 				  "spmi_nack_irq", "pmif_m2_irq",
+ 				  "spmi_m2_nack_irq", "pmif_p_irq",
+ 				  "spmi_p_nack_irq";
++		spmi-dev-mask = <0x1000>; /* only USID 12 on pmif-m2 */
+ 		#address-cells = <2>;
+ 		#size-cells = <0>;
+ 		interrupt-controller;
+-		#interrupt-cells = <1>;
++		#interrupt-cells = <3>; /* USID, peripheral, flags */
+ 		status = "disabled";
+ 
+ 		main_pmic: pmic@4 {
+ 			compatible = "mediatek,mt6363";
+-			reg = <4 0>; /* SPMI_USID */
+-			interrupts = <4>;
+-			interrupt-controller;
+-			#interrupt-cells = <2>;
++			reg = <4 0>; /* SPMI_USID, first pmif master */
++			interrupts = <4 0 4>; /* RCS, level high */
+ 
+ 			regulators {
+ 				compatible = "mediatek,mt6363-regulator";
+@@ -423,10 +427,8 @@ mt6363_vio18: vio18 {
+ 
+ 		second_pmic: second_pmic@5 {
+ 			compatible = "mediatek,mt6368";
+-			reg = <5 0>; /* SPMI_USID */
+-			interrupts = <5>;
+-			interrupt-controller;
+-			#interrupt-cells = <2>;
++			reg = <5 0>; /* SPMI_USID, first pmif master */
++			interrupts = <5 0 4>; /* RCS, level high */
+ 
+ 			regulators {
+ 				compatible = "mediatek,mt6368-regulator";

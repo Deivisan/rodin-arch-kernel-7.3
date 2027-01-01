@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Lane 31: divida binding mt6899-power.h (serie) x mediatek,mt6899-power.h (in-tree).
+
+Canonico: include/dt-bindings/power/mediatek,mt6899-power.h
+(convencao upstream dt-bindings/power/mediatek,mt*-power.h; todos os
+consumidores in-tree ja usam esse nome). O nome vendor mt6899-power.h
+so pode aparecer como proveniencia
+(kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h).
+
+Modos:
+  debt       estado atual (main f043fc2, series 128): PASS documentando
+             a divida conhecida; FAIL se ela mudar de forma (ID drift,
+             consumidor/patch novo no nome velho, in-tree divergente).
+  reconciled pos-emenda lane31: nenhum patch referencia o nome velho,
+             0064 cria o canonico verbatim do in-tree, 0127 nao toca
+             binding e inclui o canonico, SHA256SUMS conferem.
+
+check_texts() e puro (testavel sem escrita em disco, que o sandbox
+desta VM bloqueia via exec); check(root) le o repo e delega.
+NAO-FLASHABLE, HW=0. authorizes_flip e sempre False.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+CANON = "include/dt-bindings/power/mediatek,mt6899-power.h"
+NONCANON = "include/dt-bindings/power/mt6899-power.h"
+VENDOR_PROVENANCE = "kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h"
+GUARD = "_DT_BINDINGS_POWER_MEDIATEK_MT6899_POWER_H"
+DEBT_PATCH_PREFIXES = ("0064-", "0065-", "0081-", "0127-")
+CONSUMERS = (
+    ("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
+     "#include <dt-bindings/power/mediatek,mt6899-power.h>"),
+    ("Documentation/devicetree/bindings/power/mediatek,mt6899-power-controller.yaml",
+     "mediatek,mt6899-power.h"),
+    ("arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
+     "dt-bindings/power/mediatek,mt6899-power.h"),
+)
+
+SPM = ["MD", "CONN", "PERI_USB0", "PERI_AUDIO", "ADSP_AO",
+       "ADSP_INFRA", "ADSP_TOP_DORMANT"]
+HFRP = ["MM_INFRA", "ISP_VCORE", "ISP_MAIN", "ISP_TRAW", "ISP_DIP1",
+        "VDE0", "VDE1", "VEN0", "VEN1", "CAM_VCORE", "CAM_MAIN",
+        "CAM_MRAW", "CAM_SUBA", "CAM_SUBB", "CAM_SUBC", "CAM_CCU",
+        "CAM_CCU_AO", "DISP_VCORE", "DIS1_SHUTDOWN", "MML0_SHUTDOWN",
+        "MML1_SHUTDOWN", "DIS0_SHUTDOWN", "OVL0_SHUTDOWN", "DP_TX",
+        "CSI_RX"]
+EXPECTED = {f"MT6899_POWER_DOMAIN_{n}": i for i, n in enumerate(SPM)}
+EXPECTED.update({f"MT6899_POWER_DOMAIN_{n}": i for i, n in enumerate(HFRP)})
+# SPM e HFRP reusam valores, nao nomes: 7 + 25 macros + 2 NR = 34.
+EXPECTED["MT6899_SPM_POWER_DOMAIN_NR"] = 7
+EXPECTED["MT6899_HFRP_POWER_DOMAIN_NR"] = 25
+
+NONCANON_RE = re.compile(r"(?<!mediatek,)mt6899-power\.h")
+
+
+def parse_ids(text):
+    out = {}
+    for name, val in re.findall(r"#define\s+(MT6899_\w+)\s+(\d+)\s*$", text, re.M):
+        if name in out:
+            raise ValueError(f"dup define {name}")
+        out[name] = int(val)
+    return out
+
+
+def noncanon_refs(text):
+    return [ln for ln in text.splitlines()
+            if NONCANON_RE.search(ln) and VENDOR_PROVENANCE not in ln]
+
+
+def patch_sections(text):
+    parts = re.split(r"(?m)^(?=diff --git )", text)
+    out = []
+    for part in parts:
+        m = re.match(r"diff --git a/(\S+) b/(\S+)", part)
+        if m:
+            out.append((m.group(2), part))
+    return out
+
+
+def added_lines(section):
+    return [ln[1:] for ln in section.splitlines()
+            if ln.startswith("+") and not ln.startswith("+++")]
+
+
+def check_texts(canon, patches, consumers=None, sums=None,
+                noncanon_in_tree=False, stub=None, mode="debt"):
+    """canon: texto in-tree ou None; patches: {nome: texto};
+    consumers: {path: texto}; sums: texto SHA256SUMS ou None."""
+    e = []
+    info = {"mode": mode, "canon": CANON, "authorizes_flip": False}
+    if canon is None:
+        return {"ok": False, "errors": [f"in-tree canonico ausente: {CANON}"], **info}
+    info["canon_sha256"] = hashlib.sha256(canon.encode()).hexdigest()
+    info["canon_lines"] = len(canon.splitlines())
+    try:
+        ids = parse_ids(canon)
+    except ValueError as ex:
+        return {"ok": False, "errors": [str(ex)], **info}
+    if ids != EXPECTED:
+        e.append("in-tree IDs != esperado "
+                 f"(extra={sorted(set(ids) - set(EXPECTED))} "
+                 f"falta={sorted(set(EXPECTED) - set(ids))} "
+                 f"valor={[(k, ids[k], EXPECTED[k]) for k in ids.keys() & EXPECTED.keys() if ids[k] != EXPECTED[k]]})")
+    if f"#ifndef {GUARD}" not in canon or f"#define {GUARD}" not in canon:
+        e.append("in-tree guard nao canonico")
+    if noncanon_in_tree:
+        e.append(f"in-tree tambem tem o nome velho: {NONCANON}")
+    if stub is not None and stub != canon:
+        e.append("stub de teste diverge do canonico in-tree")
+    for rel, needle in CONSUMERS:
+        text = (consumers or {}).get(rel)
+        if text is not None:
+            if needle not in text:
+                e.append(f"consumidor sem canonico: {rel}")
+            if noncanon_refs(text):
+                e.append(f"consumidor com nome velho: {rel}")
+
+    if not patches:
+        e.append("patches/rodin vazio/ausente")
+    debt, series_ids, by_prefix = [], {}, {}
+    for name in sorted(patches):
+        text = patches[name]
+        by_prefix[name[:5]] = (name, text)
+        if noncanon_refs(text):
+            debt.append(name)
+        for path, section in patch_sections(text):
+            if path in (CANON, NONCANON):
+                for ln in added_lines(section):
+                    m = re.match(r"#define\s+(MT6899_\w+)\s+(\d+)\s*$", ln)
+                    if m:
+                        series_ids[m.group(1)] = int(m.group(2))
+    info["debt_patches"] = debt
+    info["series_ids"] = len(series_ids)
+
+    if mode == "debt":
+        unknown = [d for d in debt if not d.startswith(DEBT_PATCH_PREFIXES)]
+        if unknown:
+            e.append(f"nome velho fora da divida conhecida: {unknown}")
+        if not any(d.startswith("0064-") for d in debt):
+            e.append("divida esperada ausente em 0064 (ja reconciliado? --mode=reconciled)")
+        drift = [(k, series_ids[k], EXPECTED[k]) for k in series_ids
+                 if k not in EXPECTED or series_ids[k] != EXPECTED[k]]
+        if drift:
+            e.append(f"serie ID drift vs canonico: {drift}")
+        info["series_complete"] = series_ids == EXPECTED
+    elif mode == "reconciled":
+        if debt:
+            e.append(f"nome velho ainda na serie: {debt}")
+        if series_ids != EXPECTED:
+            e.append(f"serie IDs != canonico ({len(series_ids)}/34)")
+        hit = by_prefix.get("0064-")
+        if not hit:
+            e.append("0064 ausente")
+        else:
+            sections = dict(patch_sections(hit[1]))
+            if CANON not in sections:
+                e.append("0064 nao cria o canonico")
+            elif added_lines(sections[CANON]) != canon.splitlines():
+                e.append("0064 binding != in-tree verbatim")
+            if f"F:\t{CANON}" not in hit[1]:
+                e.append("0064 MAINTAINERS sem F: canonico")
+        hit = by_prefix.get("0127-")
+        if hit:
+            paths = [p for p, _ in patch_sections(hit[1])]
+            if CANON in paths or NONCANON in paths:
+                e.append("0127 ainda toca binding (deve ser so driver header)")
+            if "#include <dt-bindings/power/mediatek,mt6899-power.h>" not in hit[1]:
+                e.append("0127 driver header sem include canonico")
+        if sums is not None:
+            recorded = {}
+            for ln in sums.splitlines():
+                m = re.match(r"([0-9a-f]{64})\s+(\S+)$", ln.strip())
+                if m:
+                    recorded[m.group(2)] = m.group(1)
+            for prefix in DEBT_PATCH_PREFIXES:
+                hit = by_prefix.get(prefix)
+                if hit and hit[0] in recorded:
+                    actual = hashlib.sha256(hit[1].encode()).hexdigest()
+                    if recorded[hit[0]] != actual:
+                        e.append(f"SHA256SUMS stale: {hit[0]}")
+    else:
+        e.append(f"modo desconhecido: {mode}")
+    return {"ok": not e, "errors": e, **info}
+
+
+def check(root, mode="debt"):
+    root = Path(root)
+    canon_p = root / CANON
+    patches_dir = root / "patches/rodin"
+    patches = {p.name: p.read_text(errors="replace")
+               for p in sorted(patches_dir.glob("*.patch"))} \
+        if patches_dir.exists() else {}
+    consumers = {}
+    for rel, _ in CONSUMERS:
+        p = root / rel
+        if p.exists():
+            consumers[rel] = p.read_text(errors="replace")
+    stub_p = root / "tests/pmdomain-stub-include/dt-bindings/power/mediatek,mt6899-power.h"
+    sums_p = patches_dir / "SHA256SUMS"
+    return check_texts(
+        canon_p.read_text() if canon_p.exists() else None,
+        patches, consumers,
+        sums_p.read_text() if sums_p.exists() else None,
+        noncanon_in_tree=(root / NONCANON).exists(),
+        stub=stub_p.read_text() if stub_p.exists() else None,
+        mode=mode)
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    mode = "debt"
+    for a in sys.argv[1:]:
+        if a.startswith("--mode="):
+            mode = a.split("=", 1)[1]
+    root = Path(args[0]) if args else (
+        Path(__file__).resolve().parent.parent.parent
+        / "73-consolidado-local/repo")
+    r = check(root, mode)
+    print(json.dumps(r, indent=1, ensure_ascii=False))
+    sys.exit(0 if r["ok"] else 1)

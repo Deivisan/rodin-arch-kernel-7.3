@@ -1,0 +1,22 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index ad19ebf617952c6d00ff342ab59d7e5b0359086d..6f0e4062db63e74c4c4a321d255315e8ee7d5268 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -559,7 +559,7 @@ pio: pinctrl@10005000 {
+ 		#interrupt-cells = <2>;
+ 		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
+ 		mediatek,eint = <&eint>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	/* HH13: EINT vendor exato (mt6899.dts:14753), disabled.
+@@ -579,7 +579,7 @@ eint: apirq@11ce0000 {
+ 		interrupts = <0 910 4>; /* GIC_SPI 910 level-high */
+ 		mediatek,instance-num = <5>;
+ 		mediatek,total-pin-number = <256>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	/*

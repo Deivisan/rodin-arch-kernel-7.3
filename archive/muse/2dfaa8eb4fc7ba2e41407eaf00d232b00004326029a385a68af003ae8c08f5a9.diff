@@ -1,0 +1,13 @@
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+index 50125064d82a79e858f12a1180be1466deb3901e..75b05b48efce9d801f5254a9e4ef3e31b7694f79 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+@@ -67,7 +67,7 @@ properties:
+   mediatek,larb-id:
+     $ref: /schemas/types.yaml#/definitions/uint32
+     minimum: 0
+-    maximum: 31
++    maximum: 38
+     description: the hardware id of this larb. It's only required when this
+       hardware id is not consecutive from its M4U point of view.
+ 

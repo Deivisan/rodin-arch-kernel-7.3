@@ -1,0 +1,22 @@
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 04a0dfdd149f54ee8c83e14996b203d60a45ecd7..28e1cbea514fe972bdff992b58026f43af0c5eda 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -910,7 +910,7 @@ static struct iommu_device *mtk_iommu_probe_device(struct device *dev)
+ 		}
+ 	}
+ 
+-	for_each_set_bit(larbid, &larbid_msk, 32) {
++	for_each_set_bit(larbid, &larbid_msk, MTK_LARB_NR_MAX) {
+ 		larbdev = data->larb_imu[larbid].dev;
+ 		if (!larbdev)
+ 			return ERR_PTR(-EINVAL);
+@@ -951,7 +951,7 @@ static void mtk_iommu_release_device(struct device *dev)
+ 		larbid_msk |= BIT(larbid);
+ 	}
+ 
+-	for_each_set_bit(larbid, &larbid_msk, 32) {
++	for_each_set_bit(larbid, &larbid_msk, MTK_LARB_NR_MAX) {
+ 		larbdev = data->larb_imu[larbid].dev;
+ 		device_link_remove(dev, larbdev);
+ 	}

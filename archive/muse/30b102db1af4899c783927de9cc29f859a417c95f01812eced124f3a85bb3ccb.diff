@@ -1,0 +1,30 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 5cea5aff5b85e44a7c7210bfd660f0480f6594d7..cedbb68b04c6acdad47f23da79c39275dd34d268 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -503,6 +503,25 @@ imp_iic_wrap_n_clk: syscon@11f02000 {
+ 		reg = <0x0 0x112bb000 0x0 0x1000>; #clock-cells = <1>; status = "okay"; };
+ 	vlp_cksys_clk: syscon@1c013000 { compatible = "mediatek,mt6899-vlp_cksys", "syscon";
+ 		reg = <0x0 0x1c013000 0x0 0x1000>; #clock-cells = <1>; status = "okay"; };
++	/* B7a display syscons, DT vivo HH97, disabled. */
++	dispsys_config_clk: syscon@14000000 {
++		compatible = "mediatek,mt6899-mmsys0", "syscon";
++		reg = <0x0 0x14000000 0x0 0x1000>; #clock-cells = <1>;
++		status = "disabled"; };
++	dispsys1_config_clk: syscon@14200000 {
++		compatible = "mediatek,mt6899-mmsys1", "syscon";
++		reg = <0x0 0x14200000 0x0 0x1000>; #clock-cells = <1>;
++		mediatek,mm-hw-ccf = <&mm_hw_ccf>;
++		status = "disabled"; };
++	ovlsys_config_clk: syscon@14400000 {
++		compatible = "mediatek,mt6899-ovlsys_config", "syscon";
++		reg = <0x0 0x14400000 0x0 0x1000>; #clock-cells = <1>;
++		status = "disabled"; };
++	/* reg real 0x1163e000; vendor nomeia @1ec3e000. */
++	hfrpsys: power-controller@1163e000 {
++		compatible = "mediatek,mt6899-hfrpsys", "syscon";
++		reg = <0x0 0x1163e000 0x0 0x1000>;
++		#power-domain-cells = <1>; status = "disabled"; };
+ 	/* Vendor mt6899.dts:1998: clocks peri_audio/adsp_ao =
+ 	 * topckgen 37/52. Domain ctrl regs unmeasured upstream:
+ 	 * no driver data registered, disabled. IDs in

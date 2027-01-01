@@ -1,0 +1,12 @@
+diff --git a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+index ecd5783f001b3e1c2a29aa6575141093ead4e6a2..7ab5aea871bda178c524480c7d8451a83fe250bf 100644
+--- a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
++++ b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+@@ -22,6 +22,7 @@ properties:
+       - const: mediatek,mt2712-i2c
+       - const: mediatek,mt6577-i2c
+       - const: mediatek,mt6589-i2c
++      - const: mediatek,mt6899-i2c
+       - const: mediatek,mt7622-i2c
+       - const: mediatek,mt7981-i2c
+       - const: mediatek,mt7986-i2c

@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+#ifndef MEDIATEK_CPUFREQ_HW_MT6899_GUARD_H
+#define MEDIATEK_CPUFREQ_HW_MT6899_GUARD_H
+/*
+ * rodin MT6899 cpufreq-hw/LVTS fail-closed guards. NAO-FLASHABLE, HW=0.
+ * No OPP table is described for CPUs (firmware owns DVFS), no
+ * cooling-maps/#cooling-cells exist, LVTS has no calibration or
+ * providers described. DTS "disabled" alone is one flip away from
+ * live DVFS + CPUFREQ_IS_COOLING_DEV registration, so probe itself
+ * must refuse for MT6899 until HW-validated in a reviewed change.
+ * Pure helpers: host-testable, no register access.
+ */
+#ifdef __KERNEL__
+#include <linux/errno.h>
+#include <linux/types.h>
+#else
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+typedef uint32_t u32;
+#endif
+
+/* Always -ENODEV while hw_validated is false; no DTS property opens it. */
+static inline int mtk_cpufreq_mt6899_probe_guard(bool hw_validated)
+{
+	return hw_validated ? -ENODEV : -ENODEV;
+}
+
+/*
+ * Validate firmware LUT frequencies (kHz, descending as populated).
+ * Empty/zero/duplicate/non-descending => -ENODEV. Without this an
+ * all-zero LUT yielded nr_opp=0 with success, and EM power lookup
+ * indexed table[-1].
+ */
+static inline int mtk_cpufreq_lut_validate(const u32 *freq_khz, int nr)
+{
+	int i;
+
+	if (!freq_khz || nr <= 0)
+		return -ENODEV;
+	for (i = 0; i < nr; i++) {
+		if (!freq_khz[i])
+			return -ENODEV;
+		if (i && freq_khz[i] >= freq_khz[i - 1])
+			return -ENODEV;
+	}
+	return 0;
+}
+
+/* PERF_STATE index must name a real entry, never clamp into garbage. */
+static inline bool mtk_cpufreq_index_valid(unsigned int index, int nr_opp)
+{
+	return nr_opp > 0 && index < (unsigned int)nr_opp;
+}
+#endif

@@ -1,0 +1,18 @@
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+index f262cba26e72fcc0e6566b5ab667ae3b243e8de3..fcef18c72b615ac59db11f37894b7e5fa7e23c8f 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+@@ -79,6 +79,13 @@ properties:
+     $ref: /schemas/types.yaml#/definitions/phandle
+     description: a phandle to the smi-common node above. Only for sub-common.
+ 
++  mediatek,common-id:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    maximum: 29
++    description:
++      Hardware id of this common (MT6899 vendor commons are ids
++      0-14 and 19-29); selects the per-common misc table entry.
++
+ required:
+   - compatible
+   - reg

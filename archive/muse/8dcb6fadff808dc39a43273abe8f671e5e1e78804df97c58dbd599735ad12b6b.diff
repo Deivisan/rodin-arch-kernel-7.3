@@ -1,0 +1,116 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index ce5c8951ea4d7c91cdfa6c5c93d598ad16cd90b0..764bf55e1dec98d11f3ac8c8c3fb28ac4f6f4b5a 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -550,6 +550,15 @@ mt6368_vaud18: vaud18 {
+ 					regulator-enable-ramp-delay = <680>;
+ 					regulator-allowed-modes = <0 2>;
+ 				};
++				/* DT vivo HH97: VUSB always-on, ssusb vusb33 */
++				mt6368_vusb: vusb {
++					regulator-name = "mt6368_vusb";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++					regulator-always-on;
++				};
+ 			};
+ 		};
+ 
+@@ -664,8 +673,94 @@ afe: audio-controller {
+ 	 * ssusb_xhci no topckgen), phy e typec/extcon (ssusb_mux,
+ 	 * mt6375_typec) seguem nao extraidos: nao habilitar.
+ 	 */
+-	ssusb: usb {
++	/*
++	 * Bloco VV ssusb completo, extraido do DT vivo HH97
++	 * (rodin-live.dts:15793-15947), substitui B5 bloqueado
++	 * do bloco-nn. Tudo disabled, sem flip. Vendor-only
++	 * omitidos do no (sem binding upstream): mediatek,
++	 * force-vbus/clk-mgr/noise-still-tr/gen1-txdeemph,
++	 * syscon-wakeup=<&pericfg_ao 0x290 0x69>, hwrscs-vers=3,
++	 * vs-voter=<&mt6363 0x149a 1 1>, uds=<&usb_dp_selector
++	 * 0x13>, cdp-block, usb-psy-name/typec-name/port-name.
++	 * Typec vendor: mt6375 tcpc i2c@11f01000 addr 0x34
++	 * (pd_evt irq 120, role-def 5) + extcon-usb (vbus
++	 * mt6375_otg_vbus 5V/1.8A, endpoint <-> mtu3 port) +
++	 * typec_mux_switch + usb_dp_selector abaixo; nos
++	 * mt6375/extcon sem driver upstream: nao portados.
++	 * phys vendor sem phy-names: u2 celula 3, u3 celula 4.
++	 * vusb33 = mt6368_vusb always-on no DT vivo; gate B3
++	 * (regulators/late_cleanup) decide antes do flip.
++	 */
++	ssusb: usb0@11201000 {
+ 		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
++		reg = <0 0x11201000 0 0x2e00>, <0 0x11203e00 0 0x100>;
++		reg-names = "mac", "ippc";
++		interrupts = <0 697 4>; /* GIC_SPI 697 level-high */
++		clocks = <&topckgen_clk 39>, <&topckgen_clk 40>,
++			 <&pericfg_ao_clk 40>;
++		clock-names = "sys_ck", "host_ck", "frmcnt_ck";
++		phys = <&u2port0 3>, <&u3port0 4>;
++		vusb33-supply = <&mt6368_vusb>;
++		power-domains = <&scpsys 2>;
++		dr_mode = "otg";
++		maximum-speed = "high-speed";
++		wakeup-source;
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++		status = "disabled";
++
++		usb_host: xhci0@11200000 {
++			compatible = "mediatek,mtk-xhci";
++			reg = <0 0x11200000 0 0x1000>;
++			reg-names = "mac";
++			interrupts = <0 698 4>; /* GIC_SPI 698 */
++			clocks = <&clk26m>;
++			clock-names = "sys_ck";
++			/* vendor okay + mediatek,usb-offload; aqui nao */
++			status = "disabled";
++		};
++	};
++	/* DT vivo usb-phy0@11c90000 mediatek,xsphy, sem driver
++	 * upstream mt6899: estrutura fiel, disabled. nvmem
++	 * intr/term_cal (efuse u2-phy-data@1cc) omitido: pai
++	 * efuse nao portado. Calibracao vendor no recibo VV.
++	 */
++	u3phy: usb-phy0@11c90000 {
++		compatible = "mediatek,xsphy";
++		reg = <0 0x11c93000 0 0x200>;
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++		status = "disabled";
++
++		u2port0: usb2-phy0@11c90000 {
++			reg = <0 0x11c90000 0 0x400>;
++			clocks = <&clk26m>;
++			clock-names = "ref";
++			#phy-cells = <1>;
++			status = "disabled";
++		};
++
++		u3port0: usb3-phy0@11c93000 {
++			reg = <0 0x11c93400 0 0x500>;
++			clocks = <&clk26m>;
++			clock-names = "ref";
++			#phy-cells = <1>;
++			status = "disabled";
++		};
++	};
++	typec_mux_switch: typec-mux-switch {
++		compatible = "mediatek,typec_mux_switch";
++		orientation-switch;
++		mode-switch;
++		accessory;
++		status = "disabled";
++	};
++	usb_dp_selector: usb-dp-selector@10005600 {
++		compatible = "mediatek,usb_dp_selector";
++		reg = <0 0x10005600 0 0x04>;
++		reg-names = "usb_dp_reg";
+ 		status = "disabled";
+ 	};
+ 	/* Vendor mt6899.dts consys: 25 regs medidos, disabled. */

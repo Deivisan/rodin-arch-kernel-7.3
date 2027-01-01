@@ -1,0 +1,47 @@
+diff --git a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
+index 474f786c9d2e874e14c547ea1aaf3b78194e1f10..7b421ff165cca0a1946bc69164fef37a5467ce66 100644
+--- a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
++++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
+@@ -45,6 +45,10 @@ properties:
+       - description: IOCFG TM1 block
+       - description: IOCFG TM2 block
+ 
++  mediatek,eint:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: External interrupt controller for GPIO EINTs.
++
+   reg-names:
+     items:
+       - const: gpio
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 16835662a1af87d25381780fe7697980428259c6..17967f9adacd5d12ac9415962f1e21b7488a45d3 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -384,6 +384,27 @@ pio: pinctrl@10005000 {
+ 		interrupt-controller;
+ 		#interrupt-cells = <2>;
+ 		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
++		mediatek,eint = <&eint>;
++		status = "disabled";
++	};
++
++	/* HH13: EINT vendor exato (mt6899.dts:14753), disabled.
++	 * mediatek,pins (131 entradas GPIO0-130+235-255) nao
++	 * copiado: binding upstream nao provado. Enable so
++	 * apos pio probe validado (plano hh13).
++	 */
++	eint: apirq@11ce0000 {
++		compatible = "mediatek,mt6983-eint";
++		reg = <0x0 0x11ce0000 0x0 0x1000>,
++		      <0x0 0x11de0000 0x0 0x1000>,
++		      <0x0 0x11ee0000 0x0 0x1000>,
++		      <0x0 0x11fe0000 0x0 0x1000>,
++		      <0x0 0x1c01e000 0x0 0x1000>;
++		reg-names = "eint-e", "eint-s", "eint-w", "eint-n",
++			    "eint-c";
++		interrupts = <0 910 4>; /* GIC_SPI 910 level-high */
++		mediatek,instance-num = <5>;
++		mediatek,total-pin-number = <256>;
+ 		status = "disabled";
+ 	};
+ 

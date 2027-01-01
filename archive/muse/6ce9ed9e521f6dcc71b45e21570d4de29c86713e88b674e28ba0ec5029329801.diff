@@ -1,0 +1,52 @@
+diff --git a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..2cdae05ef6d43514404c658ac009782d40063ab5
+--- /dev/null
++++ b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/sound/mediatek,mt6899-afe.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek Audio Front End for MT6899 (Stage 7, not tested)
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Rodin audio is the vendor mt6899mt6368 card (MT6368 codec, AW882xx
++  smart PA at I2C 0x34/0x35 and RT5512 in vendor rodin.dts). The AFE
++  register map, clock list and DMA channels are not extracted yet, so
++  no AFE driver data is registered and nodes must stay disabled. This
++  binding only reserves the compatible; no register is invented here.
++
++properties:
++  compatible:
++    const: mediatek,mt6899-afe
++
++  reg:
++    maxItems: 1
++
++  interrupts:
++    maxItems: 1
++
++  clocks: true
++  clock-names: true
++  power-domains: true
++  memory-region: true
++
++required:
++  - compatible
++
++additionalProperties: true
++
++examples:
++  - |
++    afe {
++        compatible = "mediatek,mt6899-afe";
++        status = "disabled";
++    };
++
++...

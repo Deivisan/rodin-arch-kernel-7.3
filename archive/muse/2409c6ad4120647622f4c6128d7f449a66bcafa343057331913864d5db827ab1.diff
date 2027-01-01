@@ -1,0 +1,107 @@
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
+index 27ffbccc2a082eb04ec4b4c8463e0e38e19c4ffb..449b66359556f8cd7276a060cabad336389c474e 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
+@@ -30,6 +30,7 @@ properties:
+           - mediatek,mt8183-dsi
+           - mediatek,mt8186-dsi
+           - mediatek,mt8188-dsi
++          - mediatek,mt6899-dsi
+       - items:
+           - enum:
+               - mediatek,mt6795-dsi
+diff --git a/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml b/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..b5e07dd31085191866f033a3be3c7da9840e286c
+--- /dev/null
++++ b/Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
+@@ -0,0 +1,61 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/display/panel/xiaomi,rodin-o10.yaml#
++$schema: /schemas/display/panel/panel-common.yaml#
++
++title: Xiaomi rodin O10 DSI panel (Stage 7, not hardware tested)
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Vendor rodin.dts (RAG rodin-gm30-v143) instantiates two DSC video
++  panel variants under dsi0: o10_42_02_0a and o10_36_02_0b, both with
++  reset GPIO41, pm-enable GPIO64, dvdd GPIO72, ESD IRQ GPIO122 and
++  MT6368 vio28/vibr supplies. Panel timings, init sequence and the
++  MT6899 disp/DSI register map are not extracted yet, so no panel or
++  DSI driver data is registered; nodes using this binding must stay
++  disabled until those are measured. No register is invented here.
++
++allOf:
++  - $ref: panel-common.yaml#
++
++properties:
++  compatible:
++    enum:
++      - xiaomi,rodin-o10-42-02-0a
++      - xiaomi,rodin-o10-36-02-0b
++
++  reg:
++    maxItems: 1
++
++  reset-gpios:
++    maxItems: 1
++    description: Panel reset, GPIO41 in vendor rodin.dts.
++
++  enable-gpios:
++    maxItems: 1
++    description: Panel pm-enable, GPIO64 in vendor rodin.dts.
++
++  vio18-supply:
++    description: MT6368 vio28 in vendor rodin.dts.
++
++  vibr30-supply:
++    description: MT6368 vibr in vendor rodin.dts.
++
++required:
++  - compatible
++  - reg
++
++unevaluatedProperties: false
++
++examples:
++  - |
++    panel@0 {
++        compatible = "xiaomi,rodin-o10-42-02-0a";
++        reg = <0>;
++        status = "disabled";
++    };
++
++...
+diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+index 29f431fcdcd5f0b3e82266ef14df4c267aef12fd..91ea3d8fe412aa553d7fc78e8c6be99a499a29ba 100644
+--- a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
++++ b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+@@ -29,6 +29,7 @@ properties:
+       - mediatek,mt8195-lvts-mcu
+       - mediatek,mt8196-lvts-ap
+       - mediatek,mt8196-lvts-mcu
++      - mediatek,mt6899-lvts
+ 
+   reg:
+     maxItems: 1
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 782389bd5cd3d9e0117ebdfae707e1f61cb3e772..831c28438efb2f88219cfb5845f1aa077de6771f 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -16739,6 +16739,11 @@ F:	include/dt-bindings/reset/mediatek,mt6735-mfgcfg.h
+ F:	include/dt-bindings/reset/mediatek,mt6735-pericfg.h
+ F:	include/dt-bindings/reset/mediatek,mt6735-vdecsys.h
+ 
++MEDIATEK MT6899 RODIN STAGE7 BINDINGS
++M:	Deivinho (Muse) <author@example.invalid>
++S:	Maintained
++F:	Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
++
+ MEDIATEK MT76 WIRELESS LAN DRIVER
+ M:	Felix Fietkau <nbd@nbd.name>
+ M:	Lorenzo Bianconi <lorenzo@kernel.org>

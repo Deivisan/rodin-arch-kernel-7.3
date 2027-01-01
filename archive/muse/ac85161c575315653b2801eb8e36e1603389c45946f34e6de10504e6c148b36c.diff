@@ -1,0 +1,25 @@
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 8580295a189e05901fcfa91d021901d5c8e0c624..04a0dfdd149f54ee8c83e14996b203d60a45ecd7 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -1572,7 +1572,7 @@ static const struct dev_pm_ops mtk_iommu_pm_ops = {
+  */
+ static const struct mtk_iommu_iova_region mt6899_multi_dom_mm[] __maybe_unused = {
+ #if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+-	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = SZ_4K,		.size = SZ_16G - SZ_4K },
+ 	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
+ 	{ .iova_base = 0x108000000ULL,	.size = SZ_64M }, /* CCU0 */
+ 	{ .iova_base = 0x10c000000ULL,	.size = SZ_64M }, /* CCU1 */
+@@ -1583,9 +1583,9 @@ static const struct mtk_iommu_iova_region mt6899_multi_dom_mm[] __maybe_unused =
+ 
+ static const struct mtk_iommu_iova_region mt6899_multi_dom_apu[] __maybe_unused = {
+ #if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+-	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = SZ_4K,		.size = SZ_16G - SZ_4K },
+ 	{ .iova_base = SZ_4K,		.size = SZ_512M - SZ_4K }, /* SECURE */
+-	{ .iova_base = SZ_1G,		.size = SZ_1G * 3 }, /* APU_CODE */
++	{ .iova_base = SZ_1G,		.size = 3ULL * SZ_1G }, /* APU_CODE */
+ 	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
+ 	{ .iova_base = SZ_512M,		.size = SZ_512M }, /* APU_INVALID */
+ #endif

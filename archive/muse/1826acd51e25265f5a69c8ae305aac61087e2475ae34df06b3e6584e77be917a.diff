@@ -1,0 +1,363 @@
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 44d62aeb6e13168b008e59787c1e5fc6f7c0ee31..b26b417e197c42983fa742da0c801a86182f7082 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30231,7 +30231,7 @@ MEDIATEK MT6899 CLOCK DRIVERS
+ M:	Deivinho (Muse) <author@example.invalid>
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+-F:	drivers/clk/mediatek/clk-mt6899.c
++F:	drivers/clk/mediatek/clk-mt6899*
+ F:	include/dt-bindings/clock/mt6899-clk.h
+ 
+ MEDIATEK MT6899 PINCTRL DRIVER
+diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
+index 801f7f9ea0963790b2d0d5f4d8a687b96ef7facb..03e896223f066795360e413583e32558a51a3125 100644
+--- a/drivers/clk/mediatek/Kconfig
++++ b/drivers/clk/mediatek/Kconfig
+@@ -128,13 +128,15 @@ config COMMON_CLK_MT6899
+ 	tristate "Clock driver for MediaTek MT6899"
+ 	depends on ARM64 || COMPILE_TEST
+ 	select COMMON_CLK_MEDIATEK
++	select COMMON_CLK_MEDIATEK_PLL
++	select COMMON_CLK_MEDIATEK_PLLFHCTL
+ 	select REGMAP_MMIO
+ 	help
+-	  This driver supports MediaTek MT6899 topckgen mux clocks,
+-	  registering the vendor-order mux range 0..52. Parent
+-	  PLL/factor clocks are not registered yet, so this is
+-	  opt-in only (no default) until the apmixed table lands
+-	  and the DT node can be added safely.
++	  This driver supports MediaTek MT6899 topckgen mux clocks
++	  (vendor-order mux range 0..52), apmixedsys PLLs and
++	  vlp_cksys mux clocks. Parent PLL/factor clocks are not
++	  all registered yet, so this is opt-in only (no default)
++	  until the DT nodes can be added safely.
+ 
+ config COMMON_CLK_MT6735
+ 	tristate "Main clock drivers for MediaTek MT6735"
+diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
+index 0eb0c40c3d8d3714282482c063ac13edab0ddfdc..a88e54033b80143e4057e211f01a628a245ed044 100644
+--- a/drivers/clk/mediatek/Makefile
++++ b/drivers/clk/mediatek/Makefile
+@@ -151,7 +151,7 @@ obj-$(CONFIG_COMMON_CLK_MT8195_VDOSYS) += clk-mt8195-vdo0.o clk-mt8195-vdo1.o
+ obj-$(CONFIG_COMMON_CLK_MT8195_VENCSYS) += clk-mt8195-venc.o
+ obj-$(CONFIG_COMMON_CLK_MT8195_VPPSYS) += clk-mt8195-vpp0.o clk-mt8195-vpp1.o
+ obj-$(CONFIG_COMMON_CLK_MT8195_WPESYS) += clk-mt8195-wpe.o
+-obj-$(CONFIG_COMMON_CLK_MT6899)	+= clk-mt6899.o
++obj-$(CONFIG_COMMON_CLK_MT6899)	+= clk-mt6899.o clk-mt6899-apmixedsys.o clk-mt6899-vlpckgen.o
+ obj-$(CONFIG_COMMON_CLK_MT8196) += clk-mt8196-apmixedsys.o clk-mt8196-topckgen.o \
+ 				   clk-mt8196-topckgen2.o clk-mt8196-vlpckgen.o \
+ 				   clk-mt8196-peri_ao.o
+diff --git a/drivers/clk/mediatek/clk-mt6899-apmixedsys.c b/drivers/clk/mediatek/clk-mt6899-apmixedsys.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f709993e70712fbc72f22622b529ad83404d7f46
+--- /dev/null
++++ b/drivers/clk/mediatek/clk-mt6899-apmixedsys.c
+@@ -0,0 +1,184 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6899 apmixedsys PLL driver (Stage 5 RFC).
++ *
++ * Register offsets, set/clr enable bits and pcw layout are from the
++ * vendor clk-mt6899.c in the reference corpus (oppo-mt6899-kdm).
++ * Only PLL_SETCLR entries are registered: mainpll, univpll, mmpll,
++ * imgpll and tvdpll use the vendor HW-voter (PLL_HWV_SETCLR) and are
++ * deliberately excluded until a hw-voter driver exists. Enabling a
++ * HW-voter PLL through the plain set/clr path is not proven safe.
++ */
++#include <dt-bindings/clock/mt6899-clk.h>
++
++#include <linux/clk-provider.h>
++#include <linux/delay.h>
++#include <linux/io.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++
++#include "clk-mtk.h"
++#include "clk-pll.h"
++
++#define AP_PLL_CON3		0x00c
++#define APLL1_TUNER_CON0	0x040
++#define APLL2_TUNER_CON0	0x044
++#define APLL1_CON0		0x328
++#define APLL1_CON1		0x32c
++#define APLL1_CON2		0x330
++#define APLL2_CON0		0x33c
++#define APLL2_CON1		0x340
++#define APLL2_CON2		0x344
++#define MSDCPLL_CON0		0x360
++#define MSDCPLL_CON1		0x364
++#define EMIPLL_CON0		0x3b0
++#define EMIPLL_CON1		0x3b4
++#define EMIPLL2_CON0		0x3c0
++#define EMIPLL2_CON1		0x3c4
++#define ADSPPLL_CON0		0x380
++#define ADSPPLL_CON1		0x384
++
++/* vendor setclr_data: en 0x914, set 0x918, clr 0x91c */
++#define PLL_EN		0x914
++#define PLL_EN_SET	0x918
++#define PLL_EN_CLR	0x91c
++
++#define MT6899_PLL_FMAX		(3800UL * MHZ)
++#define MT6899_PLL_FMIN		(1500UL * MHZ)
++#define MT6899_INTEGER_BITS	8
++
++static int mt6899_pll_is_prepared(struct clk_hw *hw)
++{
++	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
++
++	return !!(readl(pll->base_addr + PLL_EN) &
++		  BIT(pll->data->pll_en_bit));
++}
++
++static int mt6899_pll_prepare(struct clk_hw *hw)
++{
++	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
++
++	writel(BIT(pll->data->pll_en_bit), pll->base_addr + PLL_EN_SET);
++	usleep_range(20, 40);
++
++	return 0;
++}
++
++static void mt6899_pll_unprepare(struct clk_hw *hw)
++{
++	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
++
++	writel(BIT(pll->data->pll_en_bit), pll->base_addr + PLL_EN_CLR);
++}
++
++static const struct clk_ops mt6899_pll_ops = {
++	.is_prepared = mt6899_pll_is_prepared,
++	.prepare = mt6899_pll_prepare,
++	.unprepare = mt6899_pll_unprepare,
++	.recalc_rate = mtk_pll_recalc_rate,
++	.determine_rate = mtk_pll_determine_rate,
++	.set_rate = mtk_pll_set_rate,
++};
++
++#define PLL_SETCLR_MT6899(_id, _name, _reg, _en_bit, _flags, _pd_reg,	\
++			  _tuner_reg, _tuner_en_reg, _tuner_en_bit, _pcw_reg, _pcwbits) { \
++	.id = _id,							\
++	.name = _name,							\
++	.reg = _reg,							\
++	.flags = _flags,						\
++	.fmax = MT6899_PLL_FMAX,					\
++	.fmin = MT6899_PLL_FMIN,					\
++	.pd_reg = _pd_reg,						\
++	.pd_shift = 24,							\
++	.tuner_reg = _tuner_reg,					\
++	.tuner_en_reg = _tuner_en_reg,			\
++	.tuner_en_bit = _tuner_en_bit,					\
++	.pcw_reg = _pcw_reg,						\
++	.pcw_shift = 0,							\
++	.pcwbits = _pcwbits,						\
++	.pcwibits = MT6899_INTEGER_BITS,				\
++	.en_reg = PLL_EN,						\
++	.en_set_reg = PLL_EN_SET,					\
++	.en_clr_reg = PLL_EN_CLR,					\
++	.pll_en_bit = _en_bit,						\
++	.ops = &mt6899_pll_ops,						\
++}
++
++/* en_bit/pcw from vendor apmixed_plls[] PLL_SETCLR entries */
++static const struct mtk_pll_data apmixed_plls[] = {
++	PLL_SETCLR_MT6899(CLK_APMIXED_APLL2, "apll2", APLL2_CON0, 0, 0,
++			  APLL2_CON1, APLL2_TUNER_CON0, AP_PLL_CON3, 5, APLL2_CON2, 32),
++	PLL_SETCLR_MT6899(CLK_APMIXED_APLL1, "apll1", APLL1_CON0, 1, 0,
++			  APLL1_CON1, APLL1_TUNER_CON0, AP_PLL_CON3, 0, APLL1_CON2, 32),
++	PLL_SETCLR_MT6899(CLK_APMIXED_EMIPLL2, "emipll2", EMIPLL2_CON0, 2,
++			  PLL_AO, EMIPLL2_CON1, 0, 0, 0, EMIPLL2_CON1, 22),
++	PLL_SETCLR_MT6899(CLK_APMIXED_MSDCPLL, "msdcpll", MSDCPLL_CON0, 5,
++			  0, MSDCPLL_CON1, 0, 0, 0, MSDCPLL_CON1, 22),
++	PLL_SETCLR_MT6899(CLK_APMIXED_EMIPLL, "emipll", EMIPLL_CON0, 9,
++			  PLL_AO, EMIPLL_CON1, 0, 0, 0, EMIPLL_CON1, 22),
++	PLL_SETCLR_MT6899(CLK_APMIXED_ADSPPLL, "adsppll", ADSPPLL_CON0, 14,
++			  0, ADSPPLL_CON1, 0, 0, 0, ADSPPLL_CON1, 22),
++};
++
++static int clk_mt6899_apmixed_probe(struct platform_device *pdev)
++{
++	struct clk_hw_onecell_data *clk_data;
++	int r;
++
++	clk_data = mtk_alloc_clk_data(CLK_APMIXED_NR_CLK);
++	if (!clk_data)
++		return -ENOMEM;
++
++	r = mtk_clk_register_plls(&pdev->dev, apmixed_plls,
++				  ARRAY_SIZE(apmixed_plls), clk_data);
++	if (r)
++		goto free_data;
++
++	r = of_clk_add_hw_provider(pdev->dev.of_node,
++				   of_clk_hw_onecell_get, clk_data);
++	if (r)
++		goto unregister_plls;
++
++	platform_set_drvdata(pdev, clk_data);
++
++	return 0;
++
++unregister_plls:
++	mtk_clk_unregister_plls(apmixed_plls, ARRAY_SIZE(apmixed_plls),
++				clk_data);
++free_data:
++	mtk_free_clk_data(clk_data);
++
++	return r;
++}
++
++static void clk_mt6899_apmixed_remove(struct platform_device *pdev)
++{
++	struct clk_hw_onecell_data *clk_data = platform_get_drvdata(pdev);
++
++	of_clk_del_provider(pdev->dev.of_node);
++	mtk_clk_unregister_plls(apmixed_plls, ARRAY_SIZE(apmixed_plls),
++				clk_data);
++	mtk_free_clk_data(clk_data);
++}
++
++static const struct of_device_id of_match_clk_mt6899_apmixed[] = {
++	{ .compatible = "mediatek,mt6899-apmixedsys" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, of_match_clk_mt6899_apmixed);
++
++static struct platform_driver clk_mt6899_apmixed_drv = {
++	.probe = clk_mt6899_apmixed_probe,
++	.remove = clk_mt6899_apmixed_remove,
++	.driver = {
++		.name = "clk-mt6899-apmixedsys",
++		.of_match_table = of_match_clk_mt6899_apmixed,
++	},
++};
++module_platform_driver(clk_mt6899_apmixed_drv);
++
++MODULE_DESCRIPTION("MediaTek MT6899 apmixedsys clocks driver");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/clk/mediatek/clk-mt6899-vlpckgen.c b/drivers/clk/mediatek/clk-mt6899-vlpckgen.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3dd430a443cd575dc8e0d8800cedc175d4a3d40
+--- /dev/null
++++ b/drivers/clk/mediatek/clk-mt6899-vlpckgen.c
+@@ -0,0 +1,116 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6899 vlp_cksys driver (Stage 5 RFC).
++ *
++ * Mux register layout, parents and update shifts for the SPMI and
++ * DVFSRC muxes are from the vendor clk-mt6899.c in the reference
++ * corpus (oppo-mt6899-kdm): VLP_CLK_CFG_2 at 0x30, update at 0x04,
++ * spmi_m lsb 8 width 3 update shift 9, dvfsrc lsb 16 width 1
++ * update shift 10. Remaining vendor muxes are not registered yet.
++ */
++#include <dt-bindings/clock/mt6899-clk.h>
++
++#include <linux/clk-provider.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++
++#include "clk-mtk.h"
++#include "clk-mux.h"
++
++#define VLP_CLK_CFG_UPDATE	0x0004
++#define VLP_CLK_CFG_2		0x0030
++#define VLP_CLK_CFG_2_SET	0x0034
++#define VLP_CLK_CFG_2_CLR	0x0038
++
++static DEFINE_SPINLOCK(mt6899_vlp_lock);
++
++static const struct mtk_fixed_factor vlp_divs[] = {
++	FACTOR(CLK_VLP_CK_AXI_VLP, "vlp_axi_vlp_ck", "vlp_axi_vlp_sel",
++	       1, 1),
++	FACTOR(CLK_VLP_CK_VLP_26M_AVS, "vlp_vlp_26m_avs_ck",
++	       "tck_26m_mx9_ck", 1, 1),
++	FACTOR(CLK_VLP_CK_INFRA_26M, "vlp_infra_26m_ck",
++	       "tck_26m_mx9_ck", 1, 1),
++};
++
++static const char * const vlp_spmi_m_parents[] = {
++	"tck_26m_mx9_ck",
++	"osc_d32",
++	"osc_d20",
++	"mainpll_d7_d8",
++	"osc_d40",
++};
++
++static const char * const vlp_dvfsrc_parents[] = {
++	"tck_26m_mx9_ck",
++	"osc_d20",
++};
++
++static const struct mtk_mux vlp_muxes[] = {
++	MUX_CLR_SET_UPD(CLK_VLP_CK_SPMI_M_MST_SEL, "vlp_spmi_m_sel",
++			vlp_spmi_m_parents, VLP_CLK_CFG_2,
++			VLP_CLK_CFG_2_SET, VLP_CLK_CFG_2_CLR, 8, 3,
++			VLP_CLK_CFG_UPDATE, 9),
++	MUX_CLR_SET_UPD(CLK_VLP_CK_DVFSRC_SEL, "vlp_dvfsrc_sel",
++			vlp_dvfsrc_parents, VLP_CLK_CFG_2,
++			VLP_CLK_CFG_2_SET, VLP_CLK_CFG_2_CLR, 16, 1,
++			VLP_CLK_CFG_UPDATE, 10),
++};
++
++static int clk_mt6899_vlp_probe(struct platform_device *pdev)
++{
++	struct clk_hw_onecell_data *clk_data;
++	void __iomem *base;
++	int r;
++
++	base = devm_platform_ioremap_resource(pdev, 0);
++	if (IS_ERR(base))
++		return PTR_ERR(base);
++
++	clk_data = mtk_alloc_clk_data(CLK_VLP_CK_NR_CLK);
++	if (!clk_data)
++		return -ENOMEM;
++
++	mtk_clk_register_factors(vlp_divs, ARRAY_SIZE(vlp_divs), clk_data);
++	mtk_clk_register_muxes(&pdev->dev, vlp_muxes, ARRAY_SIZE(vlp_muxes),
++			       base, &mt6899_vlp_lock, clk_data);
++
++	r = of_clk_add_hw_provider(pdev->dev.of_node,
++				   of_clk_hw_onecell_get, clk_data);
++	if (r) {
++		mtk_free_clk_data(clk_data);
++		return r;
++	}
++
++	platform_set_drvdata(pdev, clk_data);
++
++	return 0;
++}
++
++static void clk_mt6899_vlp_remove(struct platform_device *pdev)
++{
++	struct clk_hw_onecell_data *clk_data = platform_get_drvdata(pdev);
++
++	of_clk_del_provider(pdev->dev.of_node);
++	mtk_free_clk_data(clk_data);
++}
++
++static const struct of_device_id of_match_clk_mt6899_vlp[] = {
++	{ .compatible = "mediatek,mt6899-vlp_cksys" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, of_match_clk_mt6899_vlp);
++
++static struct platform_driver clk_mt6899_vlp_drv = {
++	.probe = clk_mt6899_vlp_probe,
++	.remove = clk_mt6899_vlp_remove,
++	.driver = {
++		.name = "clk-mt6899-vlpckgen",
++		.of_match_table = of_match_clk_mt6899_vlp,
++	},
++};
++module_platform_driver(clk_mt6899_vlp_drv);
++
++MODULE_DESCRIPTION("MediaTek MT6899 vlp_cksys clocks driver");
++MODULE_LICENSE("GPL");

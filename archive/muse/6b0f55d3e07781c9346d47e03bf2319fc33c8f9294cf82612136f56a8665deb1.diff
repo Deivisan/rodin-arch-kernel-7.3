@@ -1,0 +1,14 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index bc944cee0773a401d97ee99ae22d01a468b979ae..ea9de227eafd2c99f2e6bff68ce1d8202c6a941d 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -239,6 +239,9 @@ CONFIG_DEVTMPFS=y
+ CONFIG_DEVTMPFS_MOUNT=y
+ CONFIG_FS_ENCRYPTION=y
+ CONFIG_CRYPTO_AES=y
++CONFIG_CRYPTO_AES_ARM64_CE_BLK=y
++CONFIG_CRYPTO_AES_ARM64_CE_CCM=y
++CONFIG_CRYPTO_GHASH_ARM64_CE=y
+ CONFIG_CRYPTO_SHA256=y
+ CONFIG_CRYPTO_CHACHA20=m
+ CONFIG_CRYPTO_ZSTD=m

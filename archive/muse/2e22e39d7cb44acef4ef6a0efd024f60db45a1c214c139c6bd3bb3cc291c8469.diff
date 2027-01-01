@@ -1,0 +1,188 @@
+diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
+index 6a72d63f3781900f5e06aebafeed8d27ba1cd1c5..22405da6688d2d06888bcbd3ea707fd0129e7e11 100644
+--- a/Documentation/admin-guide/kernel-parameters.txt
++++ b/Documentation/admin-guide/kernel-parameters.txt
+@@ -6724,6 +6724,13 @@ Kernel parameters
+ 			writable aliases in the direct map for regions outside
+ 			of the kernel image. [arm64]
+ 
++	rodin_videolfb.videolfb_simpledrm=
++			[DRM] Register a simple-framebuffer device from the
++			MediaTek LK atag,videolfb chosen property (Xiaomi
++			rodin).  Format: <bool>.  Default off; requires
++			CONFIG_DRM_RODIN_VIDEOLFB.  As a module, pass
++			videolfb_simpledrm=1 to insmod/modprobe instead.
++
+ 	rockchip.usb_uart
+ 			[EARLY]
+ 			Enable the uart passthrough on the designated usb port
+diff --git a/drivers/gpu/drm/sysfb/Kconfig b/drivers/gpu/drm/sysfb/Kconfig
+index f7e48178885ee80bd96b9a9ca530a68184a14cd1..716b59aadcdb08003bb13d03a83025cc3c2770b3 100644
+--- a/drivers/gpu/drm/sysfb/Kconfig
++++ b/drivers/gpu/drm/sysfb/Kconfig
+@@ -70,6 +70,22 @@ config DRM_SIMPLEDRM
+ 	  buffer, size, and display format must be provided via device tree's
+ 	  simple-framebuffer node.
+ 
++config DRM_RODIN_VIDEOLFB
++	tristate "MediaTek LK videolfb bridge for rodin (MT6899)"
++	depends on DRM_SIMPLEDRM && OF
++	help
++	  Register a simple-framebuffer platform device from the
++	  /chosen atag,videolfb property left by the MediaTek LK on
++	  the Xiaomi rodin, so simpledrm can drive the LK scanout
++	  buffer before the vendor mediatek-drm modules load.
++
++	  Inert unless rodin_videolfb.videolfb_simpledrm=1 is on the
++	  kernel command line (or videolfb_simpledrm=1 at insmod).
++	  The simple-framebuffer device must be unbound before
++	  mediatek-drm loads.
++
++	  If M is selected the module will be called rodin-videolfb.
++
+ config DRM_VESADRM
+ 	tristate "VESA framebuffer driver"
+ 	depends on DRM && MMU && X86 && (!SYSFB_SIMPLEFB || COMPILE_TEST)
+diff --git a/drivers/gpu/drm/sysfb/Makefile b/drivers/gpu/drm/sysfb/Makefile
+index 85c9087ab03dae85e03456e4706004db1d74f6e0..6e6e6a7355570eb3a39ea33ac9c4e678688f9f1a 100644
+--- a/drivers/gpu/drm/sysfb/Makefile
++++ b/drivers/gpu/drm/sysfb/Makefile
+@@ -10,4 +10,5 @@ obj-$(CONFIG_DRM_COREBOOTDRM)	+= corebootdrm.o
+ obj-$(CONFIG_DRM_EFIDRM)	+= efidrm.o
+ obj-$(CONFIG_DRM_OFDRM)		+= ofdrm.o
+ obj-$(CONFIG_DRM_SIMPLEDRM)	+= simpledrm.o
++obj-$(CONFIG_DRM_RODIN_VIDEOLFB) += rodin-videolfb.o
+ obj-$(CONFIG_DRM_VESADRM)	+= vesadrm.o
+diff --git a/drivers/gpu/drm/sysfb/rodin-videolfb.c b/drivers/gpu/drm/sysfb/rodin-videolfb.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..5788c332d601b80012cef2035447b5ecef4cad17
+--- /dev/null
++++ b/drivers/gpu/drm/sysfb/rodin-videolfb.c
+@@ -0,0 +1,127 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Bridge between the MediaTek LK "atag,videolfb" chosen property and
++ * simpledrm, for the Xiaomi rodin (MT6899) panel.
++ *
++ * Opt-in only: nothing is registered unless videolfb_simpledrm=1 is
++ * passed as a module parameter (cmdline:
++ * rodin_videolfb.videolfb_simpledrm=1, or insmod ...=1).  The DD6
++ * __setup() form never fired when built as a module; module_param
++ * works for both =m (preferred, hh63) and =y.
++ *
++ * Geometry (1220x2712, stride ALIGN(1220,32)*4, a8r8g8b8) is assumed
++ * from the vendor driver and must be revalidated against the live DT.
++ * Handoff: userspace must unbind simple-framebuffer before loading
++ * mediatek-drm (it never calls drm_aperture_remove_*()).
++ */
++#include <linux/align.h>
++#include <linux/init.h>
++#include <linux/ioport.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/moduleparam.h>
++#include <linux/of.h>
++#include <linux/platform_data/simplefb.h>
++#include <linux/platform_device.h>
++#include <linux/string.h>
++#include <linux/types.h>
++#include <linux/unaligned.h>
++
++#define RODIN_PANEL_WIDTH	1220
++#define RODIN_PANEL_HEIGHT	2712
++#define RODIN_PANEL_STRIDE	(ALIGN(RODIN_PANEL_WIDTH, 32) * 4)
++#define RODIN_FB_SIZE		(RODIN_PANEL_STRIDE * RODIN_PANEL_HEIGHT)
++#define RODIN_TAG_HDR_SIZE	20	/* u64+u32+u32+u32, then lcmname[] */
++
++static bool videolfb_simpledrm;
++module_param(videolfb_simpledrm, bool, 0444);
++MODULE_PARM_DESC(videolfb_simpledrm,
++		 "Register simple-framebuffer from LK atag,videolfb (default off)");
++
++static struct platform_device *rodin_simplefb_pdev;
++
++static const struct simplefb_platform_data rodin_simplefb_data = {
++	.width = RODIN_PANEL_WIDTH,
++	.height = RODIN_PANEL_HEIGHT,
++	.stride = RODIN_PANEL_STRIDE,
++	.format = "a8r8g8b8",
++};
++
++static int __init rodin_videolfb_init(void)
++{
++	struct device_node *chosen;
++	struct resource res = { };
++	const void *prop;
++	u64 fb_base;
++	u32 islcmfound, fps, vram;
++	int len = 0, ret;
++
++	if (!videolfb_simpledrm)
++		return 0;
++
++	chosen = of_find_node_by_path("/chosen");
++	if (!chosen)
++		return -ENODEV;
++	prop = of_get_property(chosen, "atag,videolfb", &len);
++	of_node_put(chosen);
++	if (!prop || len < RODIN_TAG_HDR_SIZE + 1)
++		return -ENODEV;
++
++	/* LE layout written by LK; do not cast (alignment/endianness). */
++	fb_base = get_unaligned_le64(prop);
++	islcmfound = get_unaligned_le32(prop + 8);
++	fps = get_unaligned_le32(prop + 12);
++	vram = get_unaligned_le32(prop + 16);
++	if (!fb_base || !islcmfound || !*((const char *)prop + RODIN_TAG_HDR_SIZE))
++		return -ENODEV;
++	if (fb_base & ~PAGE_MASK)
++		return -EINVAL;
++	if (check_add_overflow(fb_base, (u64)RODIN_FB_SIZE, &fb_base))
++		return -EINVAL;
++	fb_base -= RODIN_FB_SIZE;
++	if (vram < RODIN_FB_SIZE)
++		return -EINVAL;
++	if (vram < 3 * RODIN_FB_SIZE)
++		pr_warn("rodin-videolfb: vram %u < triple-buffer %d, scan-out unverified\n",
++			vram, 3 * RODIN_FB_SIZE);
++
++	res.start = fb_base;
++	res.end = res.start + RODIN_FB_SIZE - 1;
++	res.flags = IORESOURCE_MEM;
++	res.name = "BOOTFB";
++
++	rodin_simplefb_pdev = platform_device_alloc("simple-framebuffer", 0);
++	if (!rodin_simplefb_pdev)
++		return -ENOMEM;
++	ret = platform_device_add_resources(rodin_simplefb_pdev, &res, 1);
++	if (ret)
++		goto err_put;
++	ret = platform_device_add_data(rodin_simplefb_pdev,
++				       &rodin_simplefb_data,
++				       sizeof(rodin_simplefb_data));
++	if (ret)
++		goto err_put;
++	ret = platform_device_add(rodin_simplefb_pdev);
++	if (ret)
++		goto err_put;
++	pr_info("rodin-videolfb: %dx%d stride %d at %pa (vram %u, fps %u, lcm %s)\n",
++		RODIN_PANEL_WIDTH, RODIN_PANEL_HEIGHT, RODIN_PANEL_STRIDE,
++		&res.start, vram, fps, (const char *)prop + RODIN_TAG_HDR_SIZE);
++	return 0;
++err_put:
++	platform_device_put(rodin_simplefb_pdev);
++	rodin_simplefb_pdev = NULL;
++	return ret;
++}
++
++static void __exit rodin_videolfb_exit(void)
++{
++	platform_device_unregister(rodin_simplefb_pdev);
++	rodin_simplefb_pdev = NULL;
++}
++
++module_init(rodin_videolfb_init);
++module_exit(rodin_videolfb_exit);
++
++MODULE_DESCRIPTION("MediaTek LK videolfb to simple-framebuffer bridge (rodin)");
++MODULE_LICENSE("GPL");

@@ -1,0 +1,42 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index aea0a9e84626ee30498a3db27c674bdcd8faf9bf..85cb730c382dcdd2b90a00d6092444ac6284c53d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1096,4 +1096,37 @@ gce_m: gce@1e990000 {
+ 		#mbox-cells = <3>;
+ 		status = "disabled";
+ 	};
++
++	thermal-zones {
++		/* HH14: skeleton only. LVTS channel mapping and trip
++		 * thresholds are NOT verified from vendor DT/RAG yet;
++		 * zones stay disabled until measured on hardware.
++		 */
++		cpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&lvts 0>;
++			status = "disabled";
++			trips {
++				cpu-crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++		gpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&lvts 1>;
++			status = "disabled";
++			trips {
++				gpu-crit {
++					temperature = <125000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++	};
+ };

@@ -1,0 +1,47 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index f51851bb9eae498128271c4ef2539f03e15c6c38..ad19ebf617952c6d00ff342ab59d7e5b0359086d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -453,7 +453,7 @@ dramc-rk1@33fff0000 {
+ 
+ 	/* Clocks: enderecos medidos, sem driver 7.3 (RFC 0007) */
+ 	hw_ccf: syscon@10320000 { compatible = "mediatek,mt6899-hw_ccf", "syscon";
+-		reg = <0x0 0x10320000 0x0 0x2000>; status = "disabled"; };
++		reg = <0x0 0x10320000 0x0 0x2000>; status = "okay"; };
+ 	/*
+ 	 * Stage13: remaining vendor clock syscons, exact regs
+ 	 * (mt6899.dts:1736-1760,2094-2097), no driver data yet.
+@@ -471,19 +471,19 @@ mminfra_hwv: syscon@1c000000 {
+ 	infra_infracfg_ao_clk: syscon@10001000 {
+ 		compatible = "mediatek,mt6899-infra_infracfg_ao_reg", "syscon";
+ 		reg = <0x0 0x10001000 0x0 0x1000>; #clock-cells = <1>;
+-		status = "disabled"; };
++		status = "okay"; };
+ 	vlpcfg_bus: syscon@1c00c000 {
+ 		compatible = "mediatek,mt6899-vlpcfg_bus", "syscon";
+-		reg = <0x0 0x1c00c000 0x0 0x1000>; status = "disabled"; };
++		reg = <0x0 0x1c00c000 0x0 0x1000>; status = "okay"; };
+ 	/* Stage10: hw_ccf votes HW-voter PLLs (CG_9) e SPI (CG_3/4/5). */
+ 	topckgen_clk: syscon@10000000 { compatible = "mediatek,mt6899-topckgen", "syscon";
+ 		reg = <0x0 0x10000000 0x0 0x1000>; #clock-cells = <1>;
+-		mediatek,hardware-voter = <&hw_ccf>; status = "disabled"; };
++		mediatek,hardware-voter = <&hw_ccf>; status = "okay"; };
+ 	apmixedsys_clk: syscon@1000c000 { compatible = "mediatek,mt6899-apmixedsys", "syscon";
+ 		reg = <0x0 0x1000c000 0x0 0x1000>; #clock-cells = <1>;
+-		mediatek,hardware-voter = <&hw_ccf>; status = "disabled"; };
++		mediatek,hardware-voter = <&hw_ccf>; status = "okay"; };
+ 	pericfg_ao_clk: syscon@11036000 { compatible = "mediatek,mt6899-pericfg_ao", "syscon";
+-		reg = <0x0 0x11036000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++		reg = <0x0 0x11036000 0x0 0x1000>; #clock-cells = <1>; status = "okay"; };
+ 	/* Stage13 I2C main-clock wraps, vendor mt6899.dts:1795,1855-1878. */
+ 	imp_iic_wrap_c_clk: syscon@11284000 {
+ 		compatible = "mediatek,mt6899-imp_iic_wrap_c", "syscon";
+@@ -502,7 +502,7 @@ imp_iic_wrap_n_clk: syscon@11f02000 {
+ 	ufscfg_pdn_clk: syscon@112bb000 { compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
+ 		reg = <0x0 0x112bb000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
+ 	vlp_cksys_clk: syscon@1c013000 { compatible = "mediatek,mt6899-vlp_cksys", "syscon";
+-		reg = <0x0 0x1c013000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++		reg = <0x0 0x1c013000 0x0 0x1000>; #clock-cells = <1>; status = "okay"; };
+ 	/* Vendor mt6899.dts:1998: clocks peri_audio/adsp_ao =
+ 	 * topckgen 37/52. Domain ctrl regs unmeasured upstream:
+ 	 * no driver data registered, disabled. IDs in

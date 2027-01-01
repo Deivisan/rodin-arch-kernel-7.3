@@ -1,0 +1,12 @@
+diff --git a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
+index 3bf3eb1f872891b0198a2af412255a1b77661fb3..685939406b72440eae63a57acd6fd3130d7825fd 100644
+--- a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
++++ b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
+@@ -50,6 +50,7 @@ properties:
+               - mediatek,mt6589-spi
+               - mediatek,mt6765-spi
+               - mediatek,mt6893-spi
++              - mediatek,mt6899-spi
+               - mediatek,mt6991-spi
+               - mediatek,mt7622-spi
+               - mediatek,mt8135-spi

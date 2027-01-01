@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Testes lane31 em memoria (exec nao escreve nesta VM): checker
+debt/reconciled + emenda idempotente + mutacoes fail-closed."""
+import hashlib
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import check_binding_power as cb  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location(
+    "emenda_series", HERE / "emenda-series.py")
+em = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(em)
+
+CANON = cb.CANON
+REAL_CANON = (HERE.parent.parent / "73-consolidado-local/repo" / CANON).read_text()
+
+SPM = ["MD", "CONN", "PERI_USB0", "PERI_AUDIO", "ADSP_AO",
+       "ADSP_INFRA", "ADSP_TOP_DORMANT"]
+HFRP = cb.HFRP
+
+P0064 = """From abc Mon Sep 17 00:00:00 2001
+Subject: [PATCH 64/86] dt-bindings: pinctrl/power: measured MT6899
+
+FF5: scpsys domain IDs from the vendor header,
+no driver data registered.
+
+Signed-off-by: Deivinho (Muse) <author@example.invalid>
+---
+ MAINTAINERS                                  |  2 ++
+ include/dt-bindings/pinctrl/mt6899-pinfunc.h | 32 ++++++++++++++++++++
+ include/dt-bindings/power/mt6899-power.h     | 16 ++++++++++
+ 3 files changed, 50 insertions(+)
+ create mode 100644 include/dt-bindings/power/mt6899-power.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -1 +1,2 @@
++F:\tinclude/dt-bindings/power/mt6899-power.h
+diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
+new file mode 100644
+index 000000000..48fdfe283
+--- /dev/null
++++ b/include/dt-bindings/power/mt6899-power.h
+@@ -0,0 +1,16 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++#ifndef _DT_BINDINGS_POWER_MT6899_POWER_H
++#define _DT_BINDINGS_POWER_MT6899_POWER_H
++
++/* Vendor mt6899-power.h IDs, measured. No upstream scpsys
++ * driver data yet: consumers must stay disabled.
++ */
+""" + "".join(f"+#define MT6899_POWER_DOMAIN_{n}\t\t\t{i}\n"
+              for i, n in enumerate(SPM)) + """
++#endif
+-- 
+2.56.1
+"""
+
+P0065 = ("Subject: [PATCH] arm64: dts: stage11\n---\n"
+         "+ * dt-bindings/power/mt6899-power.h (vendor header).\n-- \n")
+P0081 = ("Subject: [PATCH] dt-bindings: fix YAML audit\n---\n"
+         "+F:\tinclude/dt-bindings/power/mt6899-power.h\n"
+         "-F:\tinclude/dt-bindings/power/mt6899-power.h\n-- \n")
+
+P0127 = """From 3d55913 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] pmdomain: mediatek: add MT6899 power domain data header
+
+Add drivers/pmdomain/mediatek/mt6899-pm-domains.h with the MT6899
+domain data taken from the vendor driver (mtk-scpsys-mt6899.c,
+kernel_device_modules-6.6), and extend the existing
+dt-bindings/power/mt6899-power.h with the HFRP IDs and domain
+counts the header indexes by.
+
+Signed-off-by: Deivinho (Muse) <author@example.invalid>
+---
+ drivers/pmdomain/mediatek/mt6899-pm-domains.h | 302 ++++++++++++++++++
+ include/dt-bindings/power/mt6899-power.h      |  39 ++-
+ 2 files changed, 339 insertions(+), 2 deletions(-)
+ create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h
+
+diff --git a/drivers/pmdomain/mediatek/mt6899-pm-domains.h b/drivers/pmdomain/mediatek/mt6899-pm-domains.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/pmdomain/mediatek/mt6899-pm-domains.h
+@@ -0,0 +1,1 @@
++#include <dt-bindings/power/mt6899-power.h>
+diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
+index 48fdfe283..d2297130a 100644
+--- a/include/dt-bindings/power/mt6899-power.h
++++ b/include/dt-bindings/power/mt6899-power.h
+@@ -12,5 +18,34 @@
+ #define MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT\t6
++#define MT6899_SPM_POWER_DOMAIN_NR\t\t7
+""" + "".join(f"+#define MT6899_POWER_DOMAIN_{n}\t\t{i}\n"
+              for i, n in enumerate(HFRP)) + """+#define MT6899_HFRP_POWER_DOMAIN_NR\t\t25
++
+ #endif
+-- 
+2.56.1
+"""
+
+PATCHES = {
+    "0064-dt-bindings-pinctrl-power.patch": P0064,
+    "0065-arm64-dts.patch": P0065,
+    "0081-dt-bindings-fix.patch": P0081,
+    "0127-pmdomain-header.patch": P0127,
+}
+CONSUMERS = {"drivers/pmdomain/mediatek/mt6899-pm-domains.h":
+             "#include <dt-bindings/power/mediatek,mt6899-power.h>\n"}
+SUMS = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  {n}\n"
+               for n, t in PATCHES.items())
+
+
+def check(patches, mode, canon=REAL_CANON, consumers=CONSUMERS, sums=SUMS):
+    return cb.check_texts(canon, patches, consumers, sums, mode=mode)
+
+
+class Lane31(unittest.TestCase):
+    def test_debt_pass_e_reconciled_fail_antes(self):
+        r = check(PATCHES, "debt")
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(len(r["debt_patches"]), 4)
+        self.assertTrue(r["series_complete"])  # IDs serie == canonico
+        self.assertFalse(r["authorizes_flip"])
+        self.assertFalse(check(PATCHES, "reconciled")["ok"])
+
+    def test_emenda_reconcilia_e_idempotente(self):
+        out, sums, changed = em.transform(PATCHES, REAL_CANON, SUMS)
+        self.assertEqual(len(changed), 4)
+        rec = check(out, "reconciled", sums=sums)
+        self.assertTrue(rec["ok"], rec["errors"])
+        self.assertEqual(rec["debt_patches"], [])
+        self.assertEqual(rec["series_ids"], 34)
+        out2, _, changed2 = em.transform(out, REAL_CANON, sums)
+        self.assertEqual(changed2, [])
+        self.assertEqual(out2, out)
+
+    def test_emenda_0064_verbatim_e_0127_sem_binding(self):
+        out, _, _ = em.transform(PATCHES, REAL_CANON, SUMS)
+        p64 = out["0064-dt-bindings-pinctrl-power.patch"]
+        sections = dict(cb.patch_sections(p64))
+        self.assertEqual(cb.added_lines(sections[CANON]),
+                         REAL_CANON.splitlines())
+        self.assertIn("3 files changed, 88 insertions(+)", p64)
+        self.assertIn("F:\t" + CANON, p64)
+        p127 = out["0127-pmdomain-header.patch"]
+        self.assertNotIn("diff --git a/include/dt-bindings/power/", p127)
+        self.assertIn(
+            "#include <dt-bindings/power/mediatek,mt6899-power.h>", p127)
+        self.assertIn("1 file changed, 302 insertions(+)", p127)
+
+    def test_mutacao_id_drift_intree(self):
+        canon = REAL_CANON.replace("MT6899_POWER_DOMAIN_CONN\t\t\t1",
+                                    "MT6899_POWER_DOMAIN_CONN\t\t\t9")
+        self.assertNotEqual(canon, REAL_CANON)
+        self.assertFalse(check(PATCHES, "debt", canon=canon)["ok"])
+
+    def test_mutacao_consumidor_nome_velho(self):
+        cons = {"drivers/pmdomain/mediatek/mt6899-pm-domains.h":
+                "#include <dt-bindings/power/mt6899-power.h>\n"}
+        self.assertFalse(check(PATCHES, "debt", consumers=cons)["ok"])
+
+    def test_mutacao_patch_novo_nome_velho(self):
+        patches = dict(PATCHES)
+        patches["0129-novo.patch"] = \
+            "+#include <dt-bindings/power/mt6899-power.h>\n"
+        self.assertFalse(check(patches, "debt")["ok"])
+
+    def test_mutacao_sha_stale_pos_emenda(self):
+        out, sums, _ = em.transform(PATCHES, REAL_CANON, SUMS)
+        stale = ("b" if sums[0] != "b" else "c") + sums[1:]
+        self.assertFalse(check(out, "reconciled", sums=stale)["ok"])
+
+    def test_emenda_base_velha_0127_fail_closed(self):
+        patches = dict(PATCHES)
+        patches["0127-pmdomain-header.patch"] = \
+            "Subject: [PATCH] quarentena velha\n"
+        with self.assertRaises(em.EmendaError):
+            em.transform(patches, REAL_CANON, SUMS)
+
+    def test_proveniencia_vendor_nao_e_divida(self):
+        patches = dict(PATCHES)
+        patches["0130-doc.patch"] = (
+            "+ * kernel_device_modules-6.6/include/dt-bindings/power/"
+            "mt6899-power.h\n")
+        self.assertTrue(check(patches, "debt")["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

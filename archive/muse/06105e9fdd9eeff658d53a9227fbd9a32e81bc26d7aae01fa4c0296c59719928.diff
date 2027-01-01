@@ -1,0 +1,34 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index edbca705d6a9ea8b3f4e196a3a42919967ec42ff..ac671d50c800e934790308b7397915fd93d1a305 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -794,6 +794,11 @@ rtc {
+ 	dsi0: dsi@1420a000 {
+ 		compatible = "mediatek,mt6899-dsi";
+ 		reg = <0x0 0x1420a000 0x0 0x1000>;
++		interrupts = <0 488 4>;
++		clocks = <&dispsys1_config_clk 29>,
++			 <&dispsys1_config_clk 53>, <&dsiphy0>;
++		clock-names = "engine", "digital", "hs";
++		phys = <&dsiphy0>; phy-names = "dphy";
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 		status = "disabled";
+@@ -803,6 +808,9 @@ panel@0 {
+ 			reg = <0>;
+ 			reset-gpios = <&pio 41 0>;
+ 			enable-gpios = <&pio 64 0>;
++			dvdd-gpios = <&pio 72 0>;
++			vio18-supply = <&mt6368_vio28>;
++			vibr30-supply = <&mt6368_vibr>;
+ 			status = "disabled";
+ 		};
+ 
+@@ -818,6 +826,7 @@ dsiphy0: phy@11e90000 {
+ 		compatible = "mediatek,mt6899-mipi-dphy";
+ 		reg = <0x0 0x11e90000 0x0 0x1000>;
+ 		#phy-cells = <0>;
++		#clock-cells = <0>;
+ 		status = "disabled";
+ 	};
+ 	/* B7b pipeline minimo DT vivo HH97, disabled. */

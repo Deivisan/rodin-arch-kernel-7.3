@@ -1,0 +1,51 @@
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+index ab5b780cb83a708a3897ca1a440131d97b56c3a6..29e115faf8aa71baf97cbbeee45c043f349095a2 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+@@ -13,6 +13,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt8196-gpueb-mbox
++      - mediatek,mt6899-gpueb-mbox
+ 
+   reg:
+     items:
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 9c4d9cfe342468f9bffe4b914afda8e6325b4877..d9563c9cd4b99b02644787f54d83a28e386702f9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -808,16 +808,22 @@ apu_iommu1: iommu@19015000 {
+ 	 */
+ 	opp_table_cpu_l: opp-table-cpu-l {
+ 		compatible = "operating-points-v2";
++		opp-shared;
++		status = "disabled";
+ 		opp-300000000 { opp-hz = /bits/ 64 <300000000>; };
+ 		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
+ 	};
+ 	opp_table_cpu_m: opp-table-cpu-m {
+ 		compatible = "operating-points-v2";
++		opp-shared;
++		status = "disabled";
+ 		opp-400000000 { opp-hz = /bits/ 64 <400000000>; };
+ 		opp-3000000000 { opp-hz = /bits/ 64 <3000000000>; };
+ 	};
+ 	opp_table_cpu_b: opp-table-cpu-b {
+ 		compatible = "operating-points-v2";
++		opp-shared;
++		status = "disabled";
+ 		opp-1000000000 { opp-hz = /bits/ 64 <1000000000>; };
+ 		opp-3250000000 { opp-hz = /bits/ 64 <3250000000>; };
+ 	};
+@@ -836,6 +842,11 @@ scp: scp@1c400000 {
+ 		status = "disabled";
+ 	};
+ 	/* GCE vendor #mbox-cells=<3>, upstream usa <2> */
++	gpueb_mbox: mailbox {
++		compatible = "mediatek,mt6899-gpueb-mbox";
++		#mbox-cells = <1>;
++		status = "disabled";
++	};
+ 	gce: gce@1e980000 {
+ 		compatible = "mediatek,mt6899-gce";
+ 		reg = <0x0 0x1e980000 0x0 0x4000>;

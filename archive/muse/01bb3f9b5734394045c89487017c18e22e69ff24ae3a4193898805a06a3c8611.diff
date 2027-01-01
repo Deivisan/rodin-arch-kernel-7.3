@@ -1,0 +1,1220 @@
+diff --git a/README.md b/README.md
+index 196c0d7a468d32ae79165b9076f75af3a2a8b8d5..226b9c2747f1fa09049621747e709cb3f236c1ea 100644
+--- a/README.md
++++ b/README.md
+@@ -34,8 +34,8 @@
+ 📱 Hardware    ░░░░░░░░░░   0,00%           (0/190 — nada provado no aparelho)
+ 🚦 Gates       G0/G2/G4 PARTIAL · G1 FAIL · G3 STALE · G5 🔒 (0/6 PASS, lane 28)
+ 🌿 Branches    só main — 59 branches swarm/* consolidadas e apagadas
+-📌 main HEAD   f043fc2 (metodologia lanes 13/16/19/21/23/24/25, fail-closed)
+-🟠 CI          mini-build EM ANDAMENTO no HEAD (run 51927585484: mini success, kernel-mini pendente)
++📌 main HEAD   pós-22abc02 (lanes 26–29) + integração lanes 30/31, fail-closed
++🟠 CI          mini-build EM ANDAMENTO (f043fc2 run 51927585484 CANCELADO superseded; 22abc02 run 51928072549 mini success, kernel-mini em andamento na integração)
+ ```
+ 
+ **Por que a porcentagem não subiu (honesto):** o placar só move com prova
+@@ -47,18 +47,19 @@ nova**: `54/190 = 28,42%` offline, **HW 0/190**. Quase tudo segue
+ 
+ | Prova | Resultado |
+ |---|---|
+-| Série de patches 0001–0128 | `git am` 0001–0126 limpo sobre Linux 7.3.11 pinado (`5e357b17`, lane 14); 0127 header pmdomain + 0128 registro integrados em `f043fc2`, quarentena vazia, `series`/`SHA256SUMS`=128 |
++| Série de patches 0001–0128 | `git am` 0001–0126 limpo sobre Linux 7.3.11 pinado (`5e357b17`, lane 14); 0127/0128 em `f043fc2`; binding reconciliado lane 31 (`mediatek,mt6899-power.h` canônico: 0064 verbatim in-tree, 0065/0081 renomeados, 0127 sem seção de binding), quarentena vazia, `series`/`SHA256SUMS`=128 |
+ | Build defconfig-fix (lane 26) | PASS no build-host sobre `033dbd7`+fix lane21/emenda LVTS: `BUILD_RC=0`/`MINI_BUILD_OK`, Image 34.175.488 B, DTB 54.733 B (1 `okay`), QEMU `virt`+initramfs `QEMU_SMOKE_OK`; recibo em `lab/metodologia-73/26-build-recibo/` — não é build da árvore `f043fc2` inteira |
+ | defconfig | 1.467 linhas, órfãos `=m` fechados fail-closed (LVTS off explícito, sem religar MTK_THERMAL/IIO/NVMEM), roundtrip DEBT 100, stats 1419 símbolos y/m/n 638/404/361 |
+-| CI `mini-build` | 🟠 **EM ANDAMENTO no HEAD** `f043fc2`: run [51927585484](https://github.com/Deivisan/rodin-arch-kernel-7.3/actions/runs/51927585484), job `mini` success, `kernel-mini` pendente na avaliação; nunca houve run verde completo do mini-build real fail-closed/clang-18 |
++| CI `mini-build` (lane 30) | 🟠 **EM ANDAMENTO**: run de `f043fc2` [51927585484](https://github.com/Deivisan/rodin-arch-kernel-7.3/actions/runs/51927585484) **CANCELADO** (superseded pelo push `22abc02`, job `mini` success, `kernel-mini` cancelado sem veredito); run de `22abc02` 51928072549 com `mini` success e `kernel-mini` em andamento na integração das lanes 30/31 — este push o supersede e a prova passa ao run do novo HEAD; nunca houve run verde completo do mini-build real fail-closed/clang-18. Registro em `lab/metodologia-73/30-ci-verify/` |
+ | Placar reauditoria (lanes 20/25/27) | 54/190 = 28,42% offline, HW 0/190; 43 decompostas + 11 unattributed, checker/test 42/42, sem crédito novo |
+ | Gates G0–G5 (lane 28) | 0/6 PASS sobre `f043fc2`: G0/G2/G4 PARTIAL, G1 FAIL, G3 STALE, G5 BLOCKED — FAIL-NAO-FLASHABLE |
+ 
+-**CI — histórico honesto:** o run anterior (`033dbd7`, 51920647052) foi
++**CI — histórico honesto:** o run de `033dbd7` (51920647052) foi
+ 🔴 vermelho (parser LLD no `kernel-mini` + `/ulposc` no `mini`, lane 19).
+-As duas correções entraram em `f043fc2`; no run atual o `mini` já passou
+-e o `kernel-mini` estava pendente na avaliação — verde só se afirma com
+-run `success` completo no HEAD.
++As correções entraram em `f043fc2`, cujo run foi cancelado por
++superseded (lane 30) sem veredito do `kernel-mini` — nem verde nem
++vermelho. Verde só se afirma com run `success` completo (2 jobs)
++no HEAD vigente.
+ 
+ ---
+ 
+@@ -83,9 +84,10 @@ run `success` completo no HEAD.
+   sem binder/KASAN/debug de Android; 82 símbolos vendor caídos auditados
+   em `docs/real/73-defconfig-dropped-audit.md`, 1.467 linhas, órfãos
+   fechados fail-closed (lane 21/26).
+-- **CI honesto** — `mini-build` (1–5 min, sem verde falso) e `qemu-smoke`
+-  fail-closed: sem script/prova, é FAIL, nunca PASS. No HEAD `f043fc2`
+-  o run estava em andamento, sem verde completo (ver Status).
++- **CI honesto** — `mini-build` (sem verde falso) e `qemu-smoke`
++  fail-closed: sem script/prova, é FAIL, nunca PASS. Runs recentes
++  foram cancelados por superseded/em andamento, sem verde completo
++  (ver Status, lane 30).
+ 
+ ## 🛠️ Metodologia
+ 
+@@ -114,8 +116,8 @@ bash scripts/qemu-smoke-rodin.sh --self-test
+ Build pesado roda no PC de casa (`build-host`, `-j12 nice -n 10`, 1 por vez),
+ nunca na VM. Artefatos (`Image`, `.dtb`) não são versionados.
+ Recibo do build PASS do fix de defconfig (lane 26, sobre `033dbd7`+fix)
+-em `lab/metodologia-73/26-build-recibo/`; build da árvore `f043fc2`
+-inteira aguarda o CI fechar.
++em `lab/metodologia-73/26-build-recibo/`; build da árvore do HEAD
++inteira aguarda o CI fechar com os 2 jobs.
+ 
+ ## 🚦 Gates até o primeiro boot
+ 
+diff --git a/lab/metodologia-73/30-ci-verify/README.md b/lab/metodologia-73/30-ci-verify/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5adaa0a41a49355950eac0f763453c78ee9ac886
+--- /dev/null
++++ b/lab/metodologia-73/30-ci-verify/README.md
+@@ -0,0 +1,42 @@
++# 30-ci-verify — CI main f043fc2 (rodin-arch-kernel-7.3)
++
++- Commit: f043fc26a842f078d5c65e6bef7a1ed45d8664a6
++  "feat: integra metodologia lanes 13/16/19/21/23/24/25 fail-closed (NAO-FLASHABLE)"
++- Run: mini-build 51927585484
++  https://github.com/Deivisan/rodin-arch-kernel-7.3/actions/runs/51927585484
++  criado 2026-12-26T09:22:06Z, concluido 09:26:53Z
++
++## Veredito honesto: NEM VERDE NEM VERMELHO — CANCELADO (superseded)
++
++- job `mini`: success em 20s (guardas fail-closed, sintaxe shell+python,
++  testes lanes, dtb real — todos success).
++- job `kernel-mini`: cancelled apos 4m43s no step
++  "deps + mini-build real fail-closed".
++- Anotacao do GitHub: "Canceling since a higher priority waiting request
++  for mini-build-refs/heads/main exists" / "The operation was canceled."
++  Causa: concurrency cancel-in-progress — novo push na main
++  22abc024af5c6a334f1a723dc185a470a51b7cd6
++  ("feat: integra metodologia lanes 26-29 fail-closed") as 09:26:37Z
++  cancelou este run as 09:26:52Z.
++- Sem evidencia de falha de codigo/build antes do cancelamento;
++  log do run cancelado indisponivel (gh: zip invalido), entao nao
++  afirmo que o kernel-mini passaria — ele simplesmente nao terminou.
++- f043fc2 e ancestral direto do novo head (compare: 22abc02 esta
++  1 commit ahead, 0 behind). A prova de CI do conteudo de f043fc2
++  passa a ser o run do sucessor: mini-build 51928072549
++  (22abc02, in_progress no momento desta verificacao).
++- Integracao lanes 30/31 (lane 34, sobre 22abc02): no momento da
++  integracao o run 51928072549 seguia in_progress (job `mini`
++  success, `kernel-mini` rodando); o push desta integracao o
++  supersede pelo concurrency cancel-in-progress, e a prova passa
++  ao run do novo HEAD. Ate aqui, nunca houve run verde completo
++  do mini-build (mini + kernel-mini) — nao declarar main verde
++  sem o run do HEAD concluir success nos 2 jobs.
++- Contexto: main anterior 033dbd7 (lanes 09-12) = failure
++  (run 51920647052); f043fc2 nao herdou veredito dela nem gerou o seu.
++
++## Acao
++Re-verificar o run do HEAD vigente ate concluir; so entao
++declarar main verde/vermelha. Nao re-rodar f043fc2 isolado
++(desnecessario: conteudo contido nos sucessores).
++Sem flash/reboot/UFS. HW=0, NAO-FLASHABLE.
+diff --git a/lab/metodologia-73/31-binding-power/README.md b/lab/metodologia-73/31-binding-power/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a6c9400975e5171d794f697f18efb7d93d05c7c
+--- /dev/null
++++ b/lab/metodologia-73/31-binding-power/README.md
+@@ -0,0 +1,107 @@
++# Lane 31 — binding mt6899-power.h: dívida série × in-tree reconciliada
++
++2026-12-26, NAO-FLASHABLE, HW=0. Zero flash/reboot/UFS.
++Integrada na main pela lane 34 sobre 22abc02: emenda aplicada
++(0064/0065/0081/0127 + SHA256SUMS), checker em
++`lab/metodologia-73/31-binding-power/check_binding_power.py`
++(modo default `reconciled`), testes em
++`tests/test_binding_power_metodologia.py`, SERIES.md e
++`scripts/check_mt6899_pmdomain.py` atualizados (verbatim do
++binding via 0064 restaurado no checker).
++Base medida: main `f043fc26a842f078d5c65e6bef7a1ed45d8664a6`
++(via `gh api`; mensagem registra a dívida) + consolidado local
++`2cab468`/`033dbd7` para os textos. Dívida nomeada no commit f043 e
++em `patches/rodin/SERIES.md`: "o header in-tree (lane 09) usa binding
++`mediatek,mt6899-power.h`, a serie usa `mt6899-power.h` (0064);
++reconciliar nome e lane propria".
++
++## Decisão: canônico = `include/dt-bindings/power/mediatek,mt6899-power.h`
++
++- Convenção upstream `dt-bindings/power/mediatek,mt*-power.h`;
++  `mt6899-power.h` é o nome **vendor** (proveniência preservada no
++  comentário do canônico, única ocorrência legítima do nome velho).
++- Todos os consumidores in-tree já usam o canônico: driver
++  `mt6899-pm-domains.h:47` (include), yaml
++  `mediatek,mt6899-power-controller.yaml`, `mt6899-scpsys.dtsi`,
++  `scripts/check-rodin-emi-busprot.py`, `check_mt6899_pmdomain.py`,
++  stub de teste (blob idêntico). Renomear o in-tree p/ o nome vendor
++  tocaria todos eles contra a convenção — rejeitado.
++- Append de 0129-renomeia rejeitado: deixaria nome errado + binding
++  parcial em 0064–0128 do bisect, MAINTAINERS apontando p/ arquivo
++  parcial e warning checkpatch "binding em patch de driver" no 0127.
++  A série é local e já foi renumerada várias vezes; reescrever 4
++  patches é o conserto certo.
++
++## Dívida medida (não é drift de IDs)
++
++| | Série (f043, 128 patches) | In-tree (lane 09) |
++|---|---|---|
++| Arquivo | `mt6899-power.h`, 0064 cria parcial (16 linhas, só SPM 0..6, sem NR), 0127 estende +39/−2 | `mediatek,mt6899-power.h`, completo desde a criação |
++| Final | 51 linhas, 2034 B, sha256 `9cfd7374…c71b77e` (lane23 `in/`) | 54 linhas, 2194 B, sha256 `6c45776b…4e2079`, blob `ecbed6599…` |
++| IDs | 34 defines | 34 defines — **iguais 34/34** (SPM 0..6, HFRP 0..24, NR 7/25) |
++| Diferença | guard `_DT_BINDINGS_POWER_MT6899_POWER_H`, comentário curto, tabs, `#endif` seco | guard com `MEDIATEK_`, copyright MediaTek + proveniência verbatim, tabs alinhadas, `#endif /* guard */` |
++| Referências ao nome velho | 0064 (cria+MAINTAINERS), 0065 (comentário DTS), 0081 (MAINTAINERS F: ×2), 0127 (seção binding + include do driver) | nenhuma (só proveniência vendor) |
++
++Ou seja: replay `git am` 0001–0128 produz árvore com binding de nome
++e conteúdo diferentes do in-tree, embora os IDs batam — duas fontes
++de verdade p/ o mesmo binding, e o checker pmdomain da main teve o
++verbatim removido justamente por isso ("sem verbatim aqui").
++
++## Entrega (aplicada pela lane 34)
++
++- `emenda-series.py` — transform determinístico, fail-closed e
++  idempotente (base f043+/series 128; base velha sem 0127 lane23 =
++  erro, não chute):
++  - 0064 passa a criar o canônico **verbatim do in-tree** (54 linhas,
++    blob sha1 recalculado `ecbed6599…`), diffstat 16→54,
++    `50→88 insertions`, MAINTAINERS F: canônico, mensagem FF5 nota;
++  - 0065/0081: nome canônico (comentário / F: ×2);
++  - 0127: seção do binding removida (já completo no 0064 — some o
++    warning checkpatch), include do driver → canônico,
++    `2 files/339+/2-` → `1 file/302+`, mensagem ajustada;
++  - `SHA256SUMS`: 4 linhas regeneradas.
++  - Bug pego em teste e corrigido: rename global reescrevia a
++    proveniência vendor dentro do verbatim; ordem invertida.
++- `check_binding_power.py` — fail-closed, 2 modos:
++  `--mode=debt` (estado atual: PASS só se a dívida for exatamente a
++  conhecida, sem ID drift nem consumidor novo no nome velho) e
++  `--mode=reconciled` (pós-emenda: zero nome velho fora da
++  proveniência, 0064 verbatim, 0127 sem binding + include canônico,
++  SHA256SUMS conferem). `authorizes_flip` sempre False.
++- `test_binding_power.py` — 9 testes em memória (exec não escreve
++  nesta VM): debt PASS/reconciled FAIL antes, emenda reconcilia +
++  idempotente, 0064 verbatim/0127 sem binding, mutações (ID drift,
++  consumidor nome velho, patch novo nome velho, SHA stale, base
++  velha, proveniência ≠ dívida).
++
++## Prova
++
++```sh
++./run.sh
++# checker debt no consolidado local: ok, debt=[0064,0065,0081]
++# (base local pré-f043, series_ids=7 parcial), canon sha 6c45776b…
++# 9 testes OK; PASS lane31
++```
++
++Extra medido nesta lane: emenda aplicada em memória sobre os textos
++**reais** locais de 0064/0065/0081 (+ 0127 na forma lane23) →
++`changed=4`, checker reconciled `ok=true, debt=[], series_ids=34`.
++
++## Integracao (lane 34)
++
++1. Emenda aplicada sobre 22abc02 e conferida com
++   `check_binding_power.py --mode=reconciled`.
++2. Re-prova no build-host registrada no commit de integracao
++   (git am/checkpatch conforme executado; sem reemissao
++   format-patch nesta integracao).
++3. `SERIES.md` e `scripts/check_mt6899_pmdomain.py` atualizados.
++4. Placar nao sobe (54/190 = 28,42%, HW 0/190); DTS segue
++   disabled; nada em hardware.
++
++## Fora de escopo (dívida irmã, registrada)
++
++`drivers/pmdomain/mediatek/mt6899-pm-domains.h`: série 0127 tem a
++versão de 302 linhas (rascunho scpsys-authorial); in-tree tem 352
++(lane 09: gate bus-prot 62/0, `MT6899_SCPSYS_ENABLE_ALLOWED=0`,
++static_asserts). Esta lane reconcilia só o binding; o header do
++driver precisa de lane própria antes de qualquer verbatim dele.
+diff --git a/lab/metodologia-73/31-binding-power/check_binding_power.py b/lab/metodologia-73/31-binding-power/check_binding_power.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..35e2610c2f8d5d43f053b2abcb8ad4faf0ba37d1
+--- /dev/null
++++ b/lab/metodologia-73/31-binding-power/check_binding_power.py
+@@ -0,0 +1,222 @@
++#!/usr/bin/env python3
++"""Lane 31: divida binding mt6899-power.h (serie) x mediatek,mt6899-power.h (in-tree).
++
++Canonico: include/dt-bindings/power/mediatek,mt6899-power.h
++(convencao upstream dt-bindings/power/mediatek,mt*-power.h; todos os
++consumidores in-tree ja usam esse nome). O nome vendor mt6899-power.h
++so pode aparecer como proveniencia
++(kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h).
++
++Modos:
++  debt       estado pre-emenda (main f043fc2, series 128): PASS
++             documentando a divida conhecida; FAIL se ela mudar de
++             forma (ID drift, consumidor/patch novo no nome velho).
++  reconciled pos-emenda lane31 (default, integrada lane34): nenhum
++             patch referencia o nome velho,
++             0064 cria o canonico verbatim do in-tree, 0127 nao toca
++             binding e inclui o canonico, SHA256SUMS conferem.
++
++check_texts() e puro (testavel sem escrita em disco, que o sandbox
++desta VM bloqueia via exec); check(root) le o repo e delega.
++NAO-FLASHABLE, HW=0. authorizes_flip e sempre False.
++"""
++import hashlib
++import json
++import re
++import sys
++from pathlib import Path
++
++CANON = "include/dt-bindings/power/mediatek,mt6899-power.h"
++NONCANON = "include/dt-bindings/power/mt6899-power.h"
++VENDOR_PROVENANCE = "kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h"
++GUARD = "_DT_BINDINGS_POWER_MEDIATEK_MT6899_POWER_H"
++DEBT_PATCH_PREFIXES = ("0064-", "0065-", "0081-", "0127-")
++CONSUMERS = (
++    ("drivers/pmdomain/mediatek/mt6899-pm-domains.h",
++     "#include <dt-bindings/power/mediatek,mt6899-power.h>"),
++    ("Documentation/devicetree/bindings/power/mediatek,mt6899-power-controller.yaml",
++     "mediatek,mt6899-power.h"),
++    ("arch/arm64/boot/dts/mediatek/mt6899-scpsys.dtsi",
++     "dt-bindings/power/mediatek,mt6899-power.h"),
++)
++
++SPM = ["MD", "CONN", "PERI_USB0", "PERI_AUDIO", "ADSP_AO",
++       "ADSP_INFRA", "ADSP_TOP_DORMANT"]
++HFRP = ["MM_INFRA", "ISP_VCORE", "ISP_MAIN", "ISP_TRAW", "ISP_DIP1",
++        "VDE0", "VDE1", "VEN0", "VEN1", "CAM_VCORE", "CAM_MAIN",
++        "CAM_MRAW", "CAM_SUBA", "CAM_SUBB", "CAM_SUBC", "CAM_CCU",
++        "CAM_CCU_AO", "DISP_VCORE", "DIS1_SHUTDOWN", "MML0_SHUTDOWN",
++        "MML1_SHUTDOWN", "DIS0_SHUTDOWN", "OVL0_SHUTDOWN", "DP_TX",
++        "CSI_RX"]
++EXPECTED = {f"MT6899_POWER_DOMAIN_{n}": i for i, n in enumerate(SPM)}
++EXPECTED.update({f"MT6899_POWER_DOMAIN_{n}": i for i, n in enumerate(HFRP)})
++# SPM e HFRP reusam valores, nao nomes: 7 + 25 macros + 2 NR = 34.
++EXPECTED["MT6899_SPM_POWER_DOMAIN_NR"] = 7
++EXPECTED["MT6899_HFRP_POWER_DOMAIN_NR"] = 25
++
++NONCANON_RE = re.compile(r"(?<!mediatek,)mt6899-power\.h")
++
++
++def parse_ids(text):
++    out = {}
++    for name, val in re.findall(r"#define\s+(MT6899_\w+)\s+(\d+)\s*$", text, re.M):
++        if name in out:
++            raise ValueError(f"dup define {name}")
++        out[name] = int(val)
++    return out
++
++
++def noncanon_refs(text):
++    return [ln for ln in text.splitlines()
++            if NONCANON_RE.search(ln) and VENDOR_PROVENANCE not in ln]
++
++
++def patch_sections(text):
++    parts = re.split(r"(?m)^(?=diff --git )", text)
++    out = []
++    for part in parts:
++        m = re.match(r"diff --git a/(\S+) b/(\S+)", part)
++        if m:
++            out.append((m.group(2), part))
++    return out
++
++
++def added_lines(section):
++    return [ln[1:] for ln in section.splitlines()
++            if ln.startswith("+") and not ln.startswith("+++")]
++
++
++def check_texts(canon, patches, consumers=None, sums=None,
++                noncanon_in_tree=False, stub=None, mode="debt"):
++    """canon: texto in-tree ou None; patches: {nome: texto};
++    consumers: {path: texto}; sums: texto SHA256SUMS ou None."""
++    e = []
++    info = {"mode": mode, "canon": CANON, "authorizes_flip": False}
++    if canon is None:
++        return {"ok": False, "errors": [f"in-tree canonico ausente: {CANON}"], **info}
++    info["canon_sha256"] = hashlib.sha256(canon.encode()).hexdigest()
++    info["canon_lines"] = len(canon.splitlines())
++    try:
++        ids = parse_ids(canon)
++    except ValueError as ex:
++        return {"ok": False, "errors": [str(ex)], **info}
++    if ids != EXPECTED:
++        e.append("in-tree IDs != esperado "
++                 f"(extra={sorted(set(ids) - set(EXPECTED))} "
++                 f"falta={sorted(set(EXPECTED) - set(ids))} "
++                 f"valor={[(k, ids[k], EXPECTED[k]) for k in ids.keys() & EXPECTED.keys() if ids[k] != EXPECTED[k]]})")
++    if f"#ifndef {GUARD}" not in canon or f"#define {GUARD}" not in canon:
++        e.append("in-tree guard nao canonico")
++    if noncanon_in_tree:
++        e.append(f"in-tree tambem tem o nome velho: {NONCANON}")
++    if stub is not None and stub != canon:
++        e.append("stub de teste diverge do canonico in-tree")
++    for rel, needle in CONSUMERS:
++        text = (consumers or {}).get(rel)
++        if text is not None:
++            if needle not in text:
++                e.append(f"consumidor sem canonico: {rel}")
++            if noncanon_refs(text):
++                e.append(f"consumidor com nome velho: {rel}")
++
++    if not patches:
++        e.append("patches/rodin vazio/ausente")
++    debt, series_ids, by_prefix = [], {}, {}
++    for name in sorted(patches):
++        text = patches[name]
++        by_prefix[name[:5]] = (name, text)
++        if noncanon_refs(text):
++            debt.append(name)
++        for path, section in patch_sections(text):
++            if path in (CANON, NONCANON):
++                for ln in added_lines(section):
++                    m = re.match(r"#define\s+(MT6899_\w+)\s+(\d+)\s*$", ln)
++                    if m:
++                        series_ids[m.group(1)] = int(m.group(2))
++    info["debt_patches"] = debt
++    info["series_ids"] = len(series_ids)
++
++    if mode == "debt":
++        unknown = [d for d in debt if not d.startswith(DEBT_PATCH_PREFIXES)]
++        if unknown:
++            e.append(f"nome velho fora da divida conhecida: {unknown}")
++        if not any(d.startswith("0064-") for d in debt):
++            e.append("divida esperada ausente em 0064 (ja reconciliado? --mode=reconciled)")
++        drift = [(k, series_ids[k], EXPECTED[k]) for k in series_ids
++                 if k not in EXPECTED or series_ids[k] != EXPECTED[k]]
++        if drift:
++            e.append(f"serie ID drift vs canonico: {drift}")
++        info["series_complete"] = series_ids == EXPECTED
++    elif mode == "reconciled":
++        if debt:
++            e.append(f"nome velho ainda na serie: {debt}")
++        if series_ids != EXPECTED:
++            e.append(f"serie IDs != canonico ({len(series_ids)}/34)")
++        hit = by_prefix.get("0064-")
++        if not hit:
++            e.append("0064 ausente")
++        else:
++            sections = dict(patch_sections(hit[1]))
++            if CANON not in sections:
++                e.append("0064 nao cria o canonico")
++            elif added_lines(sections[CANON]) != canon.splitlines():
++                e.append("0064 binding != in-tree verbatim")
++            if f"F:\t{CANON}" not in hit[1]:
++                e.append("0064 MAINTAINERS sem F: canonico")
++        hit = by_prefix.get("0127-")
++        if hit:
++            paths = [p for p, _ in patch_sections(hit[1])]
++            if CANON in paths or NONCANON in paths:
++                e.append("0127 ainda toca binding (deve ser so driver header)")
++            if "#include <dt-bindings/power/mediatek,mt6899-power.h>" not in hit[1]:
++                e.append("0127 driver header sem include canonico")
++        if sums is not None:
++            recorded = {}
++            for ln in sums.splitlines():
++                m = re.match(r"([0-9a-f]{64})\s+(\S+)$", ln.strip())
++                if m:
++                    recorded[m.group(2)] = m.group(1)
++            for prefix in DEBT_PATCH_PREFIXES:
++                hit = by_prefix.get(prefix)
++                if hit and hit[0] in recorded:
++                    actual = hashlib.sha256(hit[1].encode()).hexdigest()
++                    if recorded[hit[0]] != actual:
++                        e.append(f"SHA256SUMS stale: {hit[0]}")
++    else:
++        e.append(f"modo desconhecido: {mode}")
++    return {"ok": not e, "errors": e, **info}
++
++
++def check(root, mode="debt"):
++    root = Path(root)
++    canon_p = root / CANON
++    patches_dir = root / "patches/rodin"
++    patches = {p.name: p.read_text(errors="replace")
++               for p in sorted(patches_dir.glob("*.patch"))} \
++        if patches_dir.exists() else {}
++    consumers = {}
++    for rel, _ in CONSUMERS:
++        p = root / rel
++        if p.exists():
++            consumers[rel] = p.read_text(errors="replace")
++    stub_p = root / "tests/pmdomain-stub-include/dt-bindings/power/mediatek,mt6899-power.h"
++    sums_p = patches_dir / "SHA256SUMS"
++    return check_texts(
++        canon_p.read_text() if canon_p.exists() else None,
++        patches, consumers,
++        sums_p.read_text() if sums_p.exists() else None,
++        noncanon_in_tree=(root / NONCANON).exists(),
++        stub=stub_p.read_text() if stub_p.exists() else None,
++        mode=mode)
++
++
++if __name__ == "__main__":
++    args = [a for a in sys.argv[1:] if not a.startswith("--")]
++    mode = "reconciled"  # pos-integracao lane34; --mode=debt p/ fixture
++    for a in sys.argv[1:]:
++        if a.startswith("--mode="):
++            mode = a.split("=", 1)[1]
++    root = Path(args[0]) if args else Path(__file__).resolve().parents[3]
++    r = check(root, mode)
++    print(json.dumps(r, indent=1, ensure_ascii=False))
++    sys.exit(0 if r["ok"] else 1)
+diff --git a/lab/metodologia-73/31-binding-power/emenda-series.py b/lab/metodologia-73/31-binding-power/emenda-series.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e21fff689794af3e18f71f03ce21bcf321f4ed1
+--- /dev/null
++++ b/lab/metodologia-73/31-binding-power/emenda-series.py
+@@ -0,0 +1,180 @@
++#!/usr/bin/env python3
++"""Lane 31 emenda: reconcilia binding da serie p/ mediatek,mt6899-power.h.
++
++Uso: emenda-series.py <repo-root>   (base: main f043fc2+, series 128)
++
++Transforma, fail-closed e idempotente (transform() e puro/testavel):
++  0064 cria include/dt-bindings/power/mediatek,mt6899-power.h com o
++       conteudo verbatim do in-tree (54 linhas, SPM+HFRP+NR) em vez do
++       parcial mt6899-power.h (16 linhas, so SPM); MAINTAINERS F: idem.
++  0065 comentario DTS -> nome canonico.
++  0081 MAINTAINERS F: (2 ocorrencias) -> nome canonico.
++  0127 remove a secao do binding (ja completo no 0064), include do
++       driver header -> canonico, diffstat/mensagem ajustados.
++  SHA256SUMS: regenera as 4 linhas tocadas.
++
++NAO prova git am: integrador re-prova 0001-0128 + objeto no build-host
++e, idealmente, reemite 0064/0127 via format-patch do replay.
++Sem push/flash/reboot/UFS. NAO-FLASHABLE, HW=0.
++"""
++import hashlib
++import re
++import sys
++from pathlib import Path
++
++CANON = "include/dt-bindings/power/mediatek,mt6899-power.h"
++NONCANON = "include/dt-bindings/power/mt6899-power.h"
++
++
++class EmendaError(Exception):
++    pass
++
++
++def blob_sha1(content):
++    data = content.encode()
++    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
++
++
++def emenda_0064(text, canon):
++    refs = [ln for ln in text.splitlines()
++            if re.search(r"(?<!mediatek,)mt6899-power\.h", ln)
++            and "kernel_device_modules-6.6/include/dt-bindings/power/"
++                "mt6899-power.h" not in ln]
++    if CANON in text and not refs:
++        return text, False
++    if text.count(NONCANON) < 3:
++        raise EmendaError("0064: forma inesperada do binding parcial")
++    lines = canon.splitlines()
++    section = (
++        f"diff --git a/{CANON} b/{CANON}\n"
++        "new file mode 100644\n"
++        f"index 000000000..{blob_sha1(canon)[:9]}\n"
++        "--- /dev/null\n"
++        f"+++ b/{CANON}\n"
++        f"@@ -0,0 +1,{len(lines)} @@\n"
++        + "".join("+" + ln + "\n" for ln in lines)
++    )
++    # Renomeia antes de inserir o verbatim: replace depois reescreveria
++    # a proveniencia vendor dentro do canonico.
++    text = text.replace(NONCANON, CANON)  # diffstat + MAINTAINERS F:
++    pat = re.compile(
++        r"diff --git a/" + re.escape(CANON) + r" b/" + re.escape(CANON)
++        + r"\n.*?(?=^-- $)", re.S | re.M)
++    text, n = pat.subn(section, text)
++    if n != 1:
++        raise EmendaError(f"0064: secao binding substituida {n}x")
++    text = re.sub(r"(include/dt-bindings/power/mediatek,mt6899-power\.h\s+\|\s+)16 \+{10}",
++                  rf"\g<1>{len(lines)} " + "+" * 38, text)
++    text = text.replace("3 files changed, 50 insertions(+)",
++                        f"3 files changed, {50 - 16 + len(lines)} insertions(+)")
++    text = text.replace(
++        "FF5: scpsys domain IDs from the vendor header,\nno driver data registered.",
++        "FF5: scpsys/hfrpsys domain IDs from the vendor header\n"
++        "(canonical dt-bindings name mediatek,mt6899-power.h, lane 31),\n"
++        "no driver data registered.")
++    sobra = [ln for ln in text.splitlines()
++             if re.search(r"(?<!mediatek,)mt6899-power\.h", ln)
++             and "kernel_device_modules-6.6/include/dt-bindings/power/"
++                 "mt6899-power.h" not in ln]
++    if sobra:
++        raise EmendaError(f"0064: sobrou nome velho: {sobra[0]!r}")
++    return text, True
++
++
++def emenda_simples(text, nome):
++    if "dt-bindings/power/mt6899-power.h" not in text:
++        return text, False
++    text = text.replace(NONCANON, CANON)
++    text = text.replace("dt-bindings/power/mt6899-power.h",
++                        "dt-bindings/power/mediatek,mt6899-power.h")
++    if re.search(r"(?<!mediatek,)mt6899-power\.h", text):
++        raise EmendaError(f"{nome}: sobrou nome velho")
++    return text, True
++
++
++def emenda_0127(text):
++    if "create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h" not in text:
++        raise EmendaError("0127: nao e a versao lane23 (base < f043fc2/series 128?)")
++    if NONCANON not in text:
++        return text, False
++    pat = re.compile(
++        r"diff --git a/" + re.escape(NONCANON) + r" b/" + re.escape(NONCANON)
++        + r"\n.*?(?=^-- $)", re.S | re.M)
++    text, n = pat.subn("", text)
++    if n != 1:
++        raise EmendaError(f"0127: secao binding removida {n}x")
++    text = text.replace(
++        "#include <dt-bindings/power/mt6899-power.h>",
++        "#include <dt-bindings/power/mediatek,mt6899-power.h>")
++    text = re.sub(r"^ include/dt-bindings/power/mt6899-power\.h\s+\|.*\n", "",
++                  text, flags=re.M)
++    text = text.replace("2 files changed, 339 insertions(+), 2 deletions(-)",
++                        "1 file changed, 302 insertions(+)")
++    text = text.replace(
++        "domain data taken from the vendor driver (mtk-scpsys-mt6899.c,\n"
++        "kernel_device_modules-6.6), and extend the existing\n"
++        "dt-bindings/power/mt6899-power.h with the HFRP IDs and domain\n"
++        "counts the header indexes by.",
++        "domain data taken from the vendor driver (mtk-scpsys-mt6899.c,\n"
++        "kernel_device_modules-6.6), indexing by the IDs in\n"
++        "dt-bindings/power/mediatek,mt6899-power.h (complete since 0064,\n"
++        "canonical name reconciled in lane 31).")
++    if re.search(r"(?<!mediatek,)mt6899-power\.h", text):
++        raise EmendaError("0127: sobrou nome velho")
++    return text, True
++
++
++def transform(patches, canon, sums=None):
++    """patches: {nome: texto} -> (novos_patches, novos_sums, changed)."""
++    if len(canon.splitlines()) != 54:
++        raise EmendaError("canonico in-tree nao tem 54 linhas (base divergente)")
++    jobs = [("0064-", lambda t: emenda_0064(t, canon)),
++            ("0065-", lambda t: emenda_simples(t, "0065")),
++            ("0081-", lambda t: emenda_simples(t, "0081")),
++            ("0127-", emenda_0127)]
++    out = dict(patches)
++    changed = []
++    for prefix, fn in jobs:
++        hits = [n for n in patches if n.startswith(prefix)]
++        if len(hits) != 1:
++            raise EmendaError(f"{prefix} esperado 1 patch, achei {len(hits)}")
++        new, did = fn(patches[hits[0]])
++        if did:
++            out[hits[0]] = new
++            changed.append(hits[0])
++    if sums is not None and changed:
++        lines = []
++        for ln in sums.splitlines():
++            m = re.match(r"([0-9a-f]{64})(\s+)(\S+)$", ln.strip())
++            if m and m.group(3) in changed:
++                digest = hashlib.sha256(out[m.group(3)].encode()).hexdigest()
++                ln = f"{digest}{m.group(2)}{m.group(3)}"
++            lines.append(ln)
++        sums = "\n".join(lines) + "\n"
++    return out, sums, changed
++
++
++def main(root):
++    root = Path(root)
++    patches_dir = root / "patches/rodin"
++    canon = (root / CANON).read_text()
++    patches = {p.name: p.read_text() for p in sorted(patches_dir.glob("*.patch"))}
++    sums_p = patches_dir / "SHA256SUMS"
++    sums = sums_p.read_text() if sums_p.exists() else None
++    try:
++        out, new_sums, changed = transform(patches, canon, sums)
++    except EmendaError as ex:
++        print(f"FAIL emenda: {ex}")
++        return 1
++    for name in changed:
++        (patches_dir / name).write_text(out[name])
++    if changed and new_sums is not None:
++        sums_p.write_text(new_sums)
++    print("EMENDA_OK changed=" + (",".join(changed) or "nenhum (ja reconciliado)"))
++    return 0
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 2:
++        raise SystemExit("uso: emenda-series.py <repo-root>")
++    sys.exit(main(sys.argv[1]))
+diff --git a/patches/rodin/0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch b/patches/rodin/0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch
+index dbdaabfa4ef7bac6633c4b4547fe28eba291c55e..44f5f0985c227b57a3ef2c17b2d4dea26fbdd5c8 100644
+--- a/patches/rodin/0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch
++++ b/patches/rodin/0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch
+@@ -6,17 +6,18 @@ Subject: [PATCH 64/86] dt-bindings: pinctrl/power: measured MT6899
+ 
+ FF4: mux0 GPIO pins proven by vendor rodin.dts
+ only; EINT and alternate functions not extracted.
+-FF5: scpsys domain IDs from the vendor header,
++FF5: scpsys/hfrpsys domain IDs from the vendor header
++(canonical dt-bindings name mediatek,mt6899-power.h, lane 31),
+ no driver data registered.
+ 
+ Signed-off-by: Deivinho (Muse) <author@example.invalid>
+ ---
+  MAINTAINERS                                  |  2 ++
+  include/dt-bindings/pinctrl/mt6899-pinfunc.h | 32 ++++++++++++++++++++
+- include/dt-bindings/power/mt6899-power.h     | 16 ++++++++++
+- 3 files changed, 50 insertions(+)
++ include/dt-bindings/power/mediatek,mt6899-power.h     | 54 ++++++++++++++++++++++++++++++++++++++
++ 3 files changed, 88 insertions(+)
+  create mode 100644 include/dt-bindings/pinctrl/mt6899-pinfunc.h
+- create mode 100644 include/dt-bindings/power/mt6899-power.h
++ create mode 100644 include/dt-bindings/power/mediatek,mt6899-power.h
+ 
+ diff --git a/MAINTAINERS b/MAINTAINERS
+ index c5bd416ba..27c57be21 100644
+@@ -27,7 +28,7 @@ index c5bd416ba..27c57be21 100644
+  F:	arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+  F:	arch/arm64/configs/rodin_73_defconfig
+ +F:	include/dt-bindings/pinctrl/mt6899-pinfunc.h
+-+F:	include/dt-bindings/power/mt6899-power.h
+++F:	include/dt-bindings/power/mediatek,mt6899-power.h
+  
+  MEDIATEK MT6899 CLOCK DRIVERS
+  M:	Deivinho (Muse) <author@example.invalid>
+@@ -69,28 +70,66 @@ index 000000000..9781fb926
+ +#define PINMUX_GPIO145			MT6899_PINMUX(145, 0)
+ +
+ +#endif
+-diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
++diff --git a/include/dt-bindings/power/mediatek,mt6899-power.h b/include/dt-bindings/power/mediatek,mt6899-power.h
+ new file mode 100644
+-index 000000000..48fdfe283
++index 000000000..ecbed6599
+ --- /dev/null
+-+++ b/include/dt-bindings/power/mt6899-power.h
+-@@ -0,0 +1,16 @@
+++++ b/include/dt-bindings/power/mediatek,mt6899-power.h
++@@ -0,0 +1,54 @@
+ +/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
+-+#ifndef _DT_BINDINGS_POWER_MT6899_POWER_H
+-+#define _DT_BINDINGS_POWER_MT6899_POWER_H
+-+
+-+/* Vendor mt6899-power.h IDs, measured. No upstream scpsys
+-+ * driver data yet: consumers must stay disabled.
+++/*
+++ * Copyright (c) 2024 MediaTek Inc.
+++ *
+++ * MT6899 power domain IDs, verbatim from the vendor header
+++ * (kernel_device_modules-6.6/include/dt-bindings/power/mt6899-power.h,
+++ * read on build-host 2026-12-26).  Two controllers share the ID space
+++ * shape but not the numbering: SPM (scpsys) domains are 0..6 and HFRP
+++ * (hfrpsys) domains are 0..24, so an ID is only meaningful together
+++ * with the power-controller node it is referenced through.
+ + */
+-+#define MT6899_POWER_DOMAIN_MD			0
+-+#define MT6899_POWER_DOMAIN_CONN		1
+-+#define MT6899_POWER_DOMAIN_PERI_USB0		2
+-+#define MT6899_POWER_DOMAIN_PERI_AUDIO		3
+-+#define MT6899_POWER_DOMAIN_ADSP_AO		4
+-+#define MT6899_POWER_DOMAIN_ADSP_INFRA		5
+-+#define MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT	6
+ +
+-+#endif
+++#ifndef _DT_BINDINGS_POWER_MEDIATEK_MT6899_POWER_H
+++#define _DT_BINDINGS_POWER_MEDIATEK_MT6899_POWER_H
+++
+++/* SPM (mediatek,mt6899-power-controller) */
+++#define MT6899_POWER_DOMAIN_MD				0
+++#define MT6899_POWER_DOMAIN_CONN			1
+++#define MT6899_POWER_DOMAIN_PERI_USB0			2
+++#define MT6899_POWER_DOMAIN_PERI_AUDIO			3
+++#define MT6899_POWER_DOMAIN_ADSP_AO			4
+++#define MT6899_POWER_DOMAIN_ADSP_INFRA			5
+++#define MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT		6
+++#define MT6899_SPM_POWER_DOMAIN_NR			7
+++
+++/* HFRP (mediatek,mt6899-hfrp-power-controller / -hwv-hfrp-) */
+++#define MT6899_POWER_DOMAIN_MM_INFRA			0
+++#define MT6899_POWER_DOMAIN_ISP_VCORE			1
+++#define MT6899_POWER_DOMAIN_ISP_MAIN			2
+++#define MT6899_POWER_DOMAIN_ISP_TRAW			3
+++#define MT6899_POWER_DOMAIN_ISP_DIP1			4
+++#define MT6899_POWER_DOMAIN_VDE0			5
+++#define MT6899_POWER_DOMAIN_VDE1			6
+++#define MT6899_POWER_DOMAIN_VEN0			7
+++#define MT6899_POWER_DOMAIN_VEN1			8
+++#define MT6899_POWER_DOMAIN_CAM_VCORE			9
+++#define MT6899_POWER_DOMAIN_CAM_MAIN			10
+++#define MT6899_POWER_DOMAIN_CAM_MRAW			11
+++#define MT6899_POWER_DOMAIN_CAM_SUBA			12
+++#define MT6899_POWER_DOMAIN_CAM_SUBB			13
+++#define MT6899_POWER_DOMAIN_CAM_SUBC			14
+++#define MT6899_POWER_DOMAIN_CAM_CCU			15
+++#define MT6899_POWER_DOMAIN_CAM_CCU_AO			16
+++#define MT6899_POWER_DOMAIN_DISP_VCORE			17
+++#define MT6899_POWER_DOMAIN_DIS1_SHUTDOWN		18
+++#define MT6899_POWER_DOMAIN_MML0_SHUTDOWN		19
+++#define MT6899_POWER_DOMAIN_MML1_SHUTDOWN		20
+++#define MT6899_POWER_DOMAIN_DIS0_SHUTDOWN		21
+++#define MT6899_POWER_DOMAIN_OVL0_SHUTDOWN		22
+++#define MT6899_POWER_DOMAIN_DP_TX			23
+++#define MT6899_POWER_DOMAIN_CSI_RX			24
+++#define MT6899_HFRP_POWER_DOMAIN_NR			25
+++
+++#endif /* _DT_BINDINGS_POWER_MEDIATEK_MT6899_POWER_H */
+ -- 
+ 2.56.1
+ 
+diff --git a/patches/rodin/0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch b/patches/rodin/0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch
+index 56dbc4ea2731e586797199931cb50ebd33f48385..972c98813c745b61cd8991dd322c96d88db60f9c 100644
+--- a/patches/rodin/0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch
++++ b/patches/rodin/0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch
+@@ -24,7 +24,7 @@ index bb0eaecd6..aea0a9e84 100644
+ +	/* Vendor mt6899.dts:1998: clocks peri_audio/adsp_ao =
+ +	 * topckgen 37/52. Domain ctrl regs unmeasured upstream:
+ +	 * no driver data registered, disabled. IDs in
+-+	 * dt-bindings/power/mt6899-power.h (vendor header).
+++	 * dt-bindings/power/mediatek,mt6899-power.h (vendor header).
+ +	 */
+  	scpsys: power-controller@1c001000 { compatible = "mediatek,mt6899-scpsys", "syscon";
+  		reg = <0x0 0x1c001000 0x0 0x1000>;
+diff --git a/patches/rodin/0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch b/patches/rodin/0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch
+index a60d2ebfe6927702a23c6fae091086f4b93cfe40..c6678a147256327eedb2338126ac3d5d48af27a1 100644
+--- a/patches/rodin/0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch
++++ b/patches/rodin/0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch
+@@ -393,7 +393,7 @@ index 27c57be21..0b781f65d 100644
+ +F:	arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+ +F:	arch/arm64/configs/rodin_73_defconfig
+ +F:	include/dt-bindings/pinctrl/mt6899-pinfunc.h
+-+F:	include/dt-bindings/power/mt6899-power.h
+++F:	include/dt-bindings/power/mediatek,mt6899-power.h
+ +
+ +MEDIATEK MT6899 SPMI DRIVER
+ +M:	Deivinho (Muse) <author@example.invalid>
+@@ -421,7 +421,7 @@ index 27c57be21..0b781f65d 100644
+ -F:	arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+ -F:	arch/arm64/configs/rodin_73_defconfig
+ -F:	include/dt-bindings/pinctrl/mt6899-pinfunc.h
+--F:	include/dt-bindings/power/mt6899-power.h
++-F:	include/dt-bindings/power/mediatek,mt6899-power.h
+ -
+ -MEDIATEK MT6899 CLOCK DRIVERS
+ -M:	Deivinho (Muse) <author@example.invalid>
+diff --git a/patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch b/patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
+index ed5ba401ef55385a86cfadc44f27a88beebc0736..0b446d5ee3bf52bf62132f2790c3e81fbb3beb47 100644
+--- a/patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
++++ b/patches/rodin/0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
+@@ -6,9 +6,9 @@ Subject: [PATCH] pmdomain: mediatek: add MT6899 power domain data header
+ Add drivers/pmdomain/mediatek/mt6899-pm-domains.h with the MT6899
+ (rodin) SPM direct-control, HFRP direct-control and HFRP HW-voter
+ domain data taken from the vendor driver (mtk-scpsys-mt6899.c,
+-kernel_device_modules-6.6), and extend the existing
+-dt-bindings/power/mt6899-power.h with the HFRP IDs and domain
+-counts the header indexes by.  This is the missing piece that kept
++kernel_device_modules-6.6), indexing by the IDs in
++dt-bindings/power/mediatek,mt6899-power.h (complete since 0064,
++canonical name reconciled in lane 31).  This is the missing piece that kept
+ the SCPSYS/HFRPSYS registration patch in quarantine: it included
+ this header and referenced mt6899_scpsys_data /
+ mt6899_hfrpsys_data / mt6899_hfrpsys_hwv_data that no patch in the
+@@ -23,8 +23,7 @@ those land.
+ Signed-off-by: Deivinho (Muse) <author@example.invalid>
+ ---
+  drivers/pmdomain/mediatek/mt6899-pm-domains.h | 302 ++++++++++++++++++
+- include/dt-bindings/power/mt6899-power.h      |  39 ++-
+- 2 files changed, 339 insertions(+), 2 deletions(-)
++ 1 file changed, 302 insertions(+)
+  create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h
+ 
+ diff --git a/drivers/pmdomain/mediatek/mt6899-pm-domains.h b/drivers/pmdomain/mediatek/mt6899-pm-domains.h
+@@ -79,7 +78,7 @@ index 000000000..bb2bb8bf6
+ +#ifndef __PMDOMAIN_MEDIATEK_MT6899_PM_DOMAINS_H
+ +#define __PMDOMAIN_MEDIATEK_MT6899_PM_DOMAINS_H
+ +
+-+#include <dt-bindings/power/mt6899-power.h>
+++#include <dt-bindings/power/mediatek,mt6899-power.h>
+ +#include "mtk-pm-domains.h"
+ +
+ +#define MT6899_PWR_ACK			BIT(30)
+@@ -335,63 +334,6 @@ index 000000000..bb2bb8bf6
+ +};
+ +
+ +#endif /* __PMDOMAIN_MEDIATEK_MT6899_PM_DOMAINS_H */
+-diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
+-index 48fdfe283..d2297130a 100644
+---- a/include/dt-bindings/power/mt6899-power.h
+-+++ b/include/dt-bindings/power/mt6899-power.h
+-@@ -2,9 +2,15 @@
+- #ifndef _DT_BINDINGS_POWER_MT6899_POWER_H
+- #define _DT_BINDINGS_POWER_MT6899_POWER_H
+- 
+--/* Vendor mt6899-power.h IDs, measured. No upstream scpsys
+-- * driver data yet: consumers must stay disabled.
+-+/*
+-+ * Vendor mt6899-power.h IDs, measured.  Two controllers share the
+-+ * ID space shape but not the numbering: SPM (scpsys) domains are
+-+ * 0..6 and HFRP (hfrpsys) domains are 0..24, so an ID is only
+-+ * meaningful together with the power-controller node it is
+-+ * referenced through.  Consumers must stay disabled until the
+-+ * bus-protection / clock blockers in mt6899-pm-domains.h land.
+-  */
+-+/* SPM (mediatek,mt6899-power-controller) */
+- #define MT6899_POWER_DOMAIN_MD			0
+- #define MT6899_POWER_DOMAIN_CONN		1
+- #define MT6899_POWER_DOMAIN_PERI_USB0		2
+-@@ -12,5 +18,34 @@
+- #define MT6899_POWER_DOMAIN_ADSP_AO		4
+- #define MT6899_POWER_DOMAIN_ADSP_INFRA		5
+- #define MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT	6
+-+#define MT6899_SPM_POWER_DOMAIN_NR		7
+-+
+-+/* HFRP (mediatek,mt6899-hfrp-power-controller / -hwv-hfrp-) */
+-+#define MT6899_POWER_DOMAIN_MM_INFRA		0
+-+#define MT6899_POWER_DOMAIN_ISP_VCORE		1
+-+#define MT6899_POWER_DOMAIN_ISP_MAIN		2
+-+#define MT6899_POWER_DOMAIN_ISP_TRAW		3
+-+#define MT6899_POWER_DOMAIN_ISP_DIP1		4
+-+#define MT6899_POWER_DOMAIN_VDE0		5
+-+#define MT6899_POWER_DOMAIN_VDE1		6
+-+#define MT6899_POWER_DOMAIN_VEN0		7
+-+#define MT6899_POWER_DOMAIN_VEN1		8
+-+#define MT6899_POWER_DOMAIN_CAM_VCORE		9
+-+#define MT6899_POWER_DOMAIN_CAM_MAIN		10
+-+#define MT6899_POWER_DOMAIN_CAM_MRAW		11
+-+#define MT6899_POWER_DOMAIN_CAM_SUBA		12
+-+#define MT6899_POWER_DOMAIN_CAM_SUBB		13
+-+#define MT6899_POWER_DOMAIN_CAM_SUBC		14
+-+#define MT6899_POWER_DOMAIN_CAM_CCU		15
+-+#define MT6899_POWER_DOMAIN_CAM_CCU_AO		16
+-+#define MT6899_POWER_DOMAIN_DISP_VCORE		17
+-+#define MT6899_POWER_DOMAIN_DIS1_SHUTDOWN	18
+-+#define MT6899_POWER_DOMAIN_MML0_SHUTDOWN	19
+-+#define MT6899_POWER_DOMAIN_MML1_SHUTDOWN	20
+-+#define MT6899_POWER_DOMAIN_DIS0_SHUTDOWN	21
+-+#define MT6899_POWER_DOMAIN_OVL0_SHUTDOWN	22
+-+#define MT6899_POWER_DOMAIN_DP_TX		23
+-+#define MT6899_POWER_DOMAIN_CSI_RX		24
+-+#define MT6899_HFRP_POWER_DOMAIN_NR		25
+- 
+- #endif
+ -- 
+ 2.56.1
+ 
+diff --git a/patches/rodin/SERIES.md b/patches/rodin/SERIES.md
+index 25a0529de41ceb7148de4a1abf51a50ac44a51ad..54325d8988bae0984085a91517d07e5be1e217d3 100644
+--- a/patches/rodin/SERIES.md
++++ b/patches/rodin/SERIES.md
+@@ -101,6 +101,11 @@ fix oscillation (era 0126, "Apply after 0124"); 0126 pci (era
+ 0128 (registro SCPSYS/HFRPSYS, antigo 0127 renumerado), format-patch
+ real, `git am` 0001-0128 PASS sobre 7.3.11 pinado e
+ `mtk-pm-domains.o` compila (build-host, nice10 -j12). Series/SHA256SUMS
+-= 128. Divida registrada: o header in-tree (lane 09) usa binding
+-`mediatek,mt6899-power.h`, a serie usa `mt6899-power.h` (0064);
+-reconciliar nome e lane propria. NAO-FLASHABLE HW=0.
++= 128. Binding reconciliado na lane 31 (integrada lane 34 sobre
++22abc02): nome canonico `mediatek,mt6899-power.h` em toda a serie
++(0064 cria verbatim do in-tree, 0065/0081 renomeados, 0127 sem
++secao de binding e com include canonico; SHA256SUMS regenerados).
++Checker: `lab/metodologia-73/31-binding-power/check_binding_power.py`
++--mode=reconciled. Divida irma aberta: header do driver 0127
++(302 linhas) x in-tree lane 09 (352) segue p/ lane propria.
++NAO-FLASHABLE HW=0.
+diff --git a/patches/rodin/SHA256SUMS b/patches/rodin/SHA256SUMS
+index 98866cb990c6665f993505e9bdb960e81a64577f..f0f1c1ea5f039a6710cb3c351a9d4bc81edf96c9 100644
+--- a/patches/rodin/SHA256SUMS
++++ b/patches/rodin/SHA256SUMS
+@@ -61,8 +61,8 @@ c9c6482f0aca18dc97f1dcd753d08c14bfd60e36d8fb4753c96a2d5e8b3cc898  0057-clk-media
+ 7c847398c369961cc1cf8ceeaca730b00deca9a2441577890914ee078ebd2c19  0061-arm64-configs-add-rodin_73_defconfig-for-MT6899-rodi.patch
+ 153e46a5e6a509c9fc62e553848a96eae09b6766923d51c39d04d41c2ecfcc81  0062-iommu-mtk-fix-MT6899-IOVA-size-integer-overflow.patch
+ 4a30d81f0e621f81688a914959e0aff2197ca84c792ebdb57490a9b1ad3e016c  0063-dt-bindings-thermal-phy-MT6899-LVTS-ranges-and-UFS-m.patch
+-70e7d1035d41390fceaeb774fad6fc395edee447efda5b59b06859ed20008da3  0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch
+-8fa1a4b5bf8e8bbe4644fca54b12ee8ab357cac2a7afd492ce2b2ba39e6f5046  0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch
++4a159b52c2a7d928a54e4627c8f75eac0f2a08b54c14eaa0ff48dd79f76a8382  0064-dt-bindings-pinctrl-power-measured-MT6899-pinfunc-po.patch
++f7506afffc77674d752577c84e77303a7aca480f5a1281af5701487399433e7f  0065-arm64-dts-mt6899-rodin-stage11-LVTS-UFS-PHY-auxadc-s.patch
+ 5c3cc04ccf8e9d1514bfaf80ca1fda378b7e262fed73412d030f6a32e2523085  0066-arm64-configs-rodin_73-enable-MT6363-auxadc.patch
+ f46c4286de0559c9a19900ec42b3a404e7a27a65b3a0fb35cd7caa148271c870  0067-dt-bindings-display-panel-xiaomi-rodin-o10-fix-schem.patch
+ cf684d35b7b24c435f21cefea77f5abbbb41f1eab0b86748c3e2e0861719e02b  0068-dt-bindings-spmi-mediatek-mt6899-drop-redundant-maxI.patch
+@@ -78,7 +78,7 @@ c1d6739d15ce37f5efd5c23a8a5a05d7f06152a863af745e55b1da9cc8cc0883  0073-dt-bindin
+ cc4acc38e6882fe1537d5512db5850365730e61914eaf1ce66df7d447147c3be  0078-arm64-dts-mediatek-mt6899-rodin-add-disabled-I2C-bus.patch
+ 08b8b1da03ac03f227942bcd3df4b61366b2d569b36e960d304b1c427043202f  0079-arm64-dts-mt6899-rodin-add-vendor-clock-syscons-disa.patch
+ 2089b1fccc77e04da821dff9ce549c9c5e7e3fe812c3254578e5801c7a420063  0080-arm64-configs-rodin_73-fix-dropped-symbols-harden.patch
+-1fcd6dbeb3e9e55b49ce15c4d2de2ae37ccb3db7bed85a5481e10acd1980dbe6  0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch
++810d4429c003c0536e3e4cb35675336083140424c713c53ec9313f19bac099e8  0081-dt-bindings-mediatek-mt6899-fix-YAML-audit-defects.patch
+ ecfff51560c65934d3708dd326ecee0543c7fce3c392088c6fe63a471550d1a5  0082-dt-bindings-memory-mtk-raise-MTK_LARB_NR_MAX-to-64.patch
+ 1475196c37e1f3f424cad33c127f1bff306eb5cc01dea01d4517451da331f7a1  0083-iommu-mediatek-scan-full-larbid-bitmask.patch
+ 037a8299688b45360a3a5eeb12fb4bfff17e7b934dd33426384028dcb2b1d57d  0084-arm64-dts-mt6899-rodin-add-disabled-BQ28Z610-fuel-ga.patch
+@@ -124,5 +124,5 @@ a85c2b650448facad12b11760008d5f3df22bb35df2646dcf647d817ae69a18a  0114-arm64-dts
+ 30555384e5e37ff2c1df5f9db62dd30888d56e80bac49e92f0416fca7541069a  0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard.patch
+ 472154cf8184c3a51d3c54995988e55ff302e3a66dadbfbc049d3d78dd438a09  0125-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race.patch
+ 8f5fdd246e4ba03076b25a2f90ff9fdbd8b7f8babd300748684da5eff1b3d8e6  0126-pci-mediatek-gen3-mt6991-host-data.patch
+-2bfa66ded79ae06b016ced14b86f1dfcb29dce1292470e446bfaa7d3b38c0db1  0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
++28647221aa0e4a858f1b263661e18fef623630a8c5a9000ea56457f082b41e26  0127-pmdomain-mediatek-add-MT6899-power-domain-data-heade.patch
+ 41da8b3428b756313420ecf490e84611339a087b2a6fc9c9ff7ce71421154bbd  0128-pmdomain-mediatek-add-MT6899-SCPSYS-HFRPSYS-data.patch
+diff --git a/scripts/check_mt6899_pmdomain.py b/scripts/check_mt6899_pmdomain.py
+index d3ad678576815002609cccba9650910baec73248..6cabbc72a03126234fc72eaaccb3ea07e5b8499c 100755
+--- a/scripts/check_mt6899_pmdomain.py
++++ b/scripts/check_mt6899_pmdomain.py
+@@ -114,8 +114,32 @@ def check(root: Path, manifest=None):
+         if not regs <= allowed: e.append(f"dtsi {label} references hole/unknown {sorted(regs-allowed)}")
+         if regs != allowed: e.append(f"dtsi {label} children != direct table {sorted(allowed-regs)} missing")
+     # serie lane23: 0127 cria o header, 0128 registra os 3 compatibles.
+-    # Divida registrada: binding da serie e mt6899-power.h (0064), o
+-    # in-tree (lane 09) usa mediatek,mt6899-power.h -- sem verbatim aqui.
++    # Binding reconciliado lane31/34: 0064 cria o canonico
++    # mediatek,mt6899-power.h verbatim do in-tree; 0127 nao toca
++    # binding e inclui o canonico. Nome velho so como proveniencia.
++    p64 = sorted((root/"patches/rodin").glob("0064-*.patch"))
++    if len(p64) != 1:
++        e.append(f"0064 patches={len(p64)}")
++    else:
++        t64 = p64[0].read_text()
++        sec = t64.split("diff --git a/include/dt-bindings/power/"
++                        "mediatek,mt6899-power.h", 1)
++        if len(sec) != 2:
++            e.append("0064 sem secao do binding canonico")
++        else:
++            body = sec[1].split("\ndiff --git ", 1)[0].split("\n-- \n", 1)[0]
++            added = [ln[1:] for ln in body.splitlines()
++                     if ln.startswith("+") and not ln.startswith("+++")]
++            if added != dt.splitlines():
++                e.append("0064 binding != in-tree verbatim")
++        if "include/dt-bindings/power/mt6899-power.h" in t64.replace(
++                "kernel_device_modules-6.6/include/dt-bindings/power/"
++                "mt6899-power.h", ""):
++            e.append("0064 ainda referencia nome velho")
++    if "dt-bindings/power/mt6899-power.h" in patch:
++        e.append("0127/0128 ainda referencia nome velho do binding")
++    if "#include <dt-bindings/power/mediatek,mt6899-power.h>" not in patch:
++        e.append("0127 sem include canonico do binding")
+     if not patch: e.append("patches 0127/0128 missing")
+     else:
+         for needle in ("From: ", "Date: ", "Subject: [PATCH]", "Signed-off-by:",
+diff --git a/tests/test_binding_power_metodologia.py b/tests/test_binding_power_metodologia.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..55624dc7e01c471b5d803ed938624d6e1b09b062
+--- /dev/null
++++ b/tests/test_binding_power_metodologia.py
+@@ -0,0 +1,206 @@
++#!/usr/bin/env python3
++"""Testes lane31 (integrada lane34): checker debt/reconciled +
++emenda idempotente + mutacoes fail-closed + repo real reconciliado."""
++import hashlib
++import importlib.util
++import sys
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++LAB = ROOT / "lab/metodologia-73/31-binding-power"
++sys.path.insert(0, str(LAB))
++import check_binding_power as cb  # noqa: E402
++
++_spec = importlib.util.spec_from_file_location(
++    "emenda_series", LAB / "emenda-series.py")
++em = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(em)
++
++CANON = cb.CANON
++REAL_CANON = (ROOT / CANON).read_text()
++
++SPM = ["MD", "CONN", "PERI_USB0", "PERI_AUDIO", "ADSP_AO",
++       "ADSP_INFRA", "ADSP_TOP_DORMANT"]
++HFRP = cb.HFRP
++
++P0064 = """From abc Mon Sep 17 00:00:00 2001
++Subject: [PATCH 64/86] dt-bindings: pinctrl/power: measured MT6899
++
++FF5: scpsys domain IDs from the vendor header,
++no driver data registered.
++
++Signed-off-by: Deivinho (Muse) <author@example.invalid>
++---
++ MAINTAINERS                                  |  2 ++
++ include/dt-bindings/pinctrl/mt6899-pinfunc.h | 32 ++++++++++++++++++++
++ include/dt-bindings/power/mt6899-power.h     | 16 ++++++++++
++ 3 files changed, 50 insertions(+)
++ create mode 100644 include/dt-bindings/power/mt6899-power.h
++
++diff --git a/MAINTAINERS b/MAINTAINERS
++--- a/MAINTAINERS
+++++ b/MAINTAINERS
++@@ -1 +1,2 @@
+++F:\tinclude/dt-bindings/power/mt6899-power.h
++diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
++new file mode 100644
++index 000000000..48fdfe283
++--- /dev/null
+++++ b/include/dt-bindings/power/mt6899-power.h
++@@ -0,0 +1,16 @@
+++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
+++#ifndef _DT_BINDINGS_POWER_MT6899_POWER_H
+++#define _DT_BINDINGS_POWER_MT6899_POWER_H
+++
+++/* Vendor mt6899-power.h IDs, measured. No upstream scpsys
+++ * driver data yet: consumers must stay disabled.
+++ */
++""" + "".join(f"+#define MT6899_POWER_DOMAIN_{n}\t\t\t{i}\n"
++              for i, n in enumerate(SPM)) + """
+++#endif
++-- 
++2.56.1
++"""
++
++P0065 = ("Subject: [PATCH] arm64: dts: stage11\n---\n"
++         "+ * dt-bindings/power/mt6899-power.h (vendor header).\n-- \n")
++P0081 = ("Subject: [PATCH] dt-bindings: fix YAML audit\n---\n"
++         "+F:\tinclude/dt-bindings/power/mt6899-power.h\n"
++         "-F:\tinclude/dt-bindings/power/mt6899-power.h\n-- \n")
++
++P0127 = """From 3d55913 Mon Sep 17 00:00:00 2001
++Subject: [PATCH] pmdomain: mediatek: add MT6899 power domain data header
++
++Add drivers/pmdomain/mediatek/mt6899-pm-domains.h with the MT6899
++domain data taken from the vendor driver (mtk-scpsys-mt6899.c,
++kernel_device_modules-6.6), and extend the existing
++dt-bindings/power/mt6899-power.h with the HFRP IDs and domain
++counts the header indexes by.
++
++Signed-off-by: Deivinho (Muse) <author@example.invalid>
++---
++ drivers/pmdomain/mediatek/mt6899-pm-domains.h | 302 ++++++++++++++++++
++ include/dt-bindings/power/mt6899-power.h      |  39 ++-
++ 2 files changed, 339 insertions(+), 2 deletions(-)
++ create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h
++
++diff --git a/drivers/pmdomain/mediatek/mt6899-pm-domains.h b/drivers/pmdomain/mediatek/mt6899-pm-domains.h
++new file mode 100644
++--- /dev/null
+++++ b/drivers/pmdomain/mediatek/mt6899-pm-domains.h
++@@ -0,0 +1,1 @@
+++#include <dt-bindings/power/mt6899-power.h>
++diff --git a/include/dt-bindings/power/mt6899-power.h b/include/dt-bindings/power/mt6899-power.h
++index 48fdfe283..d2297130a 100644
++--- a/include/dt-bindings/power/mt6899-power.h
+++++ b/include/dt-bindings/power/mt6899-power.h
++@@ -12,5 +18,34 @@
++ #define MT6899_POWER_DOMAIN_ADSP_TOP_DORMANT\t6
+++#define MT6899_SPM_POWER_DOMAIN_NR\t\t7
++""" + "".join(f"+#define MT6899_POWER_DOMAIN_{n}\t\t{i}\n"
++              for i, n in enumerate(HFRP)) + """+#define MT6899_HFRP_POWER_DOMAIN_NR\t\t25
+++
++ #endif
++-- 
++2.56.1
++"""
++
++PATCHES = {
++    "0064-dt-bindings-pinctrl-power.patch": P0064,
++    "0065-arm64-dts.patch": P0065,
++    "0081-dt-bindings-fix.patch": P0081,
++    "0127-pmdomain-header.patch": P0127,
++}
++CONSUMERS = {"drivers/pmdomain/mediatek/mt6899-pm-domains.h":
++             "#include <dt-bindings/power/mediatek,mt6899-power.h>\n"}
++SUMS = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  {n}\n"
++               for n, t in PATCHES.items())
++
++
++def check(patches, mode, canon=REAL_CANON, consumers=CONSUMERS, sums=SUMS):
++    return cb.check_texts(canon, patches, consumers, sums, mode=mode)
++
++
++class Lane31(unittest.TestCase):
++    def test_debt_pass_e_reconciled_fail_antes(self):
++        r = check(PATCHES, "debt")
++        self.assertTrue(r["ok"], r["errors"])
++        self.assertEqual(len(r["debt_patches"]), 4)
++        self.assertTrue(r["series_complete"])  # IDs serie == canonico
++        self.assertFalse(r["authorizes_flip"])
++        self.assertFalse(check(PATCHES, "reconciled")["ok"])
++
++    def test_emenda_reconcilia_e_idempotente(self):
++        out, sums, changed = em.transform(PATCHES, REAL_CANON, SUMS)
++        self.assertEqual(len(changed), 4)
++        rec = check(out, "reconciled", sums=sums)
++        self.assertTrue(rec["ok"], rec["errors"])
++        self.assertEqual(rec["debt_patches"], [])
++        self.assertEqual(rec["series_ids"], 34)
++        out2, _, changed2 = em.transform(out, REAL_CANON, sums)
++        self.assertEqual(changed2, [])
++        self.assertEqual(out2, out)
++
++    def test_emenda_0064_verbatim_e_0127_sem_binding(self):
++        out, _, _ = em.transform(PATCHES, REAL_CANON, SUMS)
++        p64 = out["0064-dt-bindings-pinctrl-power.patch"]
++        sections = dict(cb.patch_sections(p64))
++        self.assertEqual(cb.added_lines(sections[CANON]),
++                         REAL_CANON.splitlines())
++        self.assertIn("3 files changed, 88 insertions(+)", p64)
++        self.assertIn("F:\t" + CANON, p64)
++        p127 = out["0127-pmdomain-header.patch"]
++        self.assertNotIn("diff --git a/include/dt-bindings/power/", p127)
++        self.assertIn(
++            "#include <dt-bindings/power/mediatek,mt6899-power.h>", p127)
++        self.assertIn("1 file changed, 302 insertions(+)", p127)
++
++    def test_mutacao_id_drift_intree(self):
++        canon = REAL_CANON.replace("MT6899_POWER_DOMAIN_CONN\t\t\t1",
++                                    "MT6899_POWER_DOMAIN_CONN\t\t\t9")
++        self.assertNotEqual(canon, REAL_CANON)
++        self.assertFalse(check(PATCHES, "debt", canon=canon)["ok"])
++
++    def test_mutacao_consumidor_nome_velho(self):
++        cons = {"drivers/pmdomain/mediatek/mt6899-pm-domains.h":
++                "#include <dt-bindings/power/mt6899-power.h>\n"}
++        self.assertFalse(check(PATCHES, "debt", consumers=cons)["ok"])
++
++    def test_mutacao_patch_novo_nome_velho(self):
++        patches = dict(PATCHES)
++        patches["0129-novo.patch"] = \
++            "+#include <dt-bindings/power/mt6899-power.h>\n"
++        self.assertFalse(check(patches, "debt")["ok"])
++
++    def test_mutacao_sha_stale_pos_emenda(self):
++        out, sums, _ = em.transform(PATCHES, REAL_CANON, SUMS)
++        stale = ("b" if sums[0] != "b" else "c") + sums[1:]
++        self.assertFalse(check(out, "reconciled", sums=stale)["ok"])
++
++    def test_emenda_base_velha_0127_fail_closed(self):
++        patches = dict(PATCHES)
++        patches["0127-pmdomain-header.patch"] = \
++            "Subject: [PATCH] quarentena velha\n"
++        with self.assertRaises(em.EmendaError):
++            em.transform(patches, REAL_CANON, SUMS)
++
++    def test_proveniencia_vendor_nao_e_divida(self):
++        patches = dict(PATCHES)
++        patches["0130-doc.patch"] = (
++            "+ * kernel_device_modules-6.6/include/dt-bindings/power/"
++            "mt6899-power.h\n")
++        self.assertTrue(check(patches, "debt")["ok"])
++
++
++class Lane31RepoReal(unittest.TestCase):
++    def test_repo_reconciliado(self):
++        r = cb.check(ROOT, mode="reconciled")
++        self.assertTrue(r["ok"], r["errors"])
++        self.assertEqual(r["debt_patches"], [])
++        self.assertEqual(r["series_ids"], 34)
++        self.assertFalse(r["authorizes_flip"])
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)
+diff --git a/tests/test_readme_status.py b/tests/test_readme_status.py
+index f33772cb66f573b568ee58cc2244b6a76a2200e0..c50da683d49467586e9b2011656a6615d1142352 100644
+--- a/tests/test_readme_status.py
++++ b/tests/test_readme_status.py
+@@ -1,13 +1,15 @@
+ #!/usr/bin/env python3
+-"""Fail-closed: README status so afirma o provado (lanes 26-29, f043fc2)."""
++"""Fail-closed: README status so afirma o provado (lanes 26-31, pos-22abc02)."""
+ import pathlib, sys
+ p = pathlib.Path(__file__).resolve().parents[1] / "README.md"
+ t = p.read_text(encoding="utf-8")
+-must = ["NAO-FLASHABLE","f043fc2","51927585484","EM ANDAMENTO",
++must = ["NAO-FLASHABLE","f043fc2","22abc02","51927585484","51928072549",
++ "CANCELADO","mediatek,mt6899-power.h","EM ANDAMENTO",
+  "54/190 = 28,42%","HW 0/190","43 das 54","11 seguem unattributed",
+  "0001–0128","34.175.488","54.733","1.467 linhas","42/42",
+  "0/6 PASS","G5","fastboot reboot recovery","nunca houve run verde completo"]
+-must_not = ["033dbd7 (metodologia","51920647052, 2 jobs","48.865","208 nós",
++must_not = ["EM ANDAMENTO no HEAD","kernel-mini pendente na avaliação",
++ "033dbd7 (metodologia","51920647052, 2 jobs","48.865","208 nós",
+  "23.906.312","1.462 linhas","CI verde","flashável","6 símbolos `=m` órfãos que reprovam"]
+ fails = [f"ausente: {s}" for s in must if s not in t]
+ fails += [f"obsoleto presente: {s}" for s in must_not if s in t]

@@ -1,0 +1,32 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 43a39386194e8367d615b5b2bba96ab7153b6c7a..5c3ab42d895f0335769ab8a0b11e312e5fdbf1cb 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -552,6 +552,27 @@ mt6368_vaud18: vaud18 {
+ 				};
+ 			};
+ 		};
++
++		/*
++		 * HH12 RTC: vendor mt6685.dtsi, mt6685_rtc okay no
++		 * mt6899.dts:18166. USID 9 fora do spmi-dev-mask
++		 * atual (so USID 12) e sem driver upstream
++		 * mt6685-rtc (rtc-mt6397 e outro chip): disabled.
++		 */
++		pmic_rtc: pmic@9 {
++			compatible = "mediatek,mt6685";
++			reg = <9 0>; /* SPMI_USID, first pmif master */
++			interrupts = <9 0 4>; /* RCS, level high */
++			status = "disabled";
++
++			rtc {
++				compatible = "mediatek,mt6685-rtc";
++				interrupts = <9 0>;
++				interrupt-names = "rtc";
++				base = <0x580>;
++				status = "disabled";
++			};
++		};
+ 	};
+ 
+ 	/*

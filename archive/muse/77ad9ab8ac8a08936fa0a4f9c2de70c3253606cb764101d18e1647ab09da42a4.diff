@@ -1,0 +1,17 @@
+diff --git a/include/dt-bindings/memory/mtk-memory-port.h b/include/dt-bindings/memory/mtk-memory-port.h
+index 2f68a0511a2578e2e4354b50b64b1380357b657b..fc47fcfc090e112d3df15cfb43f694532f3bc993 100644
+--- a/include/dt-bindings/memory/mtk-memory-port.h
++++ b/include/dt-bindings/memory/mtk-memory-port.h
+@@ -6,10 +6,10 @@
+ #ifndef __DT_BINDINGS_MEMORY_MTK_MEMORY_PORT_H_
+ #define __DT_BINDINGS_MEMORY_MTK_MEMORY_PORT_H_
+ 
+-#define MTK_LARB_NR_MAX			32
++#define MTK_LARB_NR_MAX			64
+ 
+ #define MTK_M4U_ID(larb, port)		(((larb) << 5) | (port))
+-#define MTK_M4U_TO_LARB(id)		(((id) >> 5) & 0x1f)
++#define MTK_M4U_TO_LARB(id)		(((id) >> 5) & 0x3f)
+ #define MTK_M4U_TO_PORT(id)		((id) & 0x1f)
+ 
+ #define MTK_IFAIOMMU_PERI_ID(port)	MTK_M4U_ID(0, port)

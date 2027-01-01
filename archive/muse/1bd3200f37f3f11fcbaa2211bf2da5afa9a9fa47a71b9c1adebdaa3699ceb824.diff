@@ -1,0 +1,42 @@
+diff --git a/drivers/spmi/spmi-mtk-pmif.c b/drivers/spmi/spmi-mtk-pmif.c
+index 23e19c190d772145061c1e8d13789a46c0c3f216..3eed92774f39f9d8584ce41dd599ae84f57da3e0 100644
+--- a/drivers/spmi/spmi-mtk-pmif.c
++++ b/drivers/spmi/spmi-mtk-pmif.c
+@@ -683,10 +683,16 @@ static const struct pmif_data mt8196_pmif_arb = {
+  *   "spmimst_clk_mux"; the vendor MT6899 node declares no clocks, and the
+  *   vendor driver only requests them when caps == 1.
+  * - RCS IRQ: upstream looks up interrupt-names "rcs" on an SPMI 2.0 bus;
+- *   the vendor node names them "rcs_irq" and "rcs_irq_m2" (pinctrl). With
+- *   spmi_ver = 0 the RCS domain is not registered.
+- * - dual/triple master: "pmif-m2"/"spmimst-m2" and "pmif-p"/"spmimst-p"
+- *   are ignored; only "pmif" and "spmimst" are mapped.
++ *   the vendor node names them "rcs_irq" (pinctrl GPIO253) and
++ *   "rcs_irq_m2" (GPIO255), plus pmif/nack GIC SPIs per master, and
++ *   has no "rcs_irq_p". With spmi_ver = 0 the RCS domain is not
++ *   registered, so PMIC interrupts do not arrive.
++ * - triple master: vendor reg ranges are pmif/spmimst (0x1cc04000/
++ *   0x1cc01000), pmif-m2/spmimst-m2 (0x1c020000/0x1cc01800) and
++ *   pmif-p/spmimst-p (0x1c014000/0x1cc08000). Only the first pair
++ *   is mapped; probe refuses a node declaring m2/p (fail-closed)
++ *   instead of silently dropping the PMICs behind those masters
++ *   (MT6363 USID 4, MT6368 USID 5, master map unmeasured).
+  */
+ static const struct pmif_data mt6899_pmif_arb = {
+ 	.regs = mt8195_regs,
+@@ -756,6 +762,16 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	pbus = spmi_controller_get_drvdata(ctrl);
+ 	pbus->ctrl = ctrl;
+ 
++	/*
++	 * Fail closed on multi-master nodes (MT6899 pmif-m2/pmif-p):
++	 * mapping only the first pmif/spmimst pair would silently
++	 * drop every PMIC behind the other masters.
++	 */
++	if (of_property_match_string(node, "reg-names", "pmif-m2") >= 0 ||
++	    of_property_match_string(node, "reg-names", "pmif-p") >= 0)
++		return dev_err_probe(&pdev->dev, -EOPNOTSUPP,
++				     "pmif-m2/pmif-p masters not supported\n");
++
+ 	idx = of_property_match_string(node, "reg-names", "pmif");
+ 	if (idx < 0)
+ 		return -EINVAL;

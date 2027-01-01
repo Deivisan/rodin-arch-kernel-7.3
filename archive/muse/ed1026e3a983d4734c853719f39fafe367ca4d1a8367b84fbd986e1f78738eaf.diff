@@ -1,0 +1,12 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index ca6fc5f3962cb99252dd6107545f7a606c3ef889..7dd6a554bacaa1f079a6923fe4fa493aba7efa48 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -123,6 +123,7 @@ CONFIG_SOFTLOCKUP_DETECTOR=y
+ # --- storage: UFS 512GB built-in; sem MMC/NVMe ---
+ CONFIG_SCSI=y
+ CONFIG_SCSI_UFSHCD=y
++CONFIG_BLK_DEV_SD=y
+ CONFIG_SCSI_UFS_MEDIATEK=y
+ CONFIG_SCSI_UFS_CRYPTO=y
+ CONFIG_PHY_MTK_UFS=y

@@ -1,0 +1,48 @@
+diff --git a/drivers/clk/mediatek/clk-mt6899.c b/drivers/clk/mediatek/clk-mt6899.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..665bd24e9dc217fa9a76e385d4d4c0acb2da32e1
+--- /dev/null
++++ b/drivers/clk/mediatek/clk-mt6899.c
+@@ -0,0 +1,23 @@
++// SPDX-License-Identifier: GPL-2.0
++/* RFC skeleton: sem escrita em registrador, sem tabela inventada. */
++#include <linux/clk-provider.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++static int clk_mt6899_probe(struct platform_device *pdev)
++{
++	/* TODO: extrair gates/mux/PLL do clk-mt6899 vendor e revisar. */
++	return -ENODEV;
++}
++static const struct of_device_id clk_mt6899_of_match[] = {
++	{ .compatible = "mediatek,mt6899-topckgen" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, clk_mt6899_of_match);
++static struct platform_driver clk_mt6899_driver = {
++	.probe = clk_mt6899_probe,
++	.driver = { .name = "clk-mt6899", .of_match_table = clk_mt6899_of_match },
++};
++module_platform_driver(clk_mt6899_driver);
++MODULE_DESCRIPTION("MediaTek MT6899 clocks (RFC skeleton)");
++MODULE_LICENSE("GPL");
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..649f3c8b3660dddc9960f2f8dfabf42508531893
+--- /dev/null
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* IDs medidos em consumidores UFS/USB/scpsys; lista parcial. */
++#define CLK_TOP_AUD_INTBUS_SEL 37
++#define CLK_TOP_USB_TOP_SEL 39
++#define CLK_TOP_USB_XHCI_SEL 40
++#define CLK_TOP_AES_UFSFDE_SEL 45
++#define CLK_TOP_U_SEL 46
++#define CLK_TOP_U_MBIST_SEL 47
++#define CLK_TOP_ADSP_SEL 52
++#define CLK_TOP_MAINPLL_D4 115
++#define CLK_TOP_MAINPLL_D4_D2 116
++#define CLK_TOP_UNIVPLL_D5 137
++#define CLK_TOP_UNIVPLL_D6 140

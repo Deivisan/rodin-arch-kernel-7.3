@@ -1,0 +1,128 @@
+diff --git a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..95ecadb332520238272930e4236367106bbd51a5
+--- /dev/null
++++ b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+@@ -0,0 +1,58 @@
++# SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/spmi/mediatek,mt6899-spmi.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6899 SPMI Controller
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Flat SPMI controller on MT6899 (rodin). PMIC children sit directly
++  under this node. Known limitations: no RCS interrupt domain is
++  registered (spmi_ver = 0), so SPMI PMIC interrupts do not arrive;
++  only the pmif/spmimst masters are mapped, pmif-m2/pmif-p are ignored
++  until the PMIC-to-master map is measured on hardware.
++
++properties:
++  compatible:
++    const: mediatek,mt6899-spmi
++
++  reg:
++    minItems: 2
++    maxItems: 6
++
++  reg-names:
++    minItems: 2
++    maxItems: 6
++
++  clocks:
++    maxItems: 3
++
++  clock-names:
++    maxItems: 3
++
++  interrupts:
++    maxItems: 2
++
++  interrupt-names:
++    items:
++      - const: rcs_irq
++      - const: rcs_irq_m2
++
++  '#address-cells':
++    const: 1
++
++  '#size-cells':
++    const: 0
++
++required:
++  - compatible
++  - reg
++  - reg-names
++  - '#address-cells'
++  - '#size-cells'
++
++additionalProperties: true
+diff --git a/drivers/spmi/spmi-mtk-pmif.c b/drivers/spmi/spmi-mtk-pmif.c
+index 833c2b30d09f0a41c7fb9dcd73919e416bb02e79..23e19c190d772145061c1e8d13789a46c0c3f216 100644
+--- a/drivers/spmi/spmi-mtk-pmif.c
++++ b/drivers/spmi/spmi-mtk-pmif.c
+@@ -664,6 +664,36 @@ static const struct pmif_data mt8196_pmif_arb = {
+ 	.num_spmi_buses = 2,
+ };
+ 
++/*
++ * RFC / Stage 2: MT6899 (rodin).
++ *
++ * The vendor driver (kernel_device_modules-6.6, spmi-mtk-pmif-core.c) binds
++ * "mediatek,mt6899-spmi" to mt6xxx_pmif_arb: regs = mt6xxx_regs,
++ * spmimst_regs = mt6853_spmi_regs, soc_chan = 2, caps = 2.
++ * All 45 entries of mt6xxx_regs equal the upstream mt8195_regs, and all 19
++ * entries of the upstream mt8195_spmi_regs equal mt6853_spmi_regs, so the
++ * MT8195/MT8196 register maps are reused here.
++ *
++ * Unlike mt8196_pmif_arb, spmi_ver and num_spmi_buses stay 0: the vendor
++ * MT6899 node is a flat controller (PMIC children directly under it, 6 reg
++ * ranges), not the MT8196 arbiter with "spmi@..." child buses.
++ *
++ * RFC / Stage 2, still to verify on hardware:
++ * - clocks: upstream requires "pmif_sys_ck", "pmif_tmr_ck" and
++ *   "spmimst_clk_mux"; the vendor MT6899 node declares no clocks, and the
++ *   vendor driver only requests them when caps == 1.
++ * - RCS IRQ: upstream looks up interrupt-names "rcs" on an SPMI 2.0 bus;
++ *   the vendor node names them "rcs_irq" and "rcs_irq_m2" (pinctrl). With
++ *   spmi_ver = 0 the RCS domain is not registered.
++ * - dual/triple master: "pmif-m2"/"spmimst-m2" and "pmif-p"/"spmimst-p"
++ *   are ignored; only "pmif" and "spmimst" are mapped.
++ */
++static const struct pmif_data mt6899_pmif_arb = {
++	.regs = mt8195_regs,
++	.spmimst_regs = mt8195_spmi_regs,
++	.soc_chan = 2,
++};
++
+ static int mtk_spmi_irq_init(struct device_node *node,
+ 			     const struct pmif_data *pdata,
+ 			     struct pmif_bus *pbus)
+@@ -746,6 +776,11 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	for (i = 0; i < pbus->nclks; i++) {
+ 		pbus->clks[i].id = pmif_clock_names[i];
+ 		pbus->clks[i].clk = of_clk_get_by_name(node, pbus->clks[i].id);
++		if (PTR_ERR(pbus->clks[i].clk) == -ENOENT) {
++			/* MT6899 vendor node declares no clocks. */
++			pbus->clks[i].clk = NULL;
++			continue;
++		}
+ 		if (IS_ERR(pbus->clks[i].clk)) {
+ 			clk_bulk_put(i, pbus->clks);
+ 			return dev_err_probe(&pdev->dev, PTR_ERR(pbus->clks[i].clk),
+@@ -866,6 +901,10 @@ static const struct of_device_id mtk_spmi_match_table[] = {
+ 	}, {
+ 		.compatible = "mediatek,mt8196-spmi",
+ 		.data = &mt8196_pmif_arb,
++	}, {
++		/* RFC / Stage 2 */
++		.compatible = "mediatek,mt6899-spmi",
++		.data = &mt6899_pmif_arb,
+ 	}, {
+ 		/* sentinel */
+ 	},

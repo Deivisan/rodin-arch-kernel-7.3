@@ -1,0 +1,3 @@
+/dts-v1/;
+/ { #address-cells = <2>; #size-cells = <2>; };
+#include "mt6899-mipi-dphy.dtsi"

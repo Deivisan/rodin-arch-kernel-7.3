@@ -1,0 +1,19 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index aea0a9e84626ee30498a3db27c674bdcd8faf9bf..d1fae5145703038c84acd2308bc0a260dad5d0a8 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -662,6 +662,14 @@ ufsphy: ufsphy@112a0000 {
+ 			/* vendor: mt8183-ufsphy, mphy-ver 1 (mt6899.dts:15729) */
+ 			mediatek,mphy-ver = <1>;
+ 			reg = <0x0 0x112a0000 0x0 0x10000>; status = "disabled"; };
++		/*
++		 * UFS audit (HH19): host/PHY compatibles and IP_VER_MT6899
++		 * exist upstream; node stays disabled. Blockers before
++		 * enable: ufscfg/topckgen clock providers, hci/unipro/
++		 * crypto/mphy resets (driver tolerates NULL), vccq/vccq2/
++		 * va09 supplies and vendor flags beyond the three below
++		 * are unmeasured. Do not enable without measured DT.
++		 */
+ 		ufshci: ufshci@112b0000 { compatible = "mediatek,mt6899-ufshci";
+ 			reg = <0x0 0x112b0000 0x0 0x2a00>; phys = <&ufsphy>;
+ 			interrupts = <0 707 4>, <0 716 4>, <0 717 4>, <0 718 4>, <0 719 4>,

@@ -1,0 +1,1244 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MediaTek MT6899 SoC -- bring-up skeleton for Linux 7.3 (rodin).
+ *
+ * NAO-FLASHABLE: offline dtc validation only.  No flash, reboot, slot
+ * switch or UFS write is authorised by this file.
+ *
+ * Every address, interrupt and capacity below was read from the vendor
+ * source on build-host (kleaf-166-v2):
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/mt6899.dts
+ *   kernel_device_modules-6.6/arch/arm64/boot/dts/mediatek/rodin.dts
+ * Only the blocks needed for an early UART console are described.
+ * Everything else that is described is status = "disabled"; blocks not
+ * described here do not exist yet and must not be assumed probed.
+ *
+ * Deliberate deviations from vendor, all fail-closed:
+ *  - GIC #interrupt-cells = <3> (upstream arm,gic-v3 binding) instead of
+ *    vendor <4>: the vendor 4th cell only carries ppi-partitions, which
+ *    are not ported.  All interrupt specifiers here are 3-cell.
+ *  - CPU unit addresses match reg (vendor wrote cpu@1 with reg <0x100>).
+ *  - UARTs carry only the "baud" clock (clk26m, fixed-clock).  The vendor
+ *    "bus" clock (<&pericfg_ao_clk CLK_PERAOP_UARTx_UART>, cell 1 for
+ *    UART0) and the APDMA channels are omitted until the mt6899
+ *    pericfg clock driver and mt6985-uart-dma are ported to 7.3;
+ *    referencing a provider with no driver would defer the console.
+ *  - performance-domains / cpu-idle references to vendor-only nodes are
+ *    dropped; idle-state parameters themselves are vendor values.
+ */
+
+/* dt-bindings/interrupt-controller/arm-gic.h + irq.h (linux-7.3) */
+#define GIC_SPI			0
+#define GIC_PPI			1
+#define IRQ_TYPE_LEVEL_HIGH	4
+
+/ {
+	compatible = "mediatek,mt6899";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	interrupt-parent = <&gic>;
+
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+		serial2 = &uart2;
+		serial3 = &uart3;
+	};
+
+	chosen {
+		stdout-path = "serial0:921600n8";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/* Vendor topology: 4x L (cap 1024) + 3x M (955) + 1x B (971). */
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0000>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu1: cpu@100 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0100>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu2: cpu@200 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0200>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu3: cpu@300 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0300>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			cpu-idle-states = <&cpuoff_l &clusteroff_l
+					   &mcusysoff_l &system_vcore &s2idle>;
+		};
+
+		cpu4: cpu@400 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0400>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu5: cpu@500 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0500>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu6: cpu@600 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0600>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <955>;
+			cpu-idle-states = <&cpuoff_m &clusteroff_m
+					   &mcusysoff_m &system_vcore &s2idle>;
+		};
+
+		cpu7: cpu@700 {
+			device_type = "cpu";
+			compatible = "arm,armv8";
+			reg = <0x0700>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <971>;
+			cpu-idle-states = <&cpuoff_b &clusteroff_b
+					   &mcusysoff_b &system_vcore &s2idle>;
+		};
+
+		cpu-map {
+			cluster0 {
+				core0 { cpu = <&cpu0>; };
+				core1 { cpu = <&cpu1>; };
+				core2 { cpu = <&cpu2>; };
+				core3 { cpu = <&cpu3>; };
+			};
+
+			cluster1 {
+				core0 { cpu = <&cpu4>; };
+				core1 { cpu = <&cpu5>; };
+				core2 { cpu = <&cpu6>; };
+			};
+
+			cluster2 {
+				core0 { cpu = <&cpu7>; };
+			};
+		};
+
+		idle-states {
+			entry-method = "arm,psci";
+
+			cpuoff_l: cpuoff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <97>;
+				exit-latency-us = <252>;
+				min-residency-us = <6710>;
+			};
+
+			cpuoff_m: cpuoff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <53>;
+				exit-latency-us = <143>;
+				min-residency-us = <2120>;
+			};
+
+			cpuoff_b: cpuoff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x00010000>;
+				local-timer-stop;
+				entry-latency-us = <40>;
+				exit-latency-us = <107>;
+				min-residency-us = <2580>;
+			};
+
+			clusteroff_l: clusteroff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <109>;
+				exit-latency-us = <325>;
+				min-residency-us = <6710>;
+			};
+
+			clusteroff_m: clusteroff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <59>;
+				exit-latency-us = <188>;
+				min-residency-us = <2120>;
+			};
+
+			clusteroff_b: clusteroff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010001>;
+				local-timer-stop;
+				entry-latency-us = <43>;
+				exit-latency-us = <138>;
+				min-residency-us = <2580>;
+			};
+
+			mcusysoff_l: mcusysoff-l {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1357>;
+				exit-latency-us = <835>;
+				min-residency-us = <6710>;
+			};
+
+			mcusysoff_m: mcusysoff-m {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1202>;
+				exit-latency-us = <679>;
+				min-residency-us = <2120>;
+			};
+
+			mcusysoff_b: mcusysoff-b {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x02010007>;
+				local-timer-stop;
+				entry-latency-us = <1143>;
+				exit-latency-us = <611>;
+				min-residency-us = <2580>;
+			};
+
+			system_vcore: system-vcore {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x020100ff>;
+				local-timer-stop;
+				entry-latency-us = <940>;
+				exit-latency-us = <3500>;
+				min-residency-us = <35200>;
+			};
+
+			s2idle: s2idle {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x020180ff>;
+				local-timer-stop;
+				entry-latency-us = <10000>;
+				exit-latency-us = <10000>;
+				min-residency-us = <4294967295>;
+			};
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	/* Vendor: distributor 0x0c400000/0x40000, redistributor 0x0c440000/0x200000. */
+	gic: interrupt-controller@c400000 {
+		compatible = "arm,gic-v3";
+		#interrupt-cells = <3>;
+		#address-cells = <2>;
+		#size-cells = <2>;
+		#redistributor-regions = <1>;
+		interrupt-controller;
+		reg = <0 0x0c400000 0 0x40000>,
+		      <0 0x0c440000 0 0x200000>;
+		interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH>;
+		clock-frequency = <13000000>;
+	};
+
+	clk26m: clk26m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <26000000>;
+	};
+
+	clk13m: clk13m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <13000000>;
+	};
+
+#include "mt6899-apu-root.dtsi"
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+#include "mt6899-apu.dtsi"
+/* apu-iommu nodes: single copy in mt6899-iommu-smi.dtsi */
+
+		/*
+		 * Vendor pericfg_ao clock syscon.  Disabled: no mt6899
+		 * pericfg clock driver in 7.3 yet, and hw-voter-regmap
+		 * points at a vendor-only node that is not ported.
+		 */
+		/* pericfg_ao_clk: single copy in mt6899-clocks.dtsi */
+
+		/* Vendor APDMA (UART DMA).  Disabled, see header note. */
+		apdma: dma-controller@11300e80 {
+			compatible = "mediatek,mt6985-uart-dma";
+			reg = <0 0x11300e80 0 0x80>,
+			      <0 0x11300f00 0 0x80>,
+			      <0 0x11300f80 0 0x80>,
+			      <0 0x11301000 0 0x80>,
+			      <0 0x11301080 0 0x80>,
+			      <0 0x11301100 0 0x80>,
+			      <0 0x11301180 0 0x80>,
+			      <0 0x11301200 0 0x80>;
+			interrupts = <GIC_SPI 748 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 749 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 750 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 769 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 770 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 771 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 772 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 773 IRQ_TYPE_LEVEL_HIGH>;
+			dma-requests = <8>;
+			#dma-cells = <1>;
+			status = "disabled";
+		};
+
+
+		/*
+		 * Vendor pinctrl (mt6899.dts:7997, kernel_device_modules-6.6):
+		 * mediatek,mt6899-pinctrl, gpio base 0x10005000 plus 15 iocfg
+		 * windows, 235 GPIOs.  Disabled: the 7.3 driver
+		 * (pinctrl-mt6899.c) is a fail-closed skeleton that
+		 * validates this node and refuses probe with -ENODEV
+		 * until the paris pin descriptor table (incl. IOCFG
+		 * window per pin) and sparse EINT support land, and
+		 * the pinmux groups in mt6899-pinmux.dtsi are inert
+		 * (no pinctrl-0 consumer), so nothing may claim or
+		 * reconfigure a pin through this node.  Vendor
+		 * mediatek,eint = <&eint> (apirq@11ce0000,
+		 * mediatek,mt6983-eint, described disabled in
+		 * mt6899-gpio-eint.dtsi) is omitted here until the
+		 * driver parses it; adding it now would fake
+		 * interrupt routing.
+		 */
+		pio: pinctrl@10005000 {
+			compatible = "mediatek,mt6899-pinctrl";
+			reg = <0 0x10005000 0 0x1000>,
+			      <0 0x11b30000 0 0x1000>,
+			      <0 0x11b40000 0 0x1000>,
+			      <0 0x11b50000 0 0x1000>,
+			      <0 0x11c30000 0 0x1000>,
+			      <0 0x11d40000 0 0x1000>,
+			      <0 0x11d50000 0 0x1000>,
+			      <0 0x11d60000 0 0x1000>,
+			      <0 0x11d70000 0 0x1000>,
+			      <0 0x11e10000 0 0x1000>,
+			      <0 0x11e20000 0 0x1000>,
+			      <0 0x11e50000 0 0x1000>,
+			      <0 0x11eb0000 0 0x1000>,
+			      <0 0x11f20000 0 0x1000>,
+			      <0 0x11f50000 0 0x1000>,
+			      <0 0x11f60000 0 0x1000>;
+			reg-names = "gpio",
+				    "iocfg_rt1", "iocfg_rt2", "iocfg_rt3",
+				    "iocfg_rb",
+				    "iocfg_bl", "iocfg_bm1", "iocfg_br",
+				    "iocfg_bm2",
+				    "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
+				    "iocfg_lb",
+				    "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&pio 0 0 235>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+			status = "disabled";
+		};
+
+		uart0: serial@11001000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11001000 0 0x1000>;
+			interrupts = <GIC_SPI 761 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <0>;
+			status = "disabled";
+		};
+
+		uart1: serial@11002000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11002000 0 0x1000>;
+			interrupts = <GIC_SPI 762 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <1>;
+			status = "disabled";
+		};
+
+		uart2: serial@11003000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11003000 0 0x1000>;
+			interrupts = <GIC_SPI 763 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <2>;
+			status = "disabled";
+		};
+
+		uart3: serial@11004000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0 0x11004000 0 0x1000>;
+			interrupts = <GIC_SPI 764 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>;
+			clock-names = "baud";
+			uart-line = <3>;
+			status = "disabled";
+		};
+		/*
+		 * Vendor LVTS thermal sensor (mt6899.dts lvts@10315000).
+		 * Disabled: no mediatek,mt6899-lvts driver ported to 7.3 yet,
+		 * and the vendor nvmem calibration cells (lvts_e_data1..9 in
+		 * the efuse node) are not described here -- referencing them
+		 * without the efuse provider would only defer.  Interrupts
+		 * are the vendor SPIs 892/893/290/656 in upstream 3-cell
+		 * form (vendor 4th cell dropped, see header note).
+		 */
+		lvts: thermal-sensor@10315000 {
+			compatible = "mediatek,mt6899-lvts";
+			#thermal-sensor-cells = <1>;
+			reg = <0 0x10315000 0 0x1000>,
+			      <0 0x10316000 0 0x1000>,
+			      <0 0x19004000 0 0x1000>,
+			      <0 0x13ff0000 0 0x1000>;
+			interrupts = <GIC_SPI 892 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 893 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 290 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 656 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		/*
+		 * Audio (lane Q): described from vendor mt6899.dts
+		 * (kleaf-166-v2) but every node disabled, fail-closed.
+		 * HARD RULE: no DL0 playback, no FS19xx speaker amp, no
+		 * dai-link, no downlink clock names anywhere in this
+		 * file -- playback on that path dropped the unit on
+		 * 6.6 and stays forbidden until Deivison re-authorises
+		 * it by name.  Clocks, power-domains, pinctrl and etdm
+		 * properties are omitted on purpose: their providers
+		 * (afe/topckgen/pericfg/scpsys/pinctrl) are not ported
+		 * to 7.3 yet, and referencing them would only defer or
+		 * half-enable a path that must stay off.
+		 */
+		/* Vendor overlaps afe_clk syscon and the AFE block on
+		 * the same base 0x11050000; dtc unique_unit_address
+		 * warning is vendor-inherent, kept verbatim. */
+		afe_clk: syscon@11050000 {
+			compatible = "mediatek,mt6899-audiosys", "syscon";
+			reg = <0 0x11050000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		afe: mt6899-afe-pcm@11050000 {
+			compatible = "mediatek,mt6899-sound";
+			reg = <0 0x11050000 0 0x10000>;
+			interrupts = <GIC_SPI 701 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		audio_sram: audio-sram@11060000 {
+			compatible = "mediatek,audio_sram";
+			reg = <0 0x11060000 0 0x14000>;
+			prefer-mode = <0>;
+			mode-size = <0x14000 0x1aa00>;
+			block-size = <0x1000>;
+			status = "disabled";
+		};
+
+		btcvsd_snd: mtk-btcvsd-snd@18830000 {
+			compatible = "mediatek,mtk-btcvsd-snd";
+			reg = <0 0x18830000 0 0x2000>,
+			      <0 0x18840000 0 0x20000>;
+			interrupts = <GIC_SPI 438 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+
+	/*
+	 * Vendor thermal zones (mt6899.dts thermal-zones, LVTS
+	 * channels 0-28): every trip is the vendor 119000 mC /
+	 * 2000 mC hysteresis, soc-max critical, the rest passive,
+	 * polling delays 0 as shipped.
+	 *
+	 * Deliberately NO cooling-maps and NO cooling device: the
+	 * vendor tree ships cooling-maps = 0 (measured on the live
+	 * 6.6 DT), and inventing a cooler/trip binding here would
+	 * fabricate throttling behaviour nobody has proven.  A
+	 * passive trip with no cooling-map is inert until a real
+	 * cpufreq/devfreq cooler is ported and measured; soc-max
+	 * critical is the vendor shutdown guard.  Board-level
+	 * zones (tboard NTC, consys, PMIC) are not described: their
+	 * sensor providers are not ported yet.
+	 */
+#include "mt6899-iommu-smi.dtsi"
+
+	/* Vendor feature-enable words omitted: they arm DSP
+	 * playback/capture features and must not ride along
+	 * while the node is disabled. */
+
+		/*
+		 * Vendor watchdog (mt6899.dts: watchdog@1c00b000, reg
+		 * 0x1c00b000/0x100, no interrupts/clocks in vendor node).
+		 * Disabled, fail-closed: never arm, pet or set
+		 * timeout/pretimeout/nowayout from this description.
+		 * Bootloader handoff (armed or not, timeout) is unknown,
+		 * nowayout is undecided, and no pet path is proven on
+		 * 7.3 -- an implicit/enabled node here could reset the
+		 * board with no warning.  The vendor reboot-mode child
+		 * (syscon-reboot-mode, offset 0x24, mask 0xf, BOOT_*
+		 * modes) is omitted until its mode values are ported
+		 * from the vendor binding; guessing them would corrupt
+		 * reboot reasons.  Do not flip to "okay" without clocks/
+		 * timeout/nowayout from a primary source, a proven pet
+		 * path and explicit authorisation for hardware work.
+		 */
+		watchdog: watchdog@1c00b000 {
+			compatible = "mediatek,mt6899-wdt",
+				     "mediatek,mt6589-wdt",
+				     "syscon", "simple-mfd";
+			reg = <0 0x1c00b000 0 0x100>;
+			status = "disabled";
+		};
+
+		/*
+		 * Vendor SPMI bus (mt6899.dts: spmi@1cc04000, six reg
+		 * windows below) carrying the MT6685 PMIC MFD and its
+		 * RTC (mediatek/mt6685.dtsi: mt6685_mfd reg <0x9
+		 * SPMI_USID>, mt6685_rtc base 0x580, IRQ 9).  The whole
+		 * chain is disabled: no mt6899 SPMI, MT6685 MFD or
+		 * MT6685 RTC driver is ported to 7.3 yet, so nothing
+		 * here may probe, read or write the PMIC -- no
+		 * set_time/set_alarm/wakealarm, no ext_32k toggle.
+		 * Vendor interrupts-extended (pio 253/255 + GIC SPI
+		 * 833/832/957/958/865/864, 4-cell) and irq-event-en*
+		 * are omitted: pinctrl is not described here yet and
+		 * the vendor 4th cell is not ported (see header note).
+		 * SPMI_USID is 0 and IRQ_TYPE_NONE is 0
+		 * (dt-bindings/spmi/spmi.h, irq.h), spelled out so this
+		 * file stays self-contained for dtc.  Vendor enables
+		 * the RTC in mt6899.dts (&mt6685_rtc status = "okay");
+		 * that is deliberately NOT copied.  Node names gain
+		 * unit addresses (mt6685@9, fg-init@0, ...) and the
+		 * MFD is modelled as the RTC's interrupt-parent with
+		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
+		 * GIC specifier; labels keep the vendor names.
+
+		/*
+		 * Vendor SPMI bus (mt6899.dts spmi@1cc04000,
+		 * mediatek,mt6899-spmi) + MT6368 sub-PMIC regulators
+		 * (mt6368.dtsi second_pmic@5, reg <0x5 SPMI_USID>,
+		 * SPMI_USID=0 per dt-bindings/spmi/spmi.h).
+		 *
+		 * DISABLED, fail-closed: no mt6899-spmi / mt6368 regulator
+		 * driver ported to 7.3 yet, and rails must never be
+		 * touched before that port is measured.  Vendor
+		 * regulator-always-on on VUSB/VANT18 is deliberately
+		 * dropped; nothing here may power a rail.  Vendor SPMI
+		 * interrupts-extended via &pio (253/255) omitted (pio not
+		 * described); GIC SPIs kept 3-cell.  MT6685 main PMIC
+		 * (USID 0x9) has no regulator node in vendor DTS (clkbuf/
+		 * rtc only) and is not described here.
+		 */
+		spmi: spmi@1cc04000 {
+			compatible = "mediatek,mt6899-spmi";
+			reg = <0 0x1cc04000 0 0x0008ff>,
+			      <0 0x1cc01000 0 0x000100>,
+			      <0 0x1c020000 0 0x0008ff>,
+			      <0 0x1cc01800 0 0x000100>,
+			      <0 0x1c014000 0 0x0008ff>,
+			      <0 0x1cc08000 0 0x000100>;
+			reg-names = "pmif", "spmimst", "pmif-m2",
+				    "spmimst-m2", "pmif-p", "spmimst-p";
+			#address-cells = <2>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			mt6685_mfd: mt6685@9 {
+				compatible = "mediatek,mt6685";
+				reg = <0x9 0>; /* <slave-id SPMI_USID> */
+				interrupt-controller;
+				#interrupt-cells = <2>;
+				status = "disabled";
+
+				mt6685_rtc: mt6685_rtc {
+					compatible = "mediatek,mt6685-rtc";
+					interrupt-parent = <&mt6685_mfd>;
+					interrupts = <0x9 0>; /* IRQ_TYPE_NONE */
+					interrupt-names = "rtc";
+					base = <0x580>;
+					#address-cells = <1>;
+					#size-cells = <1>;
+					status = "disabled";
+
+					fg_init: fg-init@0 {
+						reg = <0 0x1>;
+						status = "disabled";
+					};
+
+					fg_soc: fg-soc@1 {
+						reg = <1 0x1>;
+						status = "disabled";
+					};
+
+					ext_32k: ext-32k@2 {
+						reg = <2 0x1>;
+						bits = <6 1>;
+						status = "disabled";
+					};
+				};
+			};
+
+			mt6368: second-pmic@5 {
+				compatible = "mediatek,mt6368";
+				reg = <0x5 0>; /* <USID SPMI_USID> */
+				interrupts = <5>;
+				#address-cells = <0>;
+				interrupt-controller;
+				#interrupt-cells = <2>;
+				status = "disabled";
+
+				regulators {
+				mt6368_vbuck1: vbuck1 {
+					regulator-compatible = "VBUCK1";
+					regulator-name = "mt6368_vbuck1";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck2: vbuck2 {
+					regulator-compatible = "VBUCK2";
+					regulator-name = "mt6368_vbuck2";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck3: vbuck3 {
+					regulator-compatible = "VBUCK3";
+					regulator-name = "mt6368_vbuck3";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck4: vbuck4 {
+					regulator-compatible = "VBUCK4";
+					regulator-name = "mt6368_vbuck4";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck5: vbuck5 {
+					regulator-compatible = "VBUCK5";
+					regulator-name = "mt6368_vbuck5";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vbuck6: vbuck6 {
+					regulator-compatible = "VBUCK6";
+					regulator-name = "mt6368_vbuck6";
+					regulator-min-microvolt = <300000>;
+					regulator-max-microvolt = <1193750>;
+					regulator-enable-ramp-delay = <180>;
+					regulator-allowed-modes = <0 1 2>;
+				};
+				mt6368_vusb: vusb {
+					regulator-compatible = "VUSB";
+					regulator-name = "mt6368_vusb";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vaux18: vaux18 {
+					regulator-compatible = "VAUX18";
+					regulator-name = "mt6368_vaux18";
+					regulator-min-microvolt = <1800000>;
+					regulator-max-microvolt = <3300000>;
+					regulator-enable-ramp-delay = <240>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vrf13_aif: vrf13-aif {
+					regulator-compatible = "VRF13_AIF";
+					regulator-name = "mt6368_vrf13_aif";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vrf18_aif: vrf18-aif {
+					regulator-compatible = "VRF18_AIF";
+					regulator-name = "mt6368_vrf18_aif";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <200>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vant18: vant18 {
+					regulator-compatible = "VANT18";
+					regulator-name = "mt6368_vant18";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vibr: vibr {
+					regulator-compatible = "VIBR";
+					regulator-name = "mt6368_vibr";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vio28: vio28 {
+					regulator-compatible = "VIO28";
+					regulator-name = "mt6368_vio28";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vfp: vfp {
+					regulator-compatible = "VFP";
+					regulator-name = "mt6368_vfp";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vtp: vtp {
+					regulator-compatible = "VTP";
+					regulator-name = "mt6368_vtp";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch: vmch {
+					regulator-compatible = "VMCH";
+					regulator-name = "mt6368_vmch";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmc: vmc {
+					regulator-compatible = "VMC";
+					regulator-name = "mt6368_vmc";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vaud18: vaud18 {
+					regulator-compatible = "VAUD18";
+					regulator-name = "mt6368_vaud18";
+					regulator-min-microvolt = <600000>;
+					regulator-max-microvolt = <2100000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vcn33_1: vcn33-1 {
+					regulator-compatible = "VCN33_1";
+					regulator-name = "mt6368_vcn33_1";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vcn33_2: vcn33-2 {
+					regulator-compatible = "VCN33_2";
+					regulator-name = "mt6368_vcn33_2";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vefuse: vefuse {
+					regulator-compatible = "VEFUSE";
+					regulator-name = "mt6368_vefuse";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch_eint_high: vmch-eint-high {
+					regulator-compatible = "VMCH_EINT_HIGH";
+					regulator-name = "mt6368_vmch_eint_high";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				mt6368_vmch_eint_low: vmch-eint-low {
+					regulator-compatible = "VMCH_EINT_LOW";
+					regulator-name = "mt6368_vmch_eint_low";
+					regulator-min-microvolt = <1200000>;
+					regulator-max-microvolt = <3500000>;
+					regulator-enable-ramp-delay = <680>;
+					regulator-allowed-modes = <0 2>;
+				};
+				};
+			};
+		};
+
+		/* Integrator v2: charger/nfc/fingerprint/touch/gpu/modem/
+		 * sensors/connsys lanes, all disabled (NAO-FLASHABLE).
+		 * fingerprint/touch/sensors/charger are board-level includes in mt6899-rodin.dts
+		 * (root / &i2c5/&i2c10 references); the rest are soc fragments. */
+#include "mt6899-nfc.dtsi"
+#include "mt6899-gpu.dtsi"
+#include "mt6899-modem.dtsi"
+#include "mt6899-connsys.dtsi"
+#include "mt6899-hw-ccf-voter.dtsi"
+#include "mt6899-opp-cpufreq.dtsi"
+#include "mt6899-pcie.dtsi"
+#include "mt6899-scpsys.dtsi"
+	};
+
+	sound: sound {
+		compatible = "mediatek,mt6899-mt6368-sound";
+		mediatek,platform = <&afe>;
+		mediatek,ipm = <1>;
+		status = "disabled";
+	};
+
+	snd_audio_dsp: snd-audio-dsp {
+		compatible = "mediatek,snd-audio-dsp";
+		status = "disabled";
+	};
+
+	thermal-zones {
+
+		soc-max {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 0>;
+			trips {
+				soc-max-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+		};
+
+		cpu-little-core0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 1>;
+			trips {
+				cpu-little-core0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 2>;
+			trips {
+				cpu-little-core1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 3>;
+			trips {
+				cpu-little-core2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-little-core3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 4>;
+			trips {
+				cpu-little-core3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core4-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 5>;
+			trips {
+				cpu-medium-core4-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core4-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 6>;
+			trips {
+				cpu-medium-core4-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core5-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 7>;
+			trips {
+				cpu-medium-core5-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core5-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 8>;
+			trips {
+				cpu-medium-core5-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core6-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 9>;
+			trips {
+				cpu-medium-core6-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-medium-core6-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 10>;
+			trips {
+				cpu-medium-core6-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-big-core7-0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 11>;
+			trips {
+				cpu-big-core7-0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-big-core7-1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 12>;
+			trips {
+				cpu-big-core7-1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 13>;
+			trips {
+				cpu-dsu0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 14>;
+			trips {
+				cpu-dsu1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 15>;
+			trips {
+				cpu-dsu2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		cpu-dsu3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 16>;
+			trips {
+				cpu-dsu3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 17>;
+			trips {
+				soc-top0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 18>;
+			trips {
+				soc-top1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 19>;
+			trips {
+				soc-top2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-top3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 20>;
+			trips {
+				soc-top3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 21>;
+			trips {
+				soc-bot0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 22>;
+			trips {
+				soc-bot1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 23>;
+			trips {
+				soc-bot2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		soc-bot3 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 24>;
+			trips {
+				soc-bot3-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		apu-a0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 25>;
+			trips {
+				apu-a0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu0 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 26>;
+			trips {
+				gpu0-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu1 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 27>;
+			trips {
+				gpu1-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+
+		gpu2 {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&lvts 28>;
+			trips {
+				gpu2-trip {
+					temperature = <119000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+			};
+		};
+	};
+};
+
+/* Fingerprint (disabled, no enroll): odm/xiaomi-fp, goodix-fp, spi2. */
+/* fingerprint: board-level include in mt6899-rodin.dts */

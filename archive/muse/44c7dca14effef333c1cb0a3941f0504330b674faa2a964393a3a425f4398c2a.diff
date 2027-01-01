@@ -1,0 +1,20 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index ea9de227eafd2c99f2e6bff68ce1d8202c6a941d..a089c7c8cb0e9a2ec3f83f2051736d3f7931db47 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -950,3 +950,15 @@ CONFIG_ARM_GIC_V3=y
+ # CONFIG_ZRAM_MULTI_COMP is not set
+ # CONFIG_ZRAM_WRITEBACK is not set
+ # CONFIG_ZSWAP is not set
++
++# --- modulos ii311-ka (fila II177-EW) ---
++# MODULE_UNLOAD: delete_module/rollback sem reboot (help: if unsure, say Y).
++# MODULE_DECOMPRESS: finit_module aceita .ko.zst (COMPRESS_ALL gera .ko.zst;
++# sem decompress no kernel, so modprobe userspace com zstd carregava).
++# Pins fail-closed: FORCE_UNLOAD/ALLOW_MISSING_NAMESPACE_IMPORTS not set
++# (FORCE_LOAD/MODVERSIONS ja pinados no bloco config-segura 0106).
++CONFIG_MODULE_UNLOAD=y
++CONFIG_MODULE_DECOMPRESS=y
++CONFIG_MODULE_COMPRESS_ALL=y
++# CONFIG_MODULE_FORCE_UNLOAD is not set
++# CONFIG_MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS is not set

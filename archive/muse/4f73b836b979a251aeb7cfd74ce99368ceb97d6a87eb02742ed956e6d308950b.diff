@@ -1,0 +1,39 @@
+diff --git a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+index 79c573c47b08ea3d8a9bd5dc9eee200ad2226f4e..708e7796bbed44a8b6a0185409ecf335194259d7 100644
+--- a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
++++ b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+@@ -75,6 +75,10 @@ properties:
+           - mediatek,mt6779-m4u  # generation two
+           - mediatek,mt6795-m4u  # generation two
+           - mediatek,mt6893-iommu-mm         # generation two
++          - mediatek,mt6899-disp-iommu       # generation two, banked
++          - mediatek,mt6899-mdp-iommu        # generation two, banked
++          - mediatek,mt6899-apu-iommu0       # generation two, banked
++          - mediatek,mt6899-apu-iommu1       # generation two, banked
+           - mediatek,mt8167-m4u  # generation two
+           - mediatek,mt8173-m4u  # generation two
+           - mediatek,mt8183-m4u  # generation two
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+index 0762e0ff66ef02e0667cae618f9b0e6e6dae36d6..f262cba26e72fcc0e6566b5ab667ae3b243e8de3 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+@@ -34,6 +34,7 @@ properties:
+           - mediatek,mt6779-smi-common
+           - mediatek,mt6795-smi-common
+           - mediatek,mt6893-smi-common
++          - mediatek,mt6899-smi-common
+           - mediatek,mt8167-smi-common
+           - mediatek,mt8173-smi-common
+           - mediatek,mt8183-smi-common
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+index 2e7fac4b50945d3e5395c665d5449d14fcde23f3..59bca769e6e22ebe9835b943ea0855c20b3c8002 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+@@ -22,6 +22,7 @@ properties:
+           - mediatek,mt6779-smi-larb
+           - mediatek,mt6795-smi-larb
+           - mediatek,mt6893-smi-larb
++          - mediatek,mt6899-smi-larb
+           - mediatek,mt8167-smi-larb
+           - mediatek,mt8173-smi-larb
+           - mediatek,mt8183-smi-larb

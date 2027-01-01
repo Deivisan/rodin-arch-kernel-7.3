@@ -1,0 +1,13 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index aea0a9e84626ee30498a3db27c674bdcd8faf9bf..47664937a3cc6f0c1dcafe854bcb5a7e5153e2a5 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -655,7 +655,7 @@ apdma: dma-controller@11300e80 {
+ 		watchdog@1c00b000 { compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt";
+ 			reg = <0x0 0x1c00b000 0x0 0x100>; #reset-cells = <1>;
+ 			status = "disabled"; }; /* serial-only, nao-verificado */
+-		ufsphy: ufsphy@112a0000 {
++		ufsphy: ufs-phy@112a0000 {
+ 			compatible = "mediatek,mt6899-ufsphy",
+ 				     "mediatek,mt8183-ufsphy";
+ 			#phy-cells = <0>;

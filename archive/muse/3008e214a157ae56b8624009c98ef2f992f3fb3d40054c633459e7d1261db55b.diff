@@ -1,0 +1,142 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index dda4f6eedc9fc2dcc95cd493444e27dfe5fd2631..d3a59072096d46d90876b680f815df2f4ae0d294 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -418,6 +418,57 @@ pio: pinctrl@10005000 {
+ 		#interrupt-cells = <2>;
+ 		gpio-ranges = <&pio 0 0 235>; /* GPIO0-GPIO234 */
+ 		mediatek,eint = <&eint>;
++		/* HH97 vivo connfem: pinmux/mapping vendor crus,
++		 * pinfunc ausente; estados wlan7207/qm42-45.
++		 */
++		wlan7207h_wf0: wlan7207h-wf0 {
++			pins-cmd-dat {
++				pinmux = <0xad01 0xae01 0xaf01 0xb001>;
++				mapping = <0 3 0 1 2 0 2 4 0 3 0xb 0>;
++			};
++		};
++		wlan7207h_wf1: wlan7207h-wf1 {
++			pins-cmd-dat {
++				pinmux = <0xb501 0xb601 0xb701>;
++				mapping = <8 0x83 0 9 0x82 0 0xa 0x84 0>;
++			};
++		};
++		wlan7207c_wf0: wlan7207c-wf0 {
++			pins-cmd-dat {
++				pinmux = <0xb101 0xd04 0xb301 0xb401>;
++				mapping = <4 0x4a 0 0x14 0x4b 0 6 0x4c 0 7 0x41 0>;
++			};
++		};
++		wlan7207c_wf1: wlan7207c-wf1 {
++			pins-cmd-dat {
++				pinmux = <0xb801 0xe04 0xb901 0xb201>;
++				mapping = <0xb 0xca 0 0x15 0xcb 0 0xc 0xcc 0 5 0xc1 0>;
++			};
++		};
++		qm42195_wf0: qm42195-wf0 {
++			pins-cmd-dat {
++				pinmux = <0xad01 0xae01 0xaf01 0xb001>;
++				mapping = <0 3 0 1 2 0 2 4 0 3 0xb 0>;
++			};
++		};
++		qm42195_wf1: qm42195-wf1 {
++			pins-cmd-dat {
++				pinmux = <0xb501 0xb601 0xb701>;
++				mapping = <8 0x83 0 9 0x82 0 0xa 0x84 0>;
++			};
++		};
++		qm45197_wf0: qm45197-wf0 {
++			pins-cmd-dat {
++				pinmux = <0xb101 0xd04 0xb301>;
++				mapping = <4 0x4a 0 0x14 0x4b 0 6 0x4c 0>;
++			};
++		};
++		qm45197_wf1: qm45197-wf1 {
++			pins-cmd-dat {
++				pinmux = <0xb801 0xe04 0xb901>;
++				mapping = <0xb 0xca 0 0x15 0xcb 0 0xc 0xcc 0>;
++			};
++		};
+ 		status = "disabled";
+ 	};
+ 
+@@ -535,6 +586,21 @@ mt6363_vio18: vio18 {
+ 					regulator-enable-ramp-delay = <680>;
+ 					regulator-allowed-modes = <0 2>;
+ 				};
++				/* HH97 vivo: rails conn, sem always-on aqui */
++				mt6363_vcn13: vcn13 {
++					regulator-name = "mt6363_vcn13";
++					regulator-min-microvolt = <900000>;
++					regulator-max-microvolt = <1810000>;
++					regulator-enable-ramp-delay = <180>;
++					regulator-allowed-modes = <0 2>;
++				};
++				mt6363_vcn15: vcn15 {
++					regulator-name = "mt6363_vcn15";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <180>;
++					regulator-allowed-modes = <0 2>;
++				};
+ 			};
+ 		};
+ 
+@@ -571,6 +637,20 @@ mt6368_vaud18: vaud18 {
+ 					regulator-enable-ramp-delay = <680>;
+ 					regulator-allowed-modes = <0 2>;
+ 				};
++				mt6368_vcn33_1: vcn33-1 {
++					regulator-name = "mt6368_vcn33_1";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++				};
++				mt6368_vcn33_2: vcn33-2 {
++					regulator-name = "mt6368_vcn33_2";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++				};
+ 			};
+ 		};
+ 
+@@ -717,7 +797,35 @@ consys: connectivity@18000000 {
+ 			<0 0x1c00a000 0 0x51c>,
+ 			<0 0x1803c000 0 0x34>,
+ 			<0 0x1803e000 0 0x34>;
+-		mediatek,emi-size = <0x0c00000>;
++		#thermal-sensor-cells = <0>;
++		/* HH97 vivo: power-domains <scpsys CONN=1> */
++		power-domains = <&scpsys 1>;
++		/* Vivo sem clocks; unico mux conn
++		 * topckgen e ap2conn_host_sel (id 13).
++		 */
++		clocks = <&topckgen_clk 13>;
++		clock-names = "ap2conn_host_sel";
++		vcn13-supply = <&mt6363_vcn13>;
++		vcn15-supply = <&mt6363_vcn15>;
++		vcn33-1-supply = <&mt6368_vcn33_1>;
++		vcn33-2-supply = <&mt6368_vcn33_2>;
++		/* Estados do connfem vivo, mesmos grupos */
++		pinctrl-names = "wlan7207h-wlan7207c",
++				"qm42195-qm45197";
++		pinctrl-0 = <&wlan7207h_wf0 &wlan7207h_wf1
++			     &wlan7207c_wf0 &wlan7207c_wf1>;
++		pinctrl-1 = <&qm42195_wf0 &qm42195_wf1
++			     &qm45197_wf0 &qm45197_wf1>;
++		emi-addr = <0 0x87e00000>;
++		emi-size = <0x0c00000>;
++		ro-bt-emi-size = <0x2e0000>;
++		ro-gps-emi-size = <0x0a0000>;
++		ro-wifi-emi-size = <0x300000>;
++		ro-emi-size = <0x680000>;
++		rw-emi-size = <0x480000>;
++		emi-alignment = <0x100000>;
++		emi-max-addr = <0x90000000>;
++		ppb-emi-offset = <0x89fff0>;
+ 		memory-region = <&consys_emi &wifi_pool
+ 				 &consys_scp_emi>;
+ 		status = "disabled";

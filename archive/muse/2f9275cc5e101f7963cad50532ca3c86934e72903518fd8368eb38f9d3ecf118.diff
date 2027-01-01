@@ -1,0 +1,165 @@
+diff --git a/Documentation/devicetree/bindings/arm/mediatek.yaml b/Documentation/devicetree/bindings/arm/mediatek.yaml
+index cd4040ad34377a9db302b1ffeb1c2f2eef280912..071fa76ff08874c1c2cf0c378daaea7b96a140d3 100644
+--- a/Documentation/devicetree/bindings/arm/mediatek.yaml
++++ b/Documentation/devicetree/bindings/arm/mediatek.yaml
+@@ -72,6 +72,11 @@ properties:
+               - archermind,mt6797-x20-dev
+               - mediatek,mt6797-evb
+           - const: mediatek,mt6797
++
++      - items:
++          - enum:
++              - xiaomi,rodin
++          - const: mediatek,mt6899
+       - items:
+           - enum:
+               - bananapi,bpi-r64
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+index 6e2edd43fc2ac81d52625114781b8954c5fb45ef..311f916af8b9cba5f5fe506a32f4c7755d2ae54e 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+@@ -27,6 +27,7 @@ properties:
+       - items:
+           - enum:
+               - mediatek,mt8195-ufsphy
++              - mediatek,mt6899-ufsphy
+           - const: mediatek,mt8183-ufsphy
+       - const: mediatek,mt8183-ufsphy
+ 
+@@ -50,8 +51,20 @@ required:
+   - compatible
+   - reg
+   - "#phy-cells"
+-  - clocks
+-  - clock-names
++
++allOf:
++  # MT6899 vendor node declares no PHY clocks; the host owns the
++  # unipro/phy_sap gates. Other SoCs must declare both clocks.
++  - if:
++      not:
++        properties:
++          compatible:
++            contains:
++              const: mediatek,mt6899-ufsphy
++    then:
++      required:
++        - clocks
++        - clock-names
+ 
+ additionalProperties: false
+ 
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index c0dabf6a882ef9c38075a6d8141b4bf4e083f089..b0846d1e7e0528d2689cc8e492b0ca8fd07f748f 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -16,6 +16,7 @@ properties:
+       - mediatek,mt8183-ufshci
+       - mediatek,mt8192-ufshci
+       - mediatek,mt8195-ufshci
++      - mediatek,mt6899-ufshci
+ 
+   clocks:
+     minItems: 1
+@@ -37,6 +38,59 @@ properties:
+     $ref: /schemas/types.yaml#/definitions/flag
+     description: The mask to disable MCQ (Multi-Circular Queue) for UFS host.
+ 
++  mediatek,ufs-boost-crypt:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Enable the boosted crypto engine path.
++
++  mediatek,ufs-support-va09:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: VA09 supply is controlled through the host.
++
++  mediatek,ufs-disable-ah8:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Disable AH8 clock gating.
++
++  mediatek,ufs-broken-vcc:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: VCC cannot be toggled by the host.
++
++  mediatek,ufs-pmc-via-fastauto:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Power mode change uses the fast-auto path.
++
++  mediatek,ufs-tx-skew-fix:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Apply the TX skew calibration fix.
++
++  mediatek,ufs-rtff-mtcmos:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: RTFF MTCMOS domain is managed by the host.
++
++  mediatek,ufs-broken-rtc:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: RTC update is broken on this SoC.
++
++  mediatek,ufs-vcc-by-num:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Select the VCC regulator by device number.
++
++  mediatek,ufs-vcc-by-ver:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description: Select the VCC regulator by UFS version.
++
++  clk-scale-up-vcore-min:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Minimum core voltage in microvolts for clock scaling.
++
++  boost-crypt-vcore-min:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Minimum core voltage in microvolts for boosted crypto.
++
++  va09-supply: true
++
++  interrupts:
++    maxItems: 9
++
+ required:
+   - compatible
+   - clocks
+@@ -70,7 +124,40 @@ allOf:
+             - const: unipro_mp_bclk
+             - const: ufs_tx_symbol
+             - const: ufs_mem_sub
+-    else:
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mt6899-ufshci
++    then:
++      properties:
++        clocks:
++          minItems: 13
++          maxItems: 13
++        clock-names:
++          items:
++            - const: ufs_sel
++            - const: ufs_sel_min_src
++            - const: ufs_sel_max_src
++            - const: ufs_fde
++            - const: ufs_fde_min_src
++            - const: ufs_fde_max_src
++            - const: u_mbist_sel
++            - const: unipro_sys
++            - const: phy_sap
++            - const: phy_top_ahb_s_busck
++            - const: ufshci_ufs
++            - const: ufshci_aes
++            - const: ufshci_u_ahb
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mt8183-ufshci
++              - mediatek,mt8192-ufshci
++    then:
+       properties:
+         clocks:
+           maxItems: 1

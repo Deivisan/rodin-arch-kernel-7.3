@@ -1,0 +1,24 @@
+diff --git a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
+index 4e3cdcc108953129de662b3c323571f133095c86..6875f1b8bbbb2583d67d6b9f4b14d54b5c234ea2 100644
+--- a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
++++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6899-pinctrl.yaml
+@@ -73,6 +73,7 @@ properties:
+     maxItems: 1
+ 
+   gpio-line-names:
++    minItems: 1
+     maxItems: 235
+ 
+   interrupts:
+@@ -138,7 +139,10 @@ examples:
+               <0x11f20000 0x1000>,
+               <0x11f50000 0x1000>,
+               <0x11f60000 0x1000>;
+-        reg-names = "gpio", "iocfg_rt1", "iocfg_rt2", "iocfg_rt3", "iocfg_rb", "iocfg_bl", "iocfg_bm1", "iocfg_br", "iocfg_bm2", "iocfg_lm1", "iocfg_lm2", "iocfg_lm3", "iocfg_lb", "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
++        reg-names = "gpio", "iocfg_rt1", "iocfg_rt2", "iocfg_rt3",
++                    "iocfg_rb", "iocfg_bl", "iocfg_bm1", "iocfg_br",
++                    "iocfg_bm2", "iocfg_lm1", "iocfg_lm2", "iocfg_lm3",
++                    "iocfg_lb", "iocfg_tl", "iocfg_tm1", "iocfg_tm2";
+         gpio-controller;
+         #gpio-cells = <2>;
+         gpio-ranges = <&pio 0 0 235>;

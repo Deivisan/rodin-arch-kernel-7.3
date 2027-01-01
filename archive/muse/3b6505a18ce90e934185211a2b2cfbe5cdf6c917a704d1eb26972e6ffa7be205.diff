@@ -1,0 +1,30 @@
+diff --git a/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+index 1112090dfa560c9700c56e900e3fef8eac4e0fdb..4f248ee6aeda427596e2a03934c2faa98fcdfb4a 100644
+--- a/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
++++ b/Documentation/devicetree/bindings/net/wireless/mediatek,mt6899-consys.yaml
+@@ -15,15 +15,22 @@ description: |
+   -ENODEV on this SoC is benign: no connv3 node exists. Wi-Fi
+   (gen4m_6899) and Bluetooth are vendor modules with no upstream
+   driver yet, and the reg size, clocks, supplies and pinctrl are
+-  not extracted, so this binding only reserves the compatible
+-  and nodes must stay disabled. No register is invented here.
++  extracted from the vendor mt6899.dts (25 reg regions, EMI
++  sizes, CONN power domain); clocks, supplies and pinctrl are
++  still not extracted, so nodes must stay disabled.
+ 
+ properties:
+   compatible:
+     const: mediatek,mt6899-consys
+ 
+   reg:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 25
++    description: Vendor MT6899 lists 25 regions (conn_infra, infracfg_ao, GPIO, IOCFG, SPM, top_rgu and CCIF windows).
++
++  mediatek,emi-size:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Connectivity EMI carveout size from vendor DT.
+ 
+   interrupts: true
+   clocks: true

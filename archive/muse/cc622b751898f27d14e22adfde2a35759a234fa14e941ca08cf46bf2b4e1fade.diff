@@ -1,0 +1,11 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index fb0d83f7742f46d4ca61f492864e0d60deefeb03..e3dcab5cf35bdf29dc2c2579f498892e9d500d8b 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -248,3 +248,6 @@ CONFIG_SECURITY_YAMA=y
+ # QEMU virt PL011 console (gate); HW usa 8250 acima
+ CONFIG_SERIAL_AMBA_PL011=y
+ CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
++
++CONFIG_MFD_MT6397=m
++CONFIG_MEDIATEK_MT6359_AUXADC=m

@@ -1,0 +1,3 @@
+/dts-v1/;
+/ { #address-cells = <2>; #size-cells = <2>; soc { #address-cells = <2>; #size-cells = <2>; ranges; }; };
+#include "mt6899-clocks.dtsi"

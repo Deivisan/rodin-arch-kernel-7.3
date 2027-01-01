@@ -1,0 +1,108 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 1d513d53393d352ae312f3fa01a2854db3a9f6db..1bb2687c3107422ff9fbbf21a1a00c8ff84c8cd0 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -65,3 +65,90 @@
+ &pericfg_ao_clk {
+ 	status = "disabled";
+ };
++
++/*
++ * Display panel -- BLOCKED (series 0119-0122), status disabled.
++ *
++ * Vendor facts (kleaf-166-v2 rodin.dts, &dsi0): two O10 DSC panel
++ * candidates share the same wiring -- panel1@0
++ * "o10_42_02_0a_dsc_vdo,lcm" (reg 0, endpoint dsi_out) and panel2@1
++ * "o10_36_02_0b_dsc_vdo,lcm" (reg 1, endpoint dsi_out2); both
++ * pm-enable-gpios = <&pio 64 0>, reset-gpios = <&pio 41 0>,
++ * dvdd-gpios = <&pio 72 0>, mi,esd-err-irq-gpio = <&pio 122 0x2002>,
++ * vio18-supply = <&mt6368_vio28> (1.8 V), vibr30-supply =
++ * <&mt6368_vibr> (3.0 V), gate-ic = <4831>.  dsi0 itself is
++ * dsi@1420a000, compatible "mediatek,mt6899-dsi", GIC_SPI 488
++ * (0121).  Live 6.6 panel is 1220x2712 on DSI-1.
++ *
++ * Why disabled and why the phandles above are comments, not
++ * properties: 0119 (disp syscons mmsys0/mmsys1/ovlsys/hfrpsys),
++ * 0120 (mutex/ovl0-2l/dsc0 pipeline), 0121 (dsi0 clocks/phys/
++ * supplies) and 0122 (display gate) are PROPOSTO/BLOCKED -- no
++ * mt6899-dsi, mipi-dphy, disp pipeline, pio or mt6368 regulator
++ * driver is ported to 7.3 yet, so referencing those providers
++ * would not compile or would defer forever.  Only self-contained
++ * facts (compatible/reg/gate-ic/endpoint graph) are described.
++ *
++ * Flip to "okay" is BLOCKED until 0119-0122 land with drivers
++ * proven on the build-host build and Deivison explicitly
++ * authorises hardware work.  NAO-FLASHABLE.
++ */
++/ {
++	soc {
++		dsi0: dsi@1420a000 {
++			compatible = "mediatek,mt6899-dsi";
++			reg = <0 0x1420a000 0 0x1000>;
++			interrupts = <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++
++			rodin_42_02_0a_dsc_vdo: panel1@0 {
++				compatible = "o10_42_02_0a_dsc_vdo,lcm";
++				reg = <0>;
++				gate-ic = <4831>;
++				status = "disabled";
++
++				port {
++					panel_in1: endpoint {
++						remote-endpoint = <&dsi_out>;
++					};
++				};
++			};
++
++			rodin_36_02_0b_dsc_vdo: panel2@1 {
++				compatible = "o10_36_02_0b_dsc_vdo,lcm";
++				reg = <1>;
++				gate-ic = <4831>;
++				status = "disabled";
++
++				port {
++					panel_in2: endpoint {
++						remote-endpoint = <&dsi_out2>;
++					};
++				};
++			};
++
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				port@0 {
++					reg = <0>;
++
++					dsi_out: endpoint {
++						remote-endpoint = <&panel_in1>;
++					};
++				};
++
++				port@1 {
++					reg = <1>;
++
++					dsi_out2: endpoint {
++						remote-endpoint = <&panel_in2>;
++					};
++				};
++			};
++		};
++};
++};
+diff --git a/scripts/build-rodin-dtb.sh b/scripts/build-rodin-dtb.sh
+index e942af7a8ddb50dabbf324006aa2d34572885b70..64a6d4756eaa5dc0eb88615191cf9d8280ec6293 100755
+--- a/scripts/build-rodin-dtb.sh
++++ b/scripts/build-rodin-dtb.sh
+@@ -30,7 +30,7 @@ if command -v fdtget >/dev/null 2>&1; then
+ 		echo "$node status=$st"
+ 		[ "$st" = "okay" ] && okay=$((okay + 1))
+ 	done
+-	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000; do
++	for path in /soc/dma-controller@11300e80 /soc/syscon@11036000 /soc/dsi@1420a000 /soc/dsi@1420a000/panel1@0 /soc/dsi@1420a000/panel2@1; do
+ 		st=$(fdtget "$dtb" "$path" status)
+ 		echo "$path status=$st"
+ 		[ "$st" = "okay" ] && okay=$((okay + 1))

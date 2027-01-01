@@ -1,0 +1,57 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 9817e2c9ff6e05d29bdfa1781a53b19f21f1f06d..9c4d9cfe342468f9bffe4b914afda8e6325b4877 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -328,21 +328,29 @@ mt6363_vemc: vemc {
+ 					regulator-name = "mt6363_vemc";
+ 					regulator-min-microvolt = <1200000>;
+ 					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 				mt6363_vufs18: vufs18 {
+ 					regulator-name = "mt6363_vufs18";
+ 					regulator-min-microvolt = <600000>;
+ 					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 				mt6363_vufs12: vufs12 {
+ 					regulator-name = "mt6363_vufs12";
+ 					regulator-min-microvolt = <550000>;
+ 					regulator-max-microvolt = <1850000>;
++					regulator-enable-ramp-delay = <280>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 				mt6363_vio18: vio18 {
+ 					regulator-name = "mt6363_vio18";
+ 					regulator-min-microvolt = <600000>;
+ 					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 			};
+ 		};
+@@ -365,16 +373,22 @@ mt6368_vio28: vio28 {
+ 					regulator-name = "mt6368_vio28";
+ 					regulator-min-microvolt = <1200000>;
+ 					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 				mt6368_vibr: vibr {
+ 					regulator-name = "mt6368_vibr";
+ 					regulator-min-microvolt = <1200000>;
+ 					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 				mt6368_vaud18: vaud18 {
+ 					regulator-name = "mt6368_vaud18";
+ 					regulator-min-microvolt = <600000>;
+ 					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 			};
+ 		};

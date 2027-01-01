@@ -1,0 +1,30 @@
+diff --git a/drivers/cpufreq/mediatek-cpufreq-hw.c b/drivers/cpufreq/mediatek-cpufreq-hw.c
+index ae4500ab48913d71a68a83285dd78eb8dde43757..84619aa4cdcfb511da45cd1baad8022defff9128 100644
+--- a/drivers/cpufreq/mediatek-cpufreq-hw.c
++++ b/drivers/cpufreq/mediatek-cpufreq-hw.c
+@@ -69,7 +69,7 @@ static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
+ 	},
+ };
+ 
+-static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
++static int mtk_cpufreq_hw_hybrid_init(struct mtk_cpufreq_priv *priv)
+ {
+ 	priv->fdvfs = devm_of_iomap(priv->dev, priv->dev->of_node, 0, NULL);
+ 	if (IS_ERR(priv->fdvfs))
+@@ -80,7 +80,7 @@ static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
+ }
+ 
+ static const struct mtk_cpufreq_variant cpufreq_mtk_mt8196_variant = {
+-	.init = mtk_cpufreq_hw_mt8196_init,
++	.init = mtk_cpufreq_hw_hybrid_init,
+ 	.reg_offsets = {
+ 		[REG_FREQ_LUT_TABLE]	= 0x0,
+ 		[REG_FREQ_ENABLE]	= 0x84,
+@@ -423,6 +423,7 @@ static void mtk_cpufreq_hw_driver_remove(struct platform_device *pdev)
+ static const struct of_device_id mtk_cpufreq_hw_match[] = {
+ 	{ .compatible = "mediatek,cpufreq-hw", .data = &cpufreq_mtk_base_variant },
+ 	{ .compatible = "mediatek,mt8196-cpufreq-hw", .data = &cpufreq_mtk_mt8196_variant },
++	{ .compatible = "mediatek,mt6899-cpufreq-hw", .data = &cpufreq_mtk_mt8196_variant },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, mtk_cpufreq_hw_match);

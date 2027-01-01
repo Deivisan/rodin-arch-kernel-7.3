@@ -1,0 +1,151 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4d528682771cee0d49ae30121140961959cd05f
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -0,0 +1,145 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++/dts-v1/;
++
++/*
++ * mt6899-rodin.dts - RFC Stage 6, NAO testado em hardware.
++ * Base: mt6899-rodin-minimal.dts (squad 24/12) + nos medidos do DT vendor.
++ * Tudo novo disabled: clocks/pinctrl/scpsys sem driver 7.3, UFS depende de
++ * clocks+resets+binding, GPU depende de mtk-mfg seguro (cer4cc), DSI sem
++ * enderecos medidos. Nao-verificado marcado inline. Sem flash/UFS.
++ */
++/ {
++	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage6 RFC";
++	compatible = "xiaomi,rodin", "mediatek,mt6899";
++	#address-cells = <2>; #size-cells = <2>;
++	interrupt-parent = <&gic>;
++	aliases { serial0 = &uart0; };
++	chosen {
++		stdout-path = "serial0:921600n8"; /* baud nao-verificado */
++		/* clk_ignore_unused/pd_ignore_unused: bring-up only */
++		bootargs = "earlycon=mtk8250,0x11001000 console=ttyS0,921600n8";
++	};
++	cpus { #address-cells = <1>; #size-cells = <0>;
++		cpu0: cpu@0 { device_type = "cpu"; reg = <0x000>; enable-method = "psci"; };
++		cpu1: cpu@100 { device_type = "cpu"; reg = <0x100>; enable-method = "psci"; };
++		cpu2: cpu@200 { device_type = "cpu"; reg = <0x200>; enable-method = "psci"; };
++		cpu3: cpu@300 { device_type = "cpu"; reg = <0x300>; enable-method = "psci"; };
++		cpu4: cpu@400 { device_type = "cpu"; reg = <0x400>; enable-method = "psci"; };
++		cpu5: cpu@500 { device_type = "cpu"; reg = <0x500>; enable-method = "psci"; };
++		cpu6: cpu@600 { device_type = "cpu"; reg = <0x600>; enable-method = "psci"; };
++		cpu7: cpu@700 { device_type = "cpu"; reg = <0x700>; enable-method = "psci"; };
++	};
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0x40000000>; /* LK preenche real */
++	};
++	psci { compatible = "arm,psci-1.0"; method = "smc"; };
++	timer { compatible = "arm,armv8-timer";
++		interrupts = <1 13 4>, <1 14 4>, <1 11 4>, <1 10 4>;
++		clock-frequency = <13000000>; };
++	clk26m: clock-26m { compatible = "fixed-clock"; #clock-cells = <0>;
++		clock-frequency = <26000000>; clock-output-names = "clk26m"; };
++
++	/* Clocks: enderecos medidos, sem driver 7.3 (RFC 0007) */
++	hw_ccf: syscon@10320000 { compatible = "mediatek,mt6899-hw_ccf", "syscon";
++		reg = <0x0 0x10320000 0x0 0x2000>; status = "disabled"; };
++	topckgen_clk: syscon@10000000 { compatible = "mediatek,mt6899-topckgen", "syscon";
++		reg = <0x0 0x10000000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	apmixedsys_clk: syscon@1000c000 { compatible = "mediatek,mt6899-apmixedsys", "syscon";
++		reg = <0x0 0x1000c000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	pericfg_ao_clk: syscon@11036000 { compatible = "mediatek,mt6899-pericfg_ao", "syscon";
++		reg = <0x0 0x11036000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	ufscfg_ao_clk: syscon@112b8000 { compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
++		reg = <0x0 0x112b8000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	ufscfg_pdn_clk: syscon@112bb000 { compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
++		reg = <0x0 0x112bb000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	vlp_cksys_clk: syscon@1c013000 { compatible = "mediatek,mt6899-vlp_cksys", "syscon";
++		reg = <0x0 0x1c013000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	scpsys: power-controller@1c001000 { compatible = "mediatek,mt6899-scpsys", "syscon";
++		reg = <0x0 0x1c001000 0x0 0x1000>;
++		#power-domain-cells = <1>; status = "disabled"; };
++	/* pinctrl: 16 blocos medidos, enderecos NAO-verificados - sem reg inventado */
++	pio: pinctrl { compatible = "mediatek,mt6899-pinctrl"; status = "disabled"; };
++
++	/*
++	 * SPMI/PMIC Stage 6: base 0x1cc04000 measured (bloco-f),
++	 * but the 6 vendor reg ranges (pmif/spmimst/pmif-m2/
++	 * spmimst-m2/pmif-p/spmimst-p) are not extracted yet, so
++	 * no reg is invented here and the node stays disabled.
++	 * MT6363 USID 4 is from vendor mt6363.dtsi (pmic@4,
++	 * reg = <4 SPMI_USID>). MT6368 USID on rodin is not
++	 * measured (only regulator label refs in rodin.dts), so
++	 * it is not instantiated. No RCS IRQ domain yet.
++	 */
++	spmi: spmi { /* @1cc04000 once reg is measured */
++		compatible = "mediatek,mt6899-spmi";
++		#address-cells = <2>;
++		#size-cells = <0>;
++		interrupt-controller;
++		#interrupt-cells = <1>;
++		status = "disabled";
++
++		main_pmic: pmic@4 {
++			compatible = "mediatek,mt6363";
++			reg = <4 0>; /* SPMI_USID */
++			interrupts = <4>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++
++			regulators {
++				compatible = "mediatek,mt6363-regulator";
++				status = "disabled";
++
++				mt6363_vemc: vemc {
++					regulator-name = "mt6363_vemc";
++				};
++			};
++		};
++	};
++
++	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
++		gic: interrupt-controller@c400000 { compatible = "arm,gic-v3";
++			#interrupt-cells = <3>; #address-cells = <2>; #size-cells = <2>; ranges;
++			interrupt-controller; #redistributor-regions = <1>;
++			reg = <0x0 0x0c400000 0x0 0x40000>, <0x0 0xc440000 0x0 0x200000>;
++			interrupts = <1 9 4>; };
++		uart0: serial@11001000 { compatible = "mediatek,mt6577-uart";
++			reg = <0x0 0x11001000 0x0 0x1000>; interrupts = <0 761 4>;
++			clocks = <&clk26m>, <&clk26m>;
++			clock-names = "baud", "bus"; status = "okay"; };
++		watchdog@1c00b000 { compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt";
++			reg = <0x0 0x1c00b000 0x0 0x100>; #reset-cells = <1>; };
++		ufsphy: ufsphy@112a0000 {
++			compatible = "mediatek,mt6899-ufsphy",
++				     "mediatek,mt8183-ufsphy";
++			#phy-cells = <0>;
++			reg = <0x0 0x112a0000 0x0 0x10000>; status = "disabled"; };
++		ufshci: ufshci@112b0000 { compatible = "mediatek,mt6899-ufshci";
++			reg = <0x0 0x112b0000 0x0 0x2a00>; phys = <&ufsphy>;
++			interrupts = <0 707 4>, <0 716 4>, <0 717 4>, <0 718 4>, <0 719 4>,
++				     <0 720 4>, <0 721 4>, <0 722 4>, <0 723 4>;
++			/* 13 clocks vendor; IDs medidos, provider sem driver */
++			clocks = <&topckgen_clk 46>, <&topckgen_clk 116>, <&topckgen_clk 137>,
++				 <&topckgen_clk 45>, <&topckgen_clk 140>, <&topckgen_clk 115>,
++				 <&topckgen_clk 47>, <&ufscfg_ao_clk 1>, <&ufscfg_ao_clk 3>,
++				 <&ufscfg_ao_clk 5>, <&ufscfg_pdn_clk 1>, <&ufscfg_pdn_clk 3>,
++				 <&ufscfg_pdn_clk 5>;
++			clock-names = "ufs_sel", "ufs_sel_min_src", "ufs_sel_max_src", "ufs_fde",
++				"ufs_fde_min_src", "ufs_fde_max_src", "u_mbist_sel", "unipro_sys",
++				"phy_sap", "phy_top_ahb_s_busck", "ufshci_ufs",
++				"ufshci_aes", "ufshci_u_ahb";
++			mediatek,ufs-rtff-mtcmos;
++			mediatek,ufs-pmc-via-fastauto;
++			mediatek,ufs-tx-skew-fix;
++			clk-scale-up-vcore-min = <650000>;
++			vcc-supply = <&mt6363_vemc>;
++			status = "disabled"; };
++
++		/* GPU: nao instanciar ate mtk-mfg seguro (cer4cc) */
++		gpu: gpu@13000000 { compatible = "mediatek,mt6899-mali", "arm,mali-valhall-csf";
++			reg = <0x0 0x13000000 0x0 0x480000>;
++			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
++			interrupt-names = "job", "mmu", "gpu"; status = "disabled"; };
++		/* DSI/DRM: enderecos disp/ovl/dsi NAO-verificados, sem no inventado */
++	};
++};

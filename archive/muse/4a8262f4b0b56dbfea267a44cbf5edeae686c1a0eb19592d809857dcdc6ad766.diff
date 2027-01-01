@@ -1,0 +1,34 @@
+diff --git a/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml b/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
+index a565f36dbcad11226316c68ab5b417ba538f977f..9ed74bdca88ed44db343571d7bb1616ec4a74653 100644
+--- a/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
++++ b/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
+@@ -12,19 +12,23 @@ maintainers:
+ description: |
+   The MT6368 is the second SPMI PMIC (USID 5) on MT6899
+   platforms such as rodin. Only the essential regulators
+-  measured in the vendor mt6368.dtsi are described here;
+-  there is no upstream driver yet, so nodes stay disabled.
++  measured in the vendor mt6368.dtsi are described here.
++  The driver registers only vio28, vibr and vaud18 and
++  fails closed until a measured reg base is provided and
++  the SPMI IRQ domain exists, so nodes stay disabled.
+   No regulator named vgpu exists in the vendor tree.
+ 
+ properties:
+   compatible:
+     const: mediatek,mt6368-regulator
+ 
+-patternProperties:
+-  "^vbuck[1-6]$":
+-    $ref: regulator.yaml#
+-    unevaluatedProperties: false
++  reg:
++    maxItems: 1
++    description:
++      SPMI register base of the regulator block. Required
++      by the driver probe; absent until measured on rodin.
+ 
++patternProperties:
+   "^(vaud18|vio28|vibr)$":
+     $ref: regulator.yaml#
+     unevaluatedProperties: false

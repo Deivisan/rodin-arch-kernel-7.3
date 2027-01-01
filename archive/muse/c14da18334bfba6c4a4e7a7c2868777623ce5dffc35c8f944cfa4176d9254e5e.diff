@@ -1,0 +1,117 @@
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index 58d826f9a21a952fe89dad5f3a23a96436703145..8580295a189e05901fcfa91d021901d5c8e0c624 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -178,6 +178,7 @@ enum mtk_iommu_plat {
+ 	M4U_MT8192,
+ 	M4U_MT8195,
+ 	M4U_MT8365,
++	M4U_MT6899,
+ };
+ 
+ struct mtk_iommu_iova_region {
+@@ -1564,6 +1565,88 @@ static const struct dev_pm_ops mtk_iommu_pm_ops = {
+ 				     pm_runtime_force_resume)
+ };
+ 
++/*
++ * MT6899 IOVA regions measured from the vendor 6.6
++ * driver (mt6899_multi_dom_mm/apu). Region types
++ * (NORMAL/PROTECTED/SECURE) have no upstream field.
++ */
++static const struct mtk_iommu_iova_region mt6899_multi_dom_mm[] __maybe_unused = {
++#if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
++	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
++	{ .iova_base = 0x108000000ULL,	.size = SZ_64M }, /* CCU0 */
++	{ .iova_base = 0x10c000000ULL,	.size = SZ_64M }, /* CCU1 */
++	{ .iova_base = 0x110000000ULL,	.size = SZ_1G }, /* VCP_PROTECT */
++	{ .iova_base = 0x150000000ULL,	.size = SZ_2G }, /* VCP_NORMAL */
++#endif
++};
++
++static const struct mtk_iommu_iova_region mt6899_multi_dom_apu[] __maybe_unused = {
++#if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
++	{ .iova_base = SZ_4K,		.size = SZ_4G * 4 - SZ_4K },
++	{ .iova_base = SZ_4K,		.size = SZ_512M - SZ_4K }, /* SECURE */
++	{ .iova_base = SZ_1G,		.size = SZ_1G * 3 }, /* APU_CODE */
++	{ .iova_base = 0x106000000ULL,	.size = SZ_32M }, /* LK_RESV */
++	{ .iova_base = SZ_512M,		.size = SZ_512M }, /* APU_INVALID */
++#endif
++};
++
++/*
++ * MT6899 plat data for a future probe, measured from the
++ * vendor 6.6 driver (mt6899_data_disp/mdp/apu0/apu1) and
++ * mt6899.dts. Only flags with an upstream equivalent are
++ * set; vendor-only flags (TLB_SYNC_EN, IOMMU_SEC_EN,
++ * SKIP_CFG_PORT, SMI_DEV_LINK_SKIP, HAS_SMI_SUB_COMM of
++ * unknown width, SAME_SUBSYS, PM_OPS_SKIP,
++ * CHECK_MMINFRA_POWER, PM_DOMAIN_SKIP, LINK_WITH_APU,
++ * GET_DOM_ID_LEGACY, NOT_STD_AXI_MODE) are dropped, not
++ * guessed. HAS_BCLK stays clear: the DT nodes name a
++ * "bclk" clock but provide no clocks property.
++ * banks_num stays 0 on purpose: each IOMMU has 4 bank
++ * nodes (mediatek,iommu-banks, own reg/IRQ) plus the
++ * main node, while the probe here slices one contiguous
++ * reg into banks. larbid_remap and iova_region_larb_msk
++ * stay empty: the vendor uses legacy domain ids and
++ * larb ids reach 38, above MTK_LARB_NR_MAX (32).
++ * None of these is registered in mtk_iommu_of_ids, so
++ * the compatibles stay unbound. Fail closed.
++ */
++static const struct mtk_iommu_plat_data mt6899_data_disp __maybe_unused = {
++	.m4u_plat	= M4U_MT6899,
++	.flags		= OUT_ORDER_WR_EN | IOVA_34_EN |
++			  PGTABLE_PA_35_EN | MTK_IOMMU_TYPE_MM,
++	.inv_sel_reg	= REG_MMU_INV_SEL_GEN2,
++	.iova_region	= mt6899_multi_dom_mm,
++	.iova_region_nr	= ARRAY_SIZE(mt6899_multi_dom_mm),
++};
++
++static const struct mtk_iommu_plat_data mt6899_data_mdp __maybe_unused = {
++	.m4u_plat	= M4U_MT6899,
++	.flags		= OUT_ORDER_WR_EN | IOVA_34_EN |
++			  PGTABLE_PA_35_EN | MTK_IOMMU_TYPE_MM,
++	.inv_sel_reg	= REG_MMU_INV_SEL_GEN2,
++	.iova_region	= mt6899_multi_dom_mm,
++	.iova_region_nr	= ARRAY_SIZE(mt6899_multi_dom_mm),
++};
++
++static const struct mtk_iommu_plat_data mt6899_data_apu0 __maybe_unused = {
++	.m4u_plat	= M4U_MT6899,
++	.flags		= IOVA_34_EN | PGTABLE_PA_35_EN |
++			  MTK_IOMMU_TYPE_APU,
++	.inv_sel_reg	= REG_MMU_INV_SEL_GEN2,
++	.iova_region	= mt6899_multi_dom_apu,
++	.iova_region_nr	= ARRAY_SIZE(mt6899_multi_dom_apu),
++};
++
++static const struct mtk_iommu_plat_data mt6899_data_apu1 __maybe_unused = {
++	.m4u_plat	= M4U_MT6899,
++	.flags		= IOVA_34_EN | PGTABLE_PA_35_EN |
++			  MTK_IOMMU_TYPE_APU,
++	.inv_sel_reg	= REG_MMU_INV_SEL_GEN2,
++	.iova_region	= mt6899_multi_dom_apu,
++	.iova_region_nr	= ARRAY_SIZE(mt6899_multi_dom_apu),
++};
++
+ static const struct mtk_iommu_plat_data mt2712_data = {
+ 	.m4u_plat     = M4U_MT2712,
+ 	.flags        = HAS_4GB_MODE | HAS_BCLK | HAS_VLD_PA_RNG | SHARE_PGTABLE |
+@@ -1905,12 +1988,9 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
+ 	{ .compatible = "mediatek,mt6795-m4u", .data = &mt6795_data},
+ 	{ .compatible = "mediatek,mt6893-iommu-mm", .data = &mt6893_data},
+ 	/*
+-	 * mediatek,mt6899-iommu: binding only, not registered.
+-	 * Vendor rodin.dts proves M4U use (MTK_DRM_OPT_USE_M4U=1)
+-	 * but the mt6899 SoC dtsi is absent from the RAG, so bank
+-	 * count, larb remap, IOVA regions and port IDs are
+-	 * unmeasured. Copying mt6893/mt6895 data would invent
+-	 * them; fail closed until extracted from vendor DT.
++	 * mediatek,mt6899-{disp,mdp,apu}-iommu*: plat data
++	 * above, not registered. Bank nodes, larb remap and
++	 * region masks need probe work first. Fail closed.
+ 	 */
+ 	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
+ 	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},

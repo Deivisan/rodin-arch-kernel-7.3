@@ -1,0 +1,109 @@
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+index a58b26dd52a8fc3431ff31bca8e463c65261c370..896e3f27e48ba90e9c274e127e59d2a1ac499d16 100644
+--- a/include/dt-bindings/clock/mt6899-clk.h
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -68,17 +68,77 @@
+  * consumers (UFS: 115/116/137/140) and pin the whole derivation;
+  * the vendor header itself is not in the reference corpus, so
+  * every other factor ID here is derived, not directly measured.
+- * Only factors whose root PLL is a registered PLL_SETCLR entry
+- * (apll1/2, emipll/2, msdcpll, adsppll) or clk26m are defined
+- * and registered. HW-voter-rooted factors (mainpll_*, univpll_*,
+- * mmpll_*, imgpll_*, tvdpll_*) and ulposc-rooted osc_* stay
+- * undefined until a hw-voter driver and an ulposc fixed clock
+- * exist; the anchors are kept so consumers do not renumber.
++ * Stage 10 registers the remaining vendor top_divs factors:
++ * mainpll/univpll/mmpll/tvdpll/imgpll factors (roots are the
++ * apmixedsys HW-voter PLLs) and ulposc/osc factors (root is
++ * the 520 MHz ulposc fixed clock from the vendor DTS).
+  */
++#define CLK_TOP_MAINPLL 113
++#define CLK_TOP_MAINPLL_D3 114
+ #define CLK_TOP_MAINPLL_D4 115
+ #define CLK_TOP_MAINPLL_D4_D2 116
++#define CLK_TOP_MAINPLL_D4_D4 117
++#define CLK_TOP_MAINPLL_D4_D8 118
++#define CLK_TOP_MAINPLL_D5 119
++#define CLK_TOP_MAINPLL_D5_D2 120
++#define CLK_TOP_MAINPLL_D5_D4 121
++#define CLK_TOP_MAINPLL_D5_D8 122
++#define CLK_TOP_MAINPLL_D6 123
++#define CLK_TOP_MAINPLL_D6_D2 124
++#define CLK_TOP_MAINPLL_D6_D4 125
++#define CLK_TOP_MAINPLL_D7 126
++#define CLK_TOP_MAINPLL_D7_D2 127
++#define CLK_TOP_MAINPLL_D7_D4 128
++#define CLK_TOP_MAINPLL_D7_D8 129
++#define CLK_TOP_MAINPLL_D9 130
++#define CLK_TOP_UNIVPLL_D2 131
++#define CLK_TOP_UNIVPLL_D3 132
++#define CLK_TOP_UNIVPLL_D4 133
++#define CLK_TOP_UNIVPLL_D4_D2 134
++#define CLK_TOP_UNIVPLL_D4_D4 135
++#define CLK_TOP_UNIVPLL_D4_D8 136
+ #define CLK_TOP_UNIVPLL_D5 137
++#define CLK_TOP_UNIVPLL_D5_D2 138
++#define CLK_TOP_UNIVPLL_D5_D4 139
+ #define CLK_TOP_UNIVPLL_D6 140
++#define CLK_TOP_UNIVPLL_D6_D2 141
++#define CLK_TOP_UNIVPLL_D6_D4 142
++#define CLK_TOP_UNIVPLL_D6_D8 143
++#define CLK_TOP_UNIVPLL_D6_D16 144
++#define CLK_TOP_UNIVPLL_D7 145
++#define CLK_TOP_UNIVPLL_192M 146
++#define CLK_TOP_UNIVPLL_192M_D4 147
++#define CLK_TOP_UNIVPLL_192M_D8 148
++#define CLK_TOP_UNIVPLL_192M_D10 149
++#define CLK_TOP_UNIVPLL_192M_D16 150
++#define CLK_TOP_UNIVPLL_192M_D32 151
++#define CLK_TOP_MMPLL_D4 161
++#define CLK_TOP_MMPLL_D4_D2 162
++#define CLK_TOP_MMPLL_D5 163
++#define CLK_TOP_MMPLL_D5_D2 164
++#define CLK_TOP_MMPLL_D6 165
++#define CLK_TOP_MMPLL_D6_D2 166
++#define CLK_TOP_MMPLL_D7 167
++#define CLK_TOP_MMPLL_D9 168
++#define CLK_TOP_TVDPLL 169
++#define CLK_TOP_TVDPLL_D2 170
++#define CLK_TOP_TVDPLL_D4 171
++#define CLK_TOP_TVDPLL_D8 172
++#define CLK_TOP_TVDPLL_D16 173
++#define CLK_TOP_ULPOSC 179
++#define CLK_TOP_OSC_D2 180
++#define CLK_TOP_OSC_D3 181
++#define CLK_TOP_OSC_D4 182
++#define CLK_TOP_OSC_D5 183
++#define CLK_TOP_OSC_D7 184
++#define CLK_TOP_OSC_D8 185
++#define CLK_TOP_OSC_D10 186
++#define CLK_TOP_OSC_D20 187
++#define CLK_TOP_OSC_D32 188
++#define CLK_TOP_OSC_D40 189
++#define CLK_TOP_IMGPLL_D3 190
++#define CLK_TOP_IMGPLL_D4 191
++#define CLK_TOP_IMGPLL_D5_D2 192
+ #define CLK_TOP_APLL1 152
+ #define CLK_TOP_APLL1_D4 153
+ #define CLK_TOP_APLL1_D8 154
+@@ -100,7 +160,12 @@
+ #define CLK_APMIXED_MSDCPLL	3
+ #define CLK_APMIXED_EMIPLL	4
+ #define CLK_APMIXED_ADSPPLL	5
+-#define CLK_APMIXED_NR_CLK	6
++#define CLK_APMIXED_MAINPLL	6
++#define CLK_APMIXED_UNIVPLL	7
++#define CLK_APMIXED_MMPLL	8
++#define CLK_APMIXED_IMGPLL	9
++#define CLK_APMIXED_TVDPLL	10
++#define CLK_APMIXED_NR_CLK	11
+ 
+ /* vlp_cksys (new upstream IDs; vendor numeric IDs not in RAG) */
+ #define CLK_VLP_CK_AXI_VLP	0
+@@ -108,4 +173,5 @@
+ #define CLK_VLP_CK_INFRA_26M	2
+ #define CLK_VLP_CK_SPMI_M_MST_SEL	3
+ #define CLK_VLP_CK_DVFSRC_SEL	4
+-#define CLK_VLP_CK_NR_CLK	5
++#define CLK_VLP_CK_AXI_VLP_SEL	5
++#define CLK_VLP_CK_NR_CLK	6

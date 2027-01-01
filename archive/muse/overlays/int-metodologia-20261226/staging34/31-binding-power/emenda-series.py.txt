@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Lane 31 emenda: reconcilia binding da serie p/ mediatek,mt6899-power.h.
+
+Uso: emenda-series.py <repo-root>   (base: main f043fc2+, series 128)
+
+Transforma, fail-closed e idempotente (transform() e puro/testavel):
+  0064 cria include/dt-bindings/power/mediatek,mt6899-power.h com o
+       conteudo verbatim do in-tree (54 linhas, SPM+HFRP+NR) em vez do
+       parcial mt6899-power.h (16 linhas, so SPM); MAINTAINERS F: idem.
+  0065 comentario DTS -> nome canonico.
+  0081 MAINTAINERS F: (2 ocorrencias) -> nome canonico.
+  0127 remove a secao do binding (ja completo no 0064), include do
+       driver header -> canonico, diffstat/mensagem ajustados.
+  SHA256SUMS: regenera as 4 linhas tocadas.
+
+NAO prova git am: integrador re-prova 0001-0128 + objeto no build-host
+e, idealmente, reemite 0064/0127 via format-patch do replay.
+Sem push/flash/reboot/UFS. NAO-FLASHABLE, HW=0.
+"""
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+CANON = "include/dt-bindings/power/mediatek,mt6899-power.h"
+NONCANON = "include/dt-bindings/power/mt6899-power.h"
+
+
+class EmendaError(Exception):
+    pass
+
+
+def blob_sha1(content):
+    data = content.encode()
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+def emenda_0064(text, canon):
+    refs = [ln for ln in text.splitlines()
+            if re.search(r"(?<!mediatek,)mt6899-power\.h", ln)
+            and "kernel_device_modules-6.6/include/dt-bindings/power/"
+                "mt6899-power.h" not in ln]
+    if CANON in text and not refs:
+        return text, False
+    if text.count(NONCANON) < 3:
+        raise EmendaError("0064: forma inesperada do binding parcial")
+    lines = canon.splitlines()
+    section = (
+        f"diff --git a/{CANON} b/{CANON}\n"
+        "new file mode 100644\n"
+        f"index 000000000..{blob_sha1(canon)[:9]}\n"
+        "--- /dev/null\n"
+        f"+++ b/{CANON}\n"
+        f"@@ -0,0 +1,{len(lines)} @@\n"
+        + "".join("+" + ln + "\n" for ln in lines)
+    )
+    # Renomeia antes de inserir o verbatim: replace depois reescreveria
+    # a proveniencia vendor dentro do canonico.
+    text = text.replace(NONCANON, CANON)  # diffstat + MAINTAINERS F:
+    pat = re.compile(
+        r"diff --git a/" + re.escape(CANON) + r" b/" + re.escape(CANON)
+        + r"\n.*?(?=^-- $)", re.S | re.M)
+    text, n = pat.subn(section, text)
+    if n != 1:
+        raise EmendaError(f"0064: secao binding substituida {n}x")
+    text = re.sub(r"(include/dt-bindings/power/mediatek,mt6899-power\.h\s+\|\s+)16 \+{10}",
+                  rf"\g<1>{len(lines)} " + "+" * 38, text)
+    text = text.replace("3 files changed, 50 insertions(+)",
+                        f"3 files changed, {50 - 16 + len(lines)} insertions(+)")
+    text = text.replace(
+        "FF5: scpsys domain IDs from the vendor header,\nno driver data registered.",
+        "FF5: scpsys/hfrpsys domain IDs from the vendor header\n"
+        "(canonical dt-bindings name mediatek,mt6899-power.h, lane 31),\n"
+        "no driver data registered.")
+    sobra = [ln for ln in text.splitlines()
+             if re.search(r"(?<!mediatek,)mt6899-power\.h", ln)
+             and "kernel_device_modules-6.6/include/dt-bindings/power/"
+                 "mt6899-power.h" not in ln]
+    if sobra:
+        raise EmendaError(f"0064: sobrou nome velho: {sobra[0]!r}")
+    return text, True
+
+
+def emenda_simples(text, nome):
+    if "dt-bindings/power/mt6899-power.h" not in text:
+        return text, False
+    text = text.replace(NONCANON, CANON)
+    text = text.replace("dt-bindings/power/mt6899-power.h",
+                        "dt-bindings/power/mediatek,mt6899-power.h")
+    if re.search(r"(?<!mediatek,)mt6899-power\.h", text):
+        raise EmendaError(f"{nome}: sobrou nome velho")
+    return text, True
+
+
+def emenda_0127(text):
+    if "create mode 100644 drivers/pmdomain/mediatek/mt6899-pm-domains.h" not in text:
+        raise EmendaError("0127: nao e a versao lane23 (base < f043fc2/series 128?)")
+    if NONCANON not in text:
+        return text, False
+    pat = re.compile(
+        r"diff --git a/" + re.escape(NONCANON) + r" b/" + re.escape(NONCANON)
+        + r"\n.*?(?=^-- $)", re.S | re.M)
+    text, n = pat.subn("", text)
+    if n != 1:
+        raise EmendaError(f"0127: secao binding removida {n}x")
+    text = text.replace(
+        "#include <dt-bindings/power/mt6899-power.h>",
+        "#include <dt-bindings/power/mediatek,mt6899-power.h>")
+    text = re.sub(r"^ include/dt-bindings/power/mt6899-power\.h\s+\|.*\n", "",
+                  text, flags=re.M)
+    text = text.replace("2 files changed, 339 insertions(+), 2 deletions(-)",
+                        "1 file changed, 302 insertions(+)")
+    text = text.replace(
+        "domain data taken from the vendor driver (mtk-scpsys-mt6899.c,\n"
+        "kernel_device_modules-6.6), and extend the existing\n"
+        "dt-bindings/power/mt6899-power.h with the HFRP IDs and domain\n"
+        "counts the header indexes by.",
+        "domain data taken from the vendor driver (mtk-scpsys-mt6899.c,\n"
+        "kernel_device_modules-6.6), indexing by the IDs in\n"
+        "dt-bindings/power/mediatek,mt6899-power.h (complete since 0064,\n"
+        "canonical name reconciled in lane 31).")
+    if re.search(r"(?<!mediatek,)mt6899-power\.h", text):
+        raise EmendaError("0127: sobrou nome velho")
+    return text, True
+
+
+def transform(patches, canon, sums=None):
+    """patches: {nome: texto} -> (novos_patches, novos_sums, changed)."""
+    if len(canon.splitlines()) != 54:
+        raise EmendaError("canonico in-tree nao tem 54 linhas (base divergente)")
+    jobs = [("0064-", lambda t: emenda_0064(t, canon)),
+            ("0065-", lambda t: emenda_simples(t, "0065")),
+            ("0081-", lambda t: emenda_simples(t, "0081")),
+            ("0127-", emenda_0127)]
+    out = dict(patches)
+    changed = []
+    for prefix, fn in jobs:
+        hits = [n for n in patches if n.startswith(prefix)]
+        if len(hits) != 1:
+            raise EmendaError(f"{prefix} esperado 1 patch, achei {len(hits)}")
+        new, did = fn(patches[hits[0]])
+        if did:
+            out[hits[0]] = new
+            changed.append(hits[0])
+    if sums is not None and changed:
+        lines = []
+        for ln in sums.splitlines():
+            m = re.match(r"([0-9a-f]{64})(\s+)(\S+)$", ln.strip())
+            if m and m.group(3) in changed:
+                digest = hashlib.sha256(out[m.group(3)].encode()).hexdigest()
+                ln = f"{digest}{m.group(2)}{m.group(3)}"
+            lines.append(ln)
+        sums = "\n".join(lines) + "\n"
+    return out, sums, changed
+
+
+def main(root):
+    root = Path(root)
+    patches_dir = root / "patches/rodin"
+    canon = (root / CANON).read_text()
+    patches = {p.name: p.read_text() for p in sorted(patches_dir.glob("*.patch"))}
+    sums_p = patches_dir / "SHA256SUMS"
+    sums = sums_p.read_text() if sums_p.exists() else None
+    try:
+        out, new_sums, changed = transform(patches, canon, sums)
+    except EmendaError as ex:
+        print(f"FAIL emenda: {ex}")
+        return 1
+    for name in changed:
+        (patches_dir / name).write_text(out[name])
+    if changed and new_sums is not None:
+        sums_p.write_text(new_sums)
+    print("EMENDA_OK changed=" + (",".join(changed) or "nenhum (ja reconciliado)"))
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("uso: emenda-series.py <repo-root>")
+    sys.exit(main(sys.argv[1]))

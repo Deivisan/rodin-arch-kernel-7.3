@@ -1,0 +1,83 @@
+/dts-v1/;
+/ { soc { hw_ccf: syscon@10320000 { compatible = "mediatek,mt6899-hw_ccf", "syscon"; reg = <0x0 0x10320000 0x0 0x2000>; status = "disabled"; }; }; };
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * MT6899 clock controllers, vendor regs from mt6899.dts.
+ * NAO-FLASHABLE: every node disabled. The apmixedsys PLL
+ * driver is ported (clk-mt6899-apmixedsys.c: 6 PLL_SETCLR +
+ * 5 HW-voter PLLs) but rates are unmeasured on 7.3, so no
+ * mux may probe or be selected. Flip only with measured
+ * PLL rates + Deivison OK.
+ * This file opens / { soc { ... } } itself: include it at
+ * root level only (as mt6899-rodin.dts does), never inside
+ * soc{} of mt6899.dtsi, or the controllers land under a
+ * bogus /soc/soc and no consumer ever probes.
+ */
+
+/ {
+	soc {
+		topckgen_clk: clock-controller@10000000 {
+			compatible = "mediatek,mt6899-topckgen";
+			reg = <0 0x10000000 0 0x1000>;
+			#clock-cells = <1>;
+			/*
+			 * spi0_b_sel (id 27) is a vendor HW-voter mux
+			 * gate voting through hw_ccf CG_3; without
+			 * this phandle it stays an unregistered hole,
+			 * never a plain mux. Node stays disabled
+			 * (NAO-FLASHABLE): do NOT flip topckgen alone,
+			 * syscon regmap lookup ignores status, so a
+			 * lone flip could vote blind. Flip together
+			 * with hw_ccf + apmixedsys, measured, with
+			 * Deivison OK.
+			 */
+			mediatek,hardware-voter = <&hw_ccf>;
+			status = "disabled";
+		};
+
+		infra_infracfg_ao_reg_clk: clock-controller@10001000 {
+			compatible = "mediatek,mt6899-infra_infracfg_ao_reg";
+			reg = <0 0x10001000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		apmixedsys_clk: clock-controller@1000c000 {
+			compatible = "mediatek,mt6899-apmixedsys";
+			reg = <0 0x1000c000 0 0x1000>;
+			#clock-cells = <1>;
+			/*
+			 * Output order is CLK_APMIXED_* id order
+			 * (mt6899-clk.h). mediatek,hardware-voter
+			 * points at hw_ccf (syscon@10320000,
+			 * mt6899-hw-ccf-voter.dtsi, included via
+			 * mt6899.dtsi before this file), the CG_9
+			 * voter for mainpll/univpll/mmpll/imgpll/
+			 * tvdpll. Both nodes stay disabled
+			 * (NAO-FLASHABLE, rates unmeasured): nothing
+			 * probes. Do NOT flip this node alone: whether
+			 * a disabled hw_ccf syscon defers/fails the
+			 * probe depends on mtk_clk_get_hwv_regmap(),
+			 * not yet audited in this tree; syscon regmap
+			 * lookup upstream ignores status, so a lone
+			 * flip may vote blind. Flip only together
+			 * with hw_ccf, measured.
+			 */
+			mediatek,hardware-voter = <&hw_ccf>;
+			clock-output-names = "apll2", "apll1",
+					     "emipll2", "msdcpll",
+					     "emipll", "adsppll",
+					     "mainpll", "univpll",
+					     "mmpll", "imgpll",
+					     "tvdpll";
+			status = "disabled";
+		};
+
+		pericfg_ao_clk: clock-controller@11036000 {
+			compatible = "mediatek,mt6899-pericfg_ao";
+			reg = <0 0x11036000 0 0x1000>;
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+	};
+};

@@ -1,0 +1,3 @@
+/dts-v1/;
+/ { #address-cells=<2>; #size-cells=<2>; soc { compatible="simple-bus"; #address-cells=<2>; #size-cells=<2>; ranges; pericfg_ao_clk: syscon@11036000 { compatible="mediatek,mt6899-pericfg_ao","syscon"; reg=<0 0x11036000 0 0x1000>; #clock-cells=<1>; status="disabled"; }; }; };
+#include "mt6899-i2c-spi.dtsi"

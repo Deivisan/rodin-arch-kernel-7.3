@@ -1,0 +1,32 @@
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+index ab5b780cb83a708a3897ca1a440131d97b56c3a6..29e115faf8aa71baf97cbbeee45c043f349095a2 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+@@ -13,6 +13,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt8196-gpueb-mbox
++      - mediatek,mt6899-gpueb-mbox
+ 
+   reg:
+     items:
+diff --git a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+index bdbb12118da4358cac4a19bf88d21db35157dfe9..9a63680690674bf8bfc51b7c4e465a0d6c2391ed 100644
+--- a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
++++ b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+@@ -23,6 +23,7 @@ properties:
+       - mediatek,mt8192-scp
+       - mediatek,mt8195-scp
+       - mediatek,mt8195-scp-dual
++      - mediatek,mt6899-scp
+ 
+   reg:
+     description:
+@@ -197,6 +198,7 @@ allOf:
+           enum:
+             - mediatek,mt8188-scp-dual
+             - mediatek,mt8195-scp-dual
++      - mediatek,mt6899-scp
+     then:
+       properties:
+         reg:

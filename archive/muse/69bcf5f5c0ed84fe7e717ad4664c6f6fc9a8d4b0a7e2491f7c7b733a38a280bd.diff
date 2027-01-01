@@ -1,0 +1,28 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 47664937a3cc6f0c1dcafe854bcb5a7e5153e2a5..945f81e67124724b0e3b756994d1799b25cb2e41 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -524,8 +524,22 @@ lvts: lvts@10315000 {
+ 		#thermal-sensor-cells = <1>;
+ 		status = "disabled";
+ 	};
+-	touchscreen {
++	/*
++	 * Touch GT9916R medido no DT vendor (fragment@60, spi1@11011800):
++	 * reg 0, IRQ GPIO9, reset GPIO134, avdd GPIO73, iovdd mt6368_vtp
++	 * 1.8V, spi-max 15MHz, logico 1220x2712 (panel-max 100x).
++	 * Sem pai SPI vivo (hh11 disabled), sem label vtp/avdd-supply e
++	 * firmware/config /odm nao redistribuivel: disabled, nao probe.
++	 */
++	touchscreen@0 {
+ 		compatible = "goodix,gt9916r";
++		reg = <0>;
++		interrupt-parent = <&pio>;
++		interrupts = <9 0x2008>;
++		reset-gpios = <&pio 134 0>;
++		spi-max-frequency = <15000000>;
++		touchscreen-size-x = <1220>;
++		touchscreen-size-y = <2712>;
+ 		status = "disabled";
+ 	};
+ 	afe: audio-controller {

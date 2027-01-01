@@ -1,0 +1,227 @@
+#!/bin/bash
+# display/touch objects on the pinned real tree - NAO-FLASHABLE, HW=0.
+# orch3-v3: proves what mini-build.sh does not: DSI/DPHY/PLL/FocalTech/
+# Goodix/AW21024 objects compile as modules on Linux 7.3.11 pinned,
+# the display-touch fragment symbols survive olddefconfig (round-trip
+# idempotent), the Goodix patches (0127 compat -> 0124 storm guard ->
+# 0126 oscillation) apply clean in that order, and the rodin DTB
+# still has exactly one status="okay" (uart0; display/touch/pinmux
+# disabled). Compile-only: symbols are forced =m in the OUT .config,
+# never in rodin_defconfig; no node flips, nothing is flashed.
+set -euo pipefail
+
+PIN="5e357b17c0c27529e0b1b9f1cf9abac3050b4d6f" # v7.3.11
+KERNEL_URL="${KERNEL_URL:-https://github.com/gregkh/linux.git}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+TREE="${KERNEL_TREE:-$ROOT/.kernel-tree}"
+OUT="${KERNEL_OUT:-$ROOT/.kernel-out-display}"
+JOBS="${JOBS:-$(nproc)}"
+[ "$JOBS" -le 12 ] || JOBS=12 # teto build-host/CI: nunca -j16+
+for tool in git python3 perl dtc readelf "${CROSS_COMPILE:-aarch64-linux-gnu-}gcc"; do
+	command -v "$tool" >/dev/null || { echo "FAIL preflight: $tool ausente" >&2; exit 1; }
+done
+
+if [ ! -e "$TREE/.git" ]; then
+	mkdir -p "$TREE"
+	git -C "$TREE" init -q
+	git -C "$TREE" remote add origin "$KERNEL_URL"
+fi
+if [ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)" != "$PIN" ]; then
+	git -C "$TREE" fetch -q --depth 1 origin "$PIN"
+	git -C "$TREE" checkout -q -f FETCH_HEAD
+fi
+test "$(git -C "$TREE" rev-parse HEAD)" = "$PIN"
+echo "arvore pinada OK: $PIN"
+
+# Overlay: defconfig + DTS/dtsi + clk/pinctrl (mini-build set) +
+# display/touch drivers owned by orch3 lanes.
+cp "$ROOT/arch/arm64/configs/rodin_defconfig" \
+	"$TREE/arch/arm64/configs/rodin_defconfig"
+cp "$ROOT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts" \
+	"$TREE/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
+for f in "$ROOT"/arch/arm64/boot/dts/mediatek/mt6899*.dtsi; do
+	cp "$f" "$TREE/arch/arm64/boot/dts/mediatek/$(basename "$f")"
+done
+mkdir -p "$TREE/include/dt-bindings/pinctrl"
+cp "$ROOT/include/dt-bindings/pinctrl/mt6899-pinfunc.h" \
+	"$TREE/include/dt-bindings/pinctrl/mt6899-pinfunc.h"
+for f in drivers/clk/mediatek/clk-mt6899.c \
+	drivers/clk/mediatek/clk-mt6899-apmixedsys.c \
+	drivers/pinctrl/mediatek/pinctrl-mt6899.c \
+	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
+	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
+	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
+	include/dt-bindings/clock/mt6899-clk.h \
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c \
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.h \
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c \
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.h \
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c \
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.h \
+	drivers/input/touchscreen/focaltech-ft3683g.c \
+	drivers/input/touchscreen/focaltech-ft3683g.h \
+	drivers/leds/leds-aw21024.c; do
+	test -s "$ROOT/$f"
+	cp "$ROOT/$f" "$TREE/$f"
+done
+
+# Kconfig/Makefile fragment injection, idempotent and fail-closed.
+# Help text must be tab-indented: a bare continuation line is a
+# Kconfig syntax error only at defconfig time (CI run 51915442757,
+# drivers/pinctrl/mediatek/Kconfig:338) - reject it here, by name.
+python3 - "$ROOT" "$TREE" <<'PYEOF'
+import pathlib, re, sys
+root, tree = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+KEYWORDS = ("config ", "menuconfig ", "menu ", "endmenu", "choice",
+            "endchoice", "comment ", "source ", "if ", "endif",
+            "mainmenu ")
+def inject_kconfig(frag_rel, target_rel, symbol):
+    frag = (root / frag_rel).read_text()
+    body = frag[frag.index("config " + symbol):]
+    for i, ln in enumerate(body.splitlines(), 1):
+        if ln and not ln.startswith(("\t", "#")) and \
+                not ln.startswith(KEYWORDS):
+            sys.exit(f"FAIL Kconfig fragment {frag_rel} linha {i}: "
+                     f"continuacao sem tab: {ln!r}")
+    target = tree / target_rel
+    text = target.read_text()
+    if ("config " + symbol) in text:
+        if body.strip() not in text:
+            sys.exit(f"FAIL Kconfig: {symbol} ja existe diferente "
+                     f"em {target_rel}")
+        return
+    if text.rstrip().endswith("endmenu"):
+        head = text.rstrip()[: -len("endmenu")].rstrip() + "\n\n"
+        target.write_text(head + body.rstrip() + "\n\nendmenu\n")
+    else:
+        target.write_text(text.rstrip() + "\n\n" + body.rstrip() + "\n")
+def inject_makefile(frag_rel, target_rel):
+    lines = [ln for ln in (root / frag_rel).read_text().splitlines()
+             if ln.startswith("obj-")]
+    if not lines:
+        sys.exit(f"FAIL Makefile: {frag_rel} sem linha obj-")
+    if len(set(lines)) != len(lines):
+        sys.exit(f"FAIL Makefile: {frag_rel} com linha obj- duplicada")
+    target = tree / target_rel
+    text = target.read_text()
+    missing = [ln for ln in lines if ln not in text.splitlines()]
+    if missing:
+        target.write_text(text.rstrip() + "\n" + "\n".join(missing) + "\n")
+inject_kconfig("drivers/clk/mediatek/Kconfig.mt6899",
+               "drivers/clk/mediatek/Kconfig", "COMMON_CLK_MT6899")
+inject_kconfig("drivers/pinctrl/mediatek/Kconfig.mt6899",
+               "drivers/pinctrl/mediatek/Kconfig", "PINCTRL_MT6899")
+inject_kconfig("drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi",
+               "drivers/gpu/drm/mediatek/Kconfig",
+               "DRM_MEDIATEK_DSI_MT6899")
+inject_kconfig("drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy",
+               "drivers/phy/mediatek/Kconfig",
+               "PHY_MTK_MIPI_DPHY_MT6899")
+inject_kconfig("drivers/input/touchscreen/Kconfig.ft3683g",
+               "drivers/input/touchscreen/Kconfig",
+               "TOUCHSCREEN_FOCALTECH_FT3683G")
+inject_kconfig("drivers/leds/Kconfig.aw21024",
+               "drivers/leds/Kconfig", "LEDS_AW21024")
+inject_makefile("drivers/clk/mediatek/Makefile.mt6899",
+                "drivers/clk/mediatek/Makefile")
+inject_makefile("drivers/pinctrl/mediatek/Makefile.mt6899",
+                "drivers/pinctrl/mediatek/Makefile")
+inject_makefile("drivers/gpu/drm/mediatek/Makefile.mt6899-dsi",
+                "drivers/gpu/drm/mediatek/Makefile")
+inject_makefile("drivers/phy/mediatek/Makefile.mt6899-mipi-dphy",
+                "drivers/phy/mediatek/Makefile")
+inject_makefile("drivers/input/touchscreen/Makefile.ft3683g",
+                "drivers/input/touchscreen/Makefile")
+inject_makefile("drivers/leds/Makefile.aw21024",
+                "drivers/leds/Makefile")
+print("overlay display/touch MT6899 OK")
+PYEOF
+
+# Goodix patches apply clean, in dependency order (number is
+# identity, this list is order): 0127 compat, 0124 storm guard,
+# 0126 oscillation/rearm. Outside series (BLOCKED) on purpose.
+if grep -q 'goodix,gt9916r' \
+		"$TREE/drivers/input/touchscreen/goodix_berlin_spi.c"; then
+	echo "goodix 0127 ja aplicado (overlay idempotente)"
+else
+	for p in 0127-input-touchscreen-goodix-berlin-spi-add-GT9916R-comp \
+		 0124-input-touchscreen-goodix-berlin-add-IRQ-storm-guard \
+		 0126-input-touchscreen-goodix-berlin-storm-guard-oscillation-rearm-race; do
+		git -C "$TREE" apply --check "$ROOT/patches/rodin/$p.patch"
+		git -C "$TREE" apply "$ROOT/patches/rodin/$p.patch"
+		echo "apply-clean OK: $p"
+	done
+fi
+
+MK="$TREE/arch/arm64/boot/dts/mediatek/Makefile"
+grep -qxF 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' "$MK" ||
+	echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6899-rodin.dtb' >>"$MK"
+
+MAKE=(make -C "$TREE" O="$OUT" ARCH=arm64
+	CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}")
+"${MAKE[@]}" rodin_defconfig
+# Fail-closed baseline: legacy Goodix and watchdog stay off.
+for off in CONFIG_TOUCHSCREEN_GOODIX CONFIG_TOUCHSCREEN_GOODIX_BERLIN_I2C \
+		CONFIG_MEDIATEK_WATCHDOG CONFIG_WATCHDOG; do
+	# Invisible symbols (MEDIATEK_WATCHDOG under WATCHDOG=n) are
+	# omitted from .config: absence is off, =y/=m is the failure.
+	if grep -qE "^${off}=[ym]$" "$OUT/.config"; then
+		echo "FAIL baseline: $off ligado" >&2; exit 1
+	fi
+done
+grep -qxF "# CONFIG_WATCHDOG is not set" "$OUT/.config" ||
+	{ echo "FAIL baseline: WATCHDOG nao confirmado off" >&2; exit 1; }
+grep -qxF "CONFIG_TOUCHSCREEN_GOODIX_BERLIN_SPI=m" "$OUT/.config" ||
+	{ echo "FAIL baseline: GOODIX_BERLIN_SPI != m" >&2; exit 1; }
+
+# Compile-test only: local symbols =m in OUT, then olddefconfig
+# round-trip must keep them and be idempotent.
+"$TREE/scripts/config" --file "$OUT/.config" \
+	-m DRM_MEDIATEK_DSI_MT6899 -m PHY_MTK_MIPI_DPHY_MT6899 \
+	-m TOUCHSCREEN_FOCALTECH_FT3683G -m LEDS_AW21024
+"${MAKE[@]}" olddefconfig
+for sym in DRM_MEDIATEK_DSI_MT6899 PHY_MTK_MIPI_DPHY_MT6899 \
+		TOUCHSCREEN_FOCALTECH_FT3683G LEDS_AW21024 \
+		TOUCHSCREEN_GOODIX_BERLIN_SPI; do
+	grep -qxF "CONFIG_$sym=m" "$OUT/.config" ||
+		{ echo "FAIL olddefconfig: CONFIG_$sym=m descartado" >&2; exit 1; }
+	echo "olddefconfig OK: CONFIG_$sym=m"
+done
+cp "$OUT/.config" "$OUT/.config.roundtrip1"
+"${MAKE[@]}" olddefconfig
+cmp "$OUT/.config.roundtrip1" "$OUT/.config" ||
+	{ echo "FAIL round-trip: olddefconfig nao idempotente" >&2; exit 1; }
+echo "round-trip olddefconfig idempotente OK"
+
+OBJECTS=(
+	drivers/gpu/drm/mediatek/mtk_dsi_mt6899.o
+	drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.o
+	drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.o
+	drivers/input/touchscreen/focaltech-ft3683g.o
+	drivers/input/touchscreen/goodix_berlin_spi.o
+	drivers/input/touchscreen/goodix_berlin_core.o
+	drivers/leds/leds-aw21024.o
+	drivers/watchdog/mtk_wdt.o
+)
+# mtk_wdt.o is an explicit target with CONFIG_MEDIATEK_WATCHDOG off
+# (orch4b fail-closed): compile proof without arming anything.
+nice -n 10 "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
+for obj in "${OBJECTS[@]}"; do
+	test -s "$OUT/$obj"
+	readelf -h "$OUT/$obj" | grep -q "Machine:.*AArch64"
+	echo "objeto OK: $obj $(stat -c%s "$OUT/$obj") bytes"
+done
+
+"${MAKE[@]}" -j"$JOBS" mediatek/mt6899-rodin.dtb
+DTB="$OUT/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb"
+test -s "$DTB"
+DECOMP="$(dtc -I dtb -O dts "$DTB")"
+okays="$(grep -c 'status = "okay"' <<<"$DECOMP")"
+[ "$okays" -eq 1 ] ||
+	{ echo "FAIL dtc: esperado 1 okay (uart0), veio $okays" >&2; exit 1; }
+grep -q 'compatible = "mediatek,mt6899-mipi-tx"' <<<"$DECOMP" ||
+	{ echo "FAIL dtc: mipi-tx ausente do DTB" >&2; exit 1; }
+grep -q 'compatible = "xiaomi,touch-spi"' <<<"$DECOMP" ||
+	{ echo "FAIL dtc: touch-spi ausente do DTB" >&2; exit 1; }
+echo "dtc OK: mt6899-rodin.dtb $(stat -c%s "$DTB") bytes, 1 okay (uart0), display/touch presentes disabled"
+echo "DISPLAY_TOUCH_OBJECTS_OK NAO-FLASHABLE HW=0"

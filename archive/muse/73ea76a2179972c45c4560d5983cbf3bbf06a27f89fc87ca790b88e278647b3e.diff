@@ -1,0 +1,26 @@
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+index 659001a541bedf7a8eb18085de8a3b492a8a8b73..a1ba2355a30c96b399396373a2df21a641e87a0a 100644
+--- a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+@@ -11,10 +11,17 @@ maintainers:
+ 
+ properties:
+   compatible:
+-    enum:
+-      - mediatek,mt6899-topckgen
+-      - mediatek,mt6899-apmixedsys
+-      - mediatek,mt6899-vlp_cksys
++    oneOf:
++      - enum:
++          - mediatek,mt6899-topckgen
++          - mediatek,mt6899-apmixedsys
++          - mediatek,mt6899-vlp_cksys
++      - items:
++          - enum:
++              - mediatek,mt6899-topckgen
++              - mediatek,mt6899-apmixedsys
++              - mediatek,mt6899-vlp_cksys
++          - const: syscon
+ 
+   reg:
+     maxItems: 1

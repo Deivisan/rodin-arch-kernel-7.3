@@ -1,0 +1,98 @@
+diff --git a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+index 59c64eb1982807a73c51e070f6569e5de4f4fe38..086187da856f23362a7ff812dd4ca0d22b2c1a46 100644
+--- a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
++++ b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+@@ -11,10 +11,20 @@ maintainers:
+ 
+ description: |
+   Flat SPMI controller on MT6899 (rodin). PMIC children sit directly
+-  under this node. Known limitations: no RCS interrupt domain is
+-  registered (spmi_ver = 0), so SPMI PMIC interrupts do not arrive;
+-  only the pmif/spmimst masters are mapped, pmif-m2/pmif-p are ignored
+-  until the PMIC-to-master map is measured on hardware.
++  under this node: MT6363 at USID 4 and MT6368 at USID 5 (vendor
++  mt6363.dtsi/mt6368.dtsi, included by vendor mt6899.dts).
++
++  The vendor node carries three masters, each a pmif/spmimst pair:
++  pmif/spmimst, pmif-m2/spmimst-m2 and pmif-p/spmimst-p (6 reg
++  ranges). The driver maps only the first pair and refuses to probe
++  a node declaring the m2/p pairs (fail-closed) until multi-master
++  support exists, so the rodin node stays disabled.
++
++  RCS interrupts are wired to the pinctrl block (rcs_irq on GPIO253,
++  rcs_irq_m2 on GPIO255, level high; there is no rcs_irq_p in the
++  vendor node), plus per-master pmif/nack GIC SPIs. No RCS interrupt
++  domain is registered yet (spmi_ver = 0), so SPMI PMIC interrupts
++  do not arrive.
+ 
+ properties:
+   compatible:
+@@ -23,10 +33,24 @@ properties:
+   reg:
+     minItems: 2
+     maxItems: 6
++    items:
++      - description: pmif (first master)
++      - description: spmimst (first master)
++      - description: pmif-m2 (second master, unmapped)
++      - description: spmimst-m2 (second master, unmapped)
++      - description: pmif-p (third master, unmapped)
++      - description: spmimst-p (third master, unmapped)
+ 
+   reg-names:
+     minItems: 2
+     maxItems: 6
++    items:
++      - const: pmif
++      - const: spmimst
++      - const: pmif-m2
++      - const: spmimst-m2
++      - const: pmif-p
++      - const: spmimst-p
+ 
+   clocks:
+     maxItems: 3
+@@ -35,12 +59,20 @@ properties:
+     maxItems: 3
+ 
+   interrupts:
+-    maxItems: 2
++    maxItems: 8
+ 
+   interrupt-names:
++    minItems: 1
++    maxItems: 8
+     items:
+       - const: rcs_irq
+       - const: rcs_irq_m2
++      - const: pmif_irq
++      - const: spmi_nack_irq
++      - const: pmif_m2_irq
++      - const: spmi_m2_nack_irq
++      - const: pmif_p_irq
++      - const: spmi_p_nack_irq
+ 
+   '#address-cells':
+     const: 2
+@@ -58,14 +90,15 @@ properties:
+     const: 0
+ 
+ patternProperties:
+-  "^pmic@[0-9a-f]+$":
++  "^(second_)?pmic@[0-9a-f]+$":
+     type: object
+     description: |
+-      SPMI PMIC child, e.g. MT6363 at USID 4 (vendor mt6363.dtsi).
+-      MT6368 (second PMIC, audio/regulators) USID is not yet
+-      measured on rodin; do not instantiate it enabled until the
+-      vendor DT is extracted. No RCS domain is registered yet, so
+-      child interrupts do not arrive.
++      SPMI PMIC child: MT6363 is pmic@4, reg = <4 0> (SPMI_USID,
++      vendor mt6363.dtsi); MT6368 is second_pmic@5, reg = <5 0>
++      (vendor mt6368.dtsi). Which master (first/m2/p) each USID
++      sits behind is not yet mapped, and no RCS domain is
++      registered yet, so children stay disabled and child
++      interrupts do not arrive.
+     properties:
+       compatible:
+         enum:

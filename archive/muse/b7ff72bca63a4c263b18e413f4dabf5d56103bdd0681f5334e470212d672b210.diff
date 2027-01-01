@@ -1,0 +1,83 @@
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea957924f863014a7307c242502b683fcbdb24c1
+--- /dev/null
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+@@ -0,0 +1,38 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/clock/mediatek,mt6899-clock.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6899 apmixedsys and vlp_cksys clocks
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++properties:
++  compatible:
++    enum:
++      - mediatek,mt6899-apmixedsys
++      - mediatek,mt6899-vlp_cksys
++
++  reg:
++    maxItems: 1
++
++  "#clock-cells":
++    const: 1
++
++required:
++  - compatible
++  - reg
++  - "#clock-cells"
++
++additionalProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/clock/mt6899-clk.h>
++    apmixedsys: clock-controller@1000c000 {
++        compatible = "mediatek,mt6899-apmixedsys";
++        reg = <0x1000c000 0x1000>;
++        #clock-cells = <1>;
++    };
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 782389bd5cd3d9e0117ebdfae707e1f61cb3e772..e5cbc9f3a13bb843e1dc8d6a1c512018536c9334 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30220,3 +30220,9 @@ S:	Buried alive in reporters
+ T:	git git://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
+ F:	*
+ F:	*/
++
++MEDIATEK MT6899 CLOCK DRIVERS
++M:	Deivinho (Muse) <author@example.invalid>
++S:	Maintained
++F:	Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
++F:	include/dt-bindings/clock/mt6899-clk.h
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+index fd00f11d3b0768a63df34f74e5f461a3d378a4d7..9c39cdd124f1181fb0a68820d062e684119e2b1a 100644
+--- a/include/dt-bindings/clock/mt6899-clk.h
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -66,3 +66,20 @@
+ #define CLK_TOP_MAINPLL_D4_D2 116
+ #define CLK_TOP_UNIVPLL_D5 137
+ #define CLK_TOP_UNIVPLL_D6 140
++
++/* apmixedsys PLLs (new upstream IDs; vendor numeric IDs not in RAG) */
++#define CLK_APMIXED_APLL2	0
++#define CLK_APMIXED_APLL1	1
++#define CLK_APMIXED_EMIPLL2	2
++#define CLK_APMIXED_MSDCPLL	3
++#define CLK_APMIXED_EMIPLL	4
++#define CLK_APMIXED_ADSPPLL	5
++#define CLK_APMIXED_NR_CLK	6
++
++/* vlp_cksys (new upstream IDs; vendor numeric IDs not in RAG) */
++#define CLK_VLP_CK_AXI_VLP	0
++#define CLK_VLP_CK_VLP_26M_AVS	1
++#define CLK_VLP_CK_INFRA_26M	2
++#define CLK_VLP_CK_SPMI_M_MST_SEL	3
++#define CLK_VLP_CK_DVFSRC_SEL	4
++#define CLK_VLP_CK_NR_CLK	5

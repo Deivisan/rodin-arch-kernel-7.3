@@ -1,0 +1,136 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index f9dfc05380f927cb6f6160ca2c46c794b3279bec..e93851af3e9083d38b4ff9f0d9649f589a51036b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -2,36 +2,91 @@
+ /dts-v1/;
+ 
+ /*
+- * mt6899-rodin.dts - RFC Stage 6, NAO testado em hardware.
+- * Base: mt6899-rodin-minimal.dts (squad 24/12) + nos medidos do DT vendor.
+- * Tudo novo disabled: clocks/pinctrl/scpsys sem driver 7.3, UFS depende de
+- * clocks+resets+binding, GPU depende de mtk-mfg seguro (cer4cc), DSI sem
+- * enderecos medidos. Nao-verificado marcado inline. Sem flash/UFS.
++ * mt6899-rodin.dts - RFC Stage 9 serial-only, NAO testado em HW.
++ * Base stage8. rodin-mt6899-common.dtsi esta AUSENTE do RAG
++ * vendor (rodin.dts e overlay; so chosen/bootargs_ext e
++ * verificavel), logo regs CPU/GIC/UART NAO sao vendor-
++ * verificados: valores stage8 mantidos e marcados inline,
++ * corroboracao/divergencia mt6895/mt6877 no recibo DD2.
++ * Core okay: cpus/psci/timer/gic/uart0/clk26m; resto disabled.
++ * NAO-FLASHABLE ate DT vivo confirmar GIC/UART/reserved-mem.
+  */
+ / {
+-	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage8 RFC";
++	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage9 serial-only RFC";
+ 	compatible = "xiaomi,rodin", "mediatek,mt6899";
+ 	#address-cells = <2>; #size-cells = <2>;
+ 	interrupt-parent = <&gic>;
+ 	aliases { serial0 = &uart0; };
+ 	chosen {
+-		stdout-path = "serial0:921600n8"; /* baud nao-verificado */
+-		/* clk_ignore_unused/pd_ignore_unused: bring-up only */
+-		bootargs = "earlycon=mtk8250,0x11001000 console=ttyS0,921600n8";
++		/* baud nao-verificado no rodin; mt6877 usa 921600n1 */
++		stdout-path = "serial0:921600n8";
++		/*
++		 * log_buf_len=4M: bootargs_ext do rodin.dts vendor.
++		 * clk/pd_ignore_unused e rdinit: cmdline DD6.
++		 * Bootloader pode sobrescrever/acrescentar bootargs.
++		 */
++		bootargs = "earlycon=mtk8250,0x11001000 console=ttyS0,921600n8 log_buf_len=4M";
+ 	};
++	/* 8x Cortex-A725 (RAG); reg/MPIDR nao-verificado, padrao mt6895 */
+ 	cpus { #address-cells = <1>; #size-cells = <0>;
+-		cpu0: cpu@0 { device_type = "cpu"; reg = <0x000>; enable-method = "psci"; };
+-		cpu1: cpu@100 { device_type = "cpu"; reg = <0x100>; enable-method = "psci"; };
+-		cpu2: cpu@200 { device_type = "cpu"; reg = <0x200>; enable-method = "psci"; };
+-		cpu3: cpu@300 { device_type = "cpu"; reg = <0x300>; enable-method = "psci"; };
+-		cpu4: cpu@400 { device_type = "cpu"; reg = <0x400>; enable-method = "psci"; };
+-		cpu5: cpu@500 { device_type = "cpu"; reg = <0x500>; enable-method = "psci"; };
+-		cpu6: cpu@600 { device_type = "cpu"; reg = <0x600>; enable-method = "psci"; };
+-		cpu7: cpu@700 { device_type = "cpu"; reg = <0x700>; enable-method = "psci"; };
++		cpu0: cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x000>;
++			enable-method = "psci";
++		};
++		cpu1: cpu@100 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x100>;
++			enable-method = "psci";
++		};
++		cpu2: cpu@200 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x200>;
++			enable-method = "psci";
++		};
++		cpu3: cpu@300 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x300>;
++			enable-method = "psci";
++		};
++		cpu4: cpu@400 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x400>;
++			enable-method = "psci";
++		};
++		cpu5: cpu@500 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x500>;
++			enable-method = "psci";
++		};
++		cpu6: cpu@600 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x600>;
++			enable-method = "psci";
++		};
++		cpu7: cpu@700 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a725";
++			reg = <0x700>;
++			enable-method = "psci";
++		};
+ 	};
++	/*
++	 * Unidade 12 GiB: base 0x40000000 (kernel addr, RAG
++	 * orangefox) + 0x3_00000000. Contiguidade e buracos
++	 * reserved (ATF/TEE/FB) NAO verificados: LK deve
++	 * sobrescrever e reserved-memory e P0 antes de HW.
++	 */
+ 	memory@40000000 {
+ 		device_type = "memory";
+-		reg = <0x0 0x40000000 0x0 0x40000000>; /* LK preenche real */
++		reg = <0x0 0x40000000 0x3 0x00000000>;
+ 	};
+ 	psci { compatible = "arm,psci-1.0"; method = "smc"; };
+ 	timer { compatible = "arm,armv8-timer";
+@@ -152,17 +207,20 @@ consys: connectivity {
+ 		status = "disabled";
+ 	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
++		/* GIC reg nao-verificado: mt6895/mt6877 usam 0x0c000000 */
+ 		gic: interrupt-controller@c400000 { compatible = "arm,gic-v3";
+ 			#interrupt-cells = <3>; #address-cells = <2>; #size-cells = <2>; ranges;
+ 			interrupt-controller; #redistributor-regions = <1>;
+ 			reg = <0x0 0x0c400000 0x0 0x40000>, <0x0 0xc440000 0x0 0x200000>;
+ 			interrupts = <1 9 4>; };
++		/* UART reg/IRQ nao-verificados: mt6895 uart0 igual, SPI 141 */
+ 		uart0: serial@11001000 { compatible = "mediatek,mt6577-uart";
+ 			reg = <0x0 0x11001000 0x0 0x1000>; interrupts = <0 761 4>;
+ 			clocks = <&clk26m>, <&clk26m>;
+ 			clock-names = "baud", "bus"; status = "okay"; };
+ 		watchdog@1c00b000 { compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt";
+-			reg = <0x0 0x1c00b000 0x0 0x100>; #reset-cells = <1>; };
++			reg = <0x0 0x1c00b000 0x0 0x100>; #reset-cells = <1>;
++			status = "disabled"; }; /* serial-only, nao-verificado */
+ 		ufsphy: ufsphy@112a0000 {
+ 			compatible = "mediatek,mt6899-ufsphy",
+ 				     "mediatek,mt8183-ufsphy";

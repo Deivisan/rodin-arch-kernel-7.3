@@ -1,0 +1,72 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index a4d528682771cee0d49ae30121140961959cd05f..16af541cddd3b27b2de49ef0371939a3e650d7d8 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -9,7 +9,7 @@
+  * enderecos medidos. Nao-verificado marcado inline. Sem flash/UFS.
+  */
+ / {
+-	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage6 RFC";
++	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage7 RFC";
+ 	compatible = "xiaomi,rodin", "mediatek,mt6899";
+ 	#address-cells = <2>; #size-cells = <2>;
+ 	interrupt-parent = <&gic>;
+@@ -59,7 +59,8 @@ memory@40000000 {
+ 		reg = <0x0 0x1c001000 0x0 0x1000>;
+ 		#power-domain-cells = <1>; status = "disabled"; };
+ 	/* pinctrl: 16 blocos medidos, enderecos NAO-verificados - sem reg inventado */
+-	pio: pinctrl { compatible = "mediatek,mt6899-pinctrl"; status = "disabled"; };
++	pio: pinctrl { compatible = "mediatek,mt6899-pinctrl";
++		gpio-controller; #gpio-cells = <2>; status = "disabled"; };
+ 
+ 	/*
+ 	 * SPMI/PMIC Stage 6: base 0x1cc04000 measured (bloco-f),
+@@ -97,6 +98,41 @@ mt6363_vemc: vemc {
+ 		};
+ 	};
+ 
++	/*
++	 * Stage 7 display/thermal/touch/audio: tudo disabled, sem
++	 * reg inventado. Painel O10 medido no rodin.dts vendor
++	 * (reset GPIO41, pm-enable GPIO64); supplies MT6368
++	 * vio28/vibr ainda sem label (USID nao medido, Stage 6).
++	 * Touch GT9916R e SPI (vendor BRL_SPI), sem bus SPI
++	 * medido; LVTS e AFE sem mapa de regs/clocks extraido.
++	 */
++	dsi0: dsi {
++		compatible = "mediatek,mt6899-dsi";
++		#address-cells = <1>;
++		#size-cells = <0>;
++		status = "disabled";
++
++		panel@0 {
++			compatible = "xiaomi,rodin-o10-42-02-0a";
++			reg = <0>;
++			reset-gpios = <&pio 41 0>;
++			enable-gpios = <&pio 64 0>;
++			status = "disabled";
++		};
++	};
++	lvts: thermal-sensor {
++		compatible = "mediatek,mt6899-lvts";
++		#thermal-sensor-cells = <1>;
++		status = "disabled";
++	};
++	touchscreen {
++		compatible = "goodix,gt9916r";
++		status = "disabled";
++	};
++	afe: audio-controller {
++		compatible = "mediatek,mt6899-afe";
++		status = "disabled";
++	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
+ 		gic: interrupt-controller@c400000 { compatible = "arm,gic-v3";
+ 			#interrupt-cells = <3>; #address-cells = <2>; #size-cells = <2>; ranges;
+@@ -140,6 +176,5 @@ ufsphy: ufsphy@112a0000 {
+ 			reg = <0x0 0x13000000 0x0 0x480000>;
+ 			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
+ 			interrupt-names = "job", "mmu", "gpu"; status = "disabled"; };
+-		/* DSI/DRM: enderecos disp/ovl/dsi NAO-verificados, sem no inventado */
+ 	};
+ };

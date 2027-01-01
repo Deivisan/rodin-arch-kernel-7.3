@@ -1,0 +1,54 @@
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index b0846d1e7e0528d2689cc8e492b0ca8fd07f748f..feb1492500a3ab2b17882a5cfc5da64dba8b22fb 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -89,6 +89,7 @@ properties:
+   va09-supply: true
+ 
+   interrupts:
++    minItems: 1
+     maxItems: 9
+ 
+ required:
+@@ -102,7 +103,40 @@ required:
+ unevaluatedProperties: false
+ 
+ allOf:
+-  - $ref: ufs-common.yaml
++  # ufs-common caps interrupts at 1; MT6899 wires 9 (1 + 8 MCQ),
++  # so it cannot take the common schema unconditionally.
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - mediatek,mt6899-ufshci
++    then:
++      properties:
++        interrupts:
++          minItems: 9
++          maxItems: 9
++        freq-table-hz: true
++        operating-points-v2: true
++        opp-table: true
++        lanes-per-direction: true
++        vdd-hba-supply: true
++        vccq-supply: true
++        vccq2-supply: true
++        vcc-supply-1p8: true
++        vcc-max-microamp: true
++        vccq-max-microamp: true
++        vccq2-max-microamp: true
++        msi-parent: true
++        limit-hs-gear: true
++        limit-gear-rate: true
++        tx-precode-enable-g6: true
++      patternProperties:
++        "^txeq-(pre|de)shoot-g[1-6]$": true
++      required:
++        - interrupts
++    else:
++      $ref: ufs-common.yaml
+ 
+   - if:
+       properties:

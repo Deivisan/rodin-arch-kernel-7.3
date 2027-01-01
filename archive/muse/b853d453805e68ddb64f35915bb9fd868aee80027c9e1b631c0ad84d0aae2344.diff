@@ -1,0 +1,34 @@
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+index 311f916af8b9cba5f5fe506a32f4c7755d2ae54e..7b84a041d9ee5548291252940b2b555e8baf444e 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,ufs-phy.yaml
+@@ -19,6 +19,10 @@ description: |
+   contain a phandle reference to UFS M-PHY node.
+ 
+ properties:
++  mediatek,mphy-ver:
++    description: Vendor MPHY version (MT6899 vendor DTS uses 1).
++    $ref: /schemas/types.yaml#/definitions/uint32
++
+   $nodename:
+     pattern: "^ufs-phy@[0-9a-f]+$"
+ 
+diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+index 91ea3d8fe412aa553d7fc78e8c6be99a499a29ba..43676dccfd02a124a690813d256c071bdb3c1a86 100644
+--- a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
++++ b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+@@ -32,10 +32,12 @@ properties:
+       - mediatek,mt6899-lvts
+ 
+   reg:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 4
+ 
+   interrupts:
+-    maxItems: 1
++    minItems: 1
++    maxItems: 4
+ 
+   clocks:
+     maxItems: 1

@@ -1,0 +1,41 @@
+diff --git a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+index 38b9e41b47bfcae18b04337872e9a0a77b9d2be3..da54caecd574bc9312c01717687361cab1cc7de8 100644
+--- a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
++++ b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+@@ -44,7 +44,6 @@ properties:
+ 
+   reg:
+     minItems: 2
+-    maxItems: 6
+     items:
+       - description: pmif (first master)
+       - description: spmimst (first master)
+@@ -55,7 +54,6 @@ properties:
+ 
+   reg-names:
+     minItems: 2
+-    maxItems: 6
+     items:
+       - const: pmif
+       - const: spmimst
+@@ -65,17 +63,19 @@ properties:
+       - const: spmimst-p
+ 
+   clocks:
++    minItems: 1
+     maxItems: 3
+ 
+   clock-names:
++    minItems: 1
+     maxItems: 3
+ 
+   interrupts:
++    minItems: 1
+     maxItems: 8
+ 
+   interrupt-names:
+     minItems: 1
+-    maxItems: 8
+     items:
+       - const: rcs_irq
+       - const: rcs_irq_m2

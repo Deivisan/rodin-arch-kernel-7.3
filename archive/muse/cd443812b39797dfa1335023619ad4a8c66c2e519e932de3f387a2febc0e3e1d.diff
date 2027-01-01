@@ -1,0 +1,56 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index a4b003a881c39973d113b660159226736a3f866e..d503a93d8f5fa84a03c9de4e75e4e74c992fc402 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -211,8 +211,26 @@ regulators {
+ 				compatible = "mediatek,mt6363-regulator";
+ 				status = "disabled";
+ 
++				/* Stage 9B essenciais, vendor mt6363.dtsi */
+ 				mt6363_vemc: vemc {
+ 					regulator-name = "mt6363_vemc";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++				};
++				mt6363_vufs18: vufs18 {
++					regulator-name = "mt6363_vufs18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
++				};
++				mt6363_vufs12: vufs12 {
++					regulator-name = "mt6363_vufs12";
++					regulator-min-microvolt = <550000>;
++					regulator-max-microvolt = <1850000>;
++				};
++				mt6363_vio18: vio18 {
++					regulator-name = "mt6363_vio18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
+ 				};
+ 			};
+ 		};
+@@ -228,12 +246,23 @@ regulators {
+ 				compatible = "mediatek,mt6368-regulator";
+ 				status = "disabled";
+ 
++				/* Stage 9B essenciais, vendor mt6368.dtsi.
++				 * Sem regulator vgpu no vendor; nao inventar.
++				 */
+ 				mt6368_vio28: vio28 {
+ 					regulator-name = "mt6368_vio28";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
+ 				};
+-
+ 				mt6368_vibr: vibr {
+ 					regulator-name = "mt6368_vibr";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++				};
++				mt6368_vaud18: vaud18 {
++					regulator-name = "mt6368_vaud18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
+ 				};
+ 			};
+ 		};

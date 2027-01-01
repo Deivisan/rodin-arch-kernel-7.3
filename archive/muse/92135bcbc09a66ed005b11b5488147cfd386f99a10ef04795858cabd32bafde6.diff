@@ -1,0 +1,79 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 47664937a3cc6f0c1dcafe854bcb5a7e5153e2a5..dda45f5596a439875c46873bcdc337a7dc5d06d5 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -289,6 +289,19 @@ pmsg@6ec00000 {
+ 		mediatek,hardware-voter = <&hw_ccf>; status = "disabled"; };
+ 	pericfg_ao_clk: syscon@11036000 { compatible = "mediatek,mt6899-pericfg_ao", "syscon";
+ 		reg = <0x0 0x11036000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	/* Stage13 I2C main-clock wraps, vendor mt6899.dts:1795,1855-1878. */
++	imp_iic_wrap_c_clk: syscon@11284000 {
++		compatible = "mediatek,mt6899-imp_iic_wrap_c", "syscon";
++		reg = <0x0 0x11284000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	imp_iic_wrap_s_clk: syscon@11d03000 {
++		compatible = "mediatek,mt6899-imp_iic_wrap_s", "syscon";
++		reg = <0x0 0x11d03000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	imp_iic_wrap_w_clk: syscon@11e01000 {
++		compatible = "mediatek,mt6899-imp_iic_wrap_w", "syscon";
++		reg = <0x0 0x11e01000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	imp_iic_wrap_n_clk: syscon@11f02000 {
++		compatible = "mediatek,mt6899-imp_iic_wrap_n", "syscon";
++		reg = <0x0 0x11f02000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
+ 	ufscfg_ao_clk: syscon@112b8000 { compatible = "mediatek,mt6899-ufscfg_ao", "syscon";
+ 		reg = <0x0 0x112b8000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
+ 	ufscfg_pdn_clk: syscon@112bb000 { compatible = "mediatek,mt6899-ufscfg_pdn", "syscon";
+@@ -655,6 +668,54 @@ apdma: dma-controller@11300e80 {
+ 		watchdog@1c00b000 { compatible = "mediatek,mt6899-wdt", "mediatek,mt6589-wdt";
+ 			reg = <0x0 0x1c00b000 0x0 0x100>; #reset-cells = <1>;
+ 			status = "disabled"; }; /* serial-only, nao-verificado */
++		/*
++		 * Stage13 I2C: buses the vendor board DTS uses (&i2c0/5/6/10
++		 * in rodin.dts), values exact from vendor mt6899.dts:15162
++		 * (i2c0), 15227 (i2c5), 15241 (i2c6), 15295 (i2c10): reg+DMA
++		 * ranges, SPIs 564/569/570/574 level-high, clock-div 1.
++		 * Clock IDs from vendor mt6899-clk.h: main wrap IDs 1/3/1/1,
++		 * dma CLK_PERAOP_DMA_B_I2C=38. Vendor compatible is
++		 * mt6989-i2c; upstream uses mt6899-i2c with no fallback
++		 * claimed. scl/sda-gpio-id and fifo-use-polling not ported
++		 * (no upstream binding). Disabled; driver refuses MT6899
++		 * in probe (fail-closed) until HW validation.
++		 */
++		i2c0: i2c@11d00000 {
++			compatible = "mediatek,mt6899-i2c";
++			reg = <0x0 0x11d00000 0x0 0x1000>, <0x0 0x11300200 0x0 0x80>;
++			interrupts = <0 564 4>;
++			clocks = <&imp_iic_wrap_s_clk 1>, <&pericfg_ao_clk 38>;
++			clock-names = "main", "dma"; clock-div = <1>;
++			#address-cells = <1>; #size-cells = <0>;
++			status = "disabled";
++		};
++		i2c5: i2c@11f01000 {
++			compatible = "mediatek,mt6899-i2c";
++			reg = <0x0 0x11f01000 0x0 0x1000>, <0x0 0x11300680 0x0 0x80>;
++			interrupts = <0 569 4>;
++			clocks = <&imp_iic_wrap_n_clk 3>, <&pericfg_ao_clk 38>;
++			clock-names = "main", "dma"; clock-div = <1>;
++			#address-cells = <1>; #size-cells = <0>;
++			status = "disabled";
++		};
++		i2c6: i2c@11e00000 {
++			compatible = "mediatek,mt6899-i2c";
++			reg = <0x0 0x11e00000 0x0 0x1000>, <0x0 0x11300700 0x0 0x80>;
++			interrupts = <0 570 4>;
++			clocks = <&imp_iic_wrap_w_clk 1>, <&pericfg_ao_clk 38>;
++			clock-names = "main", "dma"; clock-div = <1>;
++			#address-cells = <1>; #size-cells = <0>;
++			status = "disabled";
++		};
++		i2c10: i2c@11280000 {
++			compatible = "mediatek,mt6899-i2c";
++			reg = <0x0 0x11280000 0x0 0x1000>, <0x0 0x11300c00 0x0 0x80>;
++			interrupts = <0 574 4>;
++			clocks = <&imp_iic_wrap_c_clk 1>, <&pericfg_ao_clk 38>;
++			clock-names = "main", "dma"; clock-div = <1>;
++			#address-cells = <1>; #size-cells = <0>;
++			status = "disabled";
++		};
+ 		ufsphy: ufs-phy@112a0000 {
+ 			compatible = "mediatek,mt6899-ufsphy",
+ 				     "mediatek,mt8183-ufsphy";

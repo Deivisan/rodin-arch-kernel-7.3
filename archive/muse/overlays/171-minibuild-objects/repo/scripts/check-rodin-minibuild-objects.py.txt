@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Lane 171: cobertura OBJECTS do mini-build vs drivers overlay.
+
+NAO-FLASHABLE, HW=0, placar sem credito. Audita a fonte real: todo
+drivers/**/*.c do overlay tem que estar classificado em exatamente
+uma classe, senao FAIL (fonte nova sem objeto = codigo morto):
+
+  built-in   OBJECTS do mini-build, =y no defconfig, linka no Image
+  module     MODULE_OBJECTS, pin =m SO no OUT pos-Image (fragmento
+             rodin-73-minibuild-objects.config), defconfig off,
+             anti-.ko e probe fora do System.map
+  pendente   lane propria ja aberta, fora daqui de proposito:
+             eint (115), connsys (120), cpufreq (124) -- nao
+             duplicar; se a fonte sumir ou entrar em OBJECTS sem
+             sair daqui, FAIL para reconciliar
+
+Uso: check-rodin-minibuild-objects.py [REPO]  (default: raiz do repo)
+"""
+import pathlib
+import re
+import sys
+
+# fonte -> (simbolo, kconfig_frag, makefile_frag, probe)
+MODULE = {
+    "drivers/gpu/drm/mediatek/mtk_dsi_mt6899.c": (
+        "DRM_MEDIATEK_DSI_MT6899",
+        "drivers/gpu/drm/mediatek/Kconfig.mt6899-dsi",
+        "drivers/gpu/drm/mediatek/Makefile.mt6899-dsi",
+        "mtk_dsi_mt6899_probe"),
+    "drivers/input/touchscreen/focaltech-ft3683g.c": (
+        "TOUCHSCREEN_FOCALTECH_FT3683G",
+        "drivers/input/touchscreen/Kconfig.ft3683g",
+        "drivers/input/touchscreen/Makefile.ft3683g",
+        "ft3683g_probe"),
+    "drivers/leds/leds-aw21024.c": (
+        "LEDS_AW21024", "drivers/leds/Kconfig.aw21024",
+        "drivers/leds/Makefile.aw21024", "aw21024_probe"),
+    "drivers/phy/mediatek/phy-mtk-mipi-dphy-mt6899.c": (
+        "PHY_MTK_MIPI_DPHY_MT6899",
+        "drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy",
+        "drivers/phy/mediatek/Makefile.mt6899-mipi-dphy",
+        "mt6899_mipi_tx_probe"),
+    "drivers/phy/mediatek/phy-mtk-mipi-tx-pll-mt6899.c": (
+        "PHY_MTK_MIPI_DPHY_MT6899",
+        "drivers/phy/mediatek/Kconfig.mt6899-mipi-dphy",
+        "drivers/phy/mediatek/Makefile.mt6899-mipi-dphy", None),
+    "drivers/remoteproc/mtk_scp_mt6899.c": (
+        "MTK_SCP_MT6899", "drivers/remoteproc/Kconfig.mt6899-scp",
+        "drivers/remoteproc/Makefile.mt6899-scp", "mt6899_scp_probe"),
+    "drivers/thermal/mt6899-lvts.c": (
+        "MTK_MT6899_LVTS_THERMAL",
+        "drivers/thermal/Kconfig.mt6899-lvts",
+        "drivers/thermal/Makefile.mt6899-lvts", "mt6899_lvts_probe"),
+}
+BUILTIN = {
+    "drivers/clk/mediatek/clk-mt6899.c",
+    "drivers/clk/mediatek/clk-mt6899-apmixedsys.c",
+    "drivers/pinctrl/mediatek/pinctrl-mt6899.c",
+}
+PENDING = {  # fonte -> lane dona; nao duplicar nesta lane
+    "drivers/pinctrl/mediatek/mtk-eint-mt6899.c": "115-eint-build",
+    "drivers/misc/mediatek/connectivity/mtk-connsys-mt6899.c":
+        "120-connsys-build",
+    "drivers/cpufreq/mediatek-cpufreq-hw.c": "124-cpufreq-build",
+}
+FRAG = "arch/arm64/configs/rodin-73-minibuild-objects.config"
+
+
+def array_objs(mini, name):
+    m = re.search(rf"^{name}=\(\n(.*?)^\)", mini, re.M | re.S)
+    if not m:
+        return None
+    return [ln.strip() for ln in m.group(1).splitlines()
+            if ln.strip() and not ln.strip().startswith("#")]
+
+
+def main(argv):
+    repo = pathlib.Path(argv[1]) if len(argv) > 1 else \
+        pathlib.Path(__file__).resolve().parent.parent
+    fails = []
+
+    def read(rel):
+        p = repo / rel
+        return p.read_text() if p.is_file() and p.stat().st_size else ""
+
+    mini = read("scripts/ci/mini-build.sh")
+    inject = read("scripts/ci/inject_mt6899_overlay.py")
+    defconfig = read("arch/arm64/configs/rodin_defconfig")
+    frag = read(FRAG)
+    objects = array_objs(mini, "OBJECTS")
+    mod_objects = array_objs(mini, "MODULE_OBJECTS")
+    if objects is None or mod_objects is None:
+        print("FAIL mini-build sem OBJECTS/MODULE_OBJECTS parseavel")
+        return 1
+    if len(mod_objects) != len(set(mod_objects)):
+        fails.append("MODULE_OBJECTS com duplicado")
+    if set(objects) & set(mod_objects):
+        fails.append("objeto em OBJECTS e MODULE_OBJECTS ao mesmo tempo")
+
+    # Classificacao total do overlay real.
+    on_disk = {str(p.relative_to(repo))
+               for p in (repo / "drivers").rglob("*.c")}
+    classified = BUILTIN | set(MODULE) | set(PENDING)
+    for src in sorted(on_disk - classified):
+        fails.append(f"sem cobertura: {src} (objeto novo sem classe)")
+    for src in sorted(classified - on_disk):
+        fails.append(f"classificado mas ausente no disco: {src}")
+    for src, lane in PENDING.items():
+        obj = src[:-2] + ".o"
+        if obj in objects or obj in mod_objects:
+            fails.append(f"{src} entrou no mini-build mas segue "
+                         f"pendente ({lane}): reconciliar")
+    for src in BUILTIN:
+        if src[:-2] + ".o" not in objects:
+            fails.append(f"built-in fora de OBJECTS: {src}")
+
+    # Wiring completo de cada objeto =m.
+    if "NAO-FLASHABLE" not in frag:
+        fails.append(f"{FRAG} ausente/sem NAO-FLASHABLE")
+    for src, (sym, kc, mk, probe) in MODULE.items():
+        obj = src[:-2] + ".o"
+        ko = obj.rsplit("/", 1)[1][:-2] + ".ko"
+        checks = {
+            "MODULE_OBJECTS": obj in mod_objects,
+            "copia-overlay": src in mini,
+            "checkpatch": f'"$ROOT/{src}"' in mini,
+            "anti-ko": bool(re.search(rf"(?<![\w.-]){re.escape(ko)}(?![\w.-])", mini)),
+            "fragmento-=m": f"CONFIG_{sym}=m" in frag.splitlines(),
+            "defconfig-off": not re.search(
+                rf"^CONFIG_{sym}=[ym]$", defconfig, re.M),
+            "kconfig-tristate": bool(re.search(
+                rf"^config {sym}\n\ttristate", read(kc), re.M)),
+            "makefile-obj": any(
+                obj.rsplit("/", 1)[1] in ln
+                and f"obj-$(CONFIG_{sym})" in ln
+                for ln in read(mk).splitlines()),
+            "inject": kc in inject and mk in inject and sym in inject,
+            "probe-real": probe is None or probe in read(src),
+            "probe-anti-map": probe is None or bool(re.search(
+                rf"(?<![\w]){probe}(?![\w])", mini)),
+        }
+        for name, ok in checks.items():
+            if not ok:
+                fails.append(f"{obj} [{sym}] gap: {name}")
+    # Pin so no OUT: fragmento aplicado depois do Image, nunca no
+    # defconfig; e as deps do fragmento tem que estar pinadas.
+    if mini.find("Image OK") > mini.find("MODULE_OBJECTS=(") >= 0:
+        fails.append("MODULE_OBJECTS antes do Image (pin vazaria)")
+    for pin in ("CONFIG_REMOTEPROC=y", "CONFIG_THERMAL_OF=y"):
+        if pin not in frag.splitlines():
+            fails.append(f"fragmento sem dep pinada {pin}")
+
+    for f in fails:
+        print(f"FAIL {f}")
+    print(f"RESULT {'PASS' if not fails else 'FAIL'} "
+          f"({len(BUILTIN)} built-in + {len(MODULE)} module =m OUT + "
+          f"{len(PENDING)} pendentes outra lane = "
+          f"{len(classified)} fontes, {len(fails)} gaps) "
+          "NAO-FLASHABLE HW=0")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

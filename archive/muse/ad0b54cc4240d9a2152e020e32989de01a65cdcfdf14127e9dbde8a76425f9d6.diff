@@ -1,0 +1,292 @@
+diff --git a/drivers/input/touchscreen/goodix_berlin_core.c b/drivers/input/touchscreen/goodix_berlin_core.c
+index b0938a4f3fec3040ef00b0207b44812d670584af..be4894bd69dad8bd44b7e28ffbfca283ac1ddb4e 100644
+--- a/drivers/input/touchscreen/goodix_berlin_core.c
++++ b/drivers/input/touchscreen/goodix_berlin_core.c
+@@ -24,6 +24,10 @@
+  */
+ 
+ #include <linux/bitfield.h>
++#include <linux/delay.h>
++#include <linux/jiffies.h>
++#include <linux/mutex.h>
++#include <linux/workqueue.h>
+ #include <linux/export.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/input.h>
+@@ -47,6 +51,30 @@
+ 
+ #define GOODIX_BERLIN_REQUEST_CODE_RESET	3
+ 
++/*
++ * IRQ storm guard.  Measured on rodin (GT9916R, 6.6 vendor
++ * stack): INT stuck asserted, ~135 IRQ/s, SPI header all
++ * zero.  With a level-triggered line, returning IRQ_HANDLED
++ * on an empty/invalid header re-fires immediately, forever.
++ * This driver never enables the vendor raw-data mode that
++ * the rodin stack forced on at registration time.
++ *
++ * Budget: GOODIX_BERLIN_STORM_INVALID_MAX consecutive invalid
++ * events, or GOODIX_BERLIN_STORM_WINDOW_MAX invalid events in
++ * one window, disables the IRQ and rearms it after an
++ * exponential backoff (with a reset pulse when available).
++ * After GOODIX_BERLIN_STORM_EPISODES_MAX trips without a
++ * single valid event in between the IRQ stays latched off:
++ * a dead/miswired controller must not burn a CPU.  Recovery
++ * then requires rebind.  Any valid event resets all counters.
++ */
++#define GOODIX_BERLIN_STORM_INVALID_MAX		16
++#define GOODIX_BERLIN_STORM_WINDOW_MS		1000
++#define GOODIX_BERLIN_STORM_WINDOW_MAX		64
++#define GOODIX_BERLIN_STORM_EPISODES_MAX	5
++#define GOODIX_BERLIN_STORM_BACKOFF_MIN_MS	100
++#define GOODIX_BERLIN_STORM_BACKOFF_MAX_MS	3200
++
+ #define GOODIX_BERLIN_POINT_TYPE_MASK		GENMASK(3, 0)
+ #define GOODIX_BERLIN_POINT_TYPE_STYLUS_HOVER	1
+ #define GOODIX_BERLIN_POINT_TYPE_STYLUS		3
+@@ -178,6 +206,16 @@ struct goodix_berlin_core {
+ 	const struct goodix_berlin_ic_data *ic_data;
+ 
+ 	struct goodix_berlin_event event;
++
++	struct delayed_work storm_rearm_work;
++	struct mutex storm_lock;
++	unsigned long storm_window_start;
++	unsigned int storm_window_invalid;
++	unsigned int storm_invalid_consecutive;
++	unsigned int storm_episodes;
++	bool storm_irq_disabled;
++	bool storm_latched;
++	bool suspended;
+ };
+ 
+ static bool goodix_berlin_checksum_valid(const u8 *data, int size)
+@@ -514,6 +552,117 @@ static int goodix_berlin_request_handle_reset(struct goodix_berlin_core *cd)
+ 	return 0;
+ }
+ 
++
++static void goodix_berlin_storm_valid(struct goodix_berlin_core *cd)
++{
++	mutex_lock(&cd->storm_lock);
++	cd->storm_invalid_consecutive = 0;
++	cd->storm_episodes = 0;
++	/*
++	 * The window counter is deliberately not reset here: a dense
++	 * mix of valid and invalid events must still trip the window
++	 * budget.  It only expires with the window itself.
++	 */
++	mutex_unlock(&cd->storm_lock);
++}
++
++static void goodix_berlin_storm_rearm(struct work_struct *work)
++{
++	struct goodix_berlin_core *cd =
++		container_of(to_delayed_work(work),
++			     struct goodix_berlin_core, storm_rearm_work);
++
++	mutex_lock(&cd->storm_lock);
++	if (cd->storm_latched || !cd->storm_irq_disabled || cd->suspended) {
++		mutex_unlock(&cd->storm_lock);
++		return;
++	}
++	cd->storm_irq_disabled = false;
++	cd->storm_invalid_consecutive = 0;
++	cd->storm_window_invalid = 0;
++	cd->storm_window_start = jiffies;
++	mutex_unlock(&cd->storm_lock);
++
++	/* Clear any latched status before unmasking the line again. */
++	if (cd->reset_gpio)
++		goodix_berlin_request_handle_reset(cd);
++	else
++		regmap_write(cd->regmap, cd->touch_data_addr, 0);
++
++	enable_irq(cd->irq);
++}
++
++/*
++ * Account one invalid IRQ event.  Returns true when the guard
++ * tripped and the IRQ has been disabled (caller must not clear
++ * the status register or expect further events until rearm).
++ */
++static bool goodix_berlin_storm_invalid(struct goodix_berlin_core *cd,
++					const char *why)
++{
++	unsigned int backoff_ms;
++	bool latched;
++	bool trip = false;
++
++	mutex_lock(&cd->storm_lock);
++	if (cd->storm_latched || cd->storm_irq_disabled) {
++		mutex_unlock(&cd->storm_lock);
++		return true;
++	}
++
++	if (time_after(jiffies, cd->storm_window_start +
++		       msecs_to_jiffies(GOODIX_BERLIN_STORM_WINDOW_MS))) {
++		cd->storm_window_start = jiffies;
++		cd->storm_window_invalid = 0;
++	}
++
++	cd->storm_invalid_consecutive++;
++	cd->storm_window_invalid++;
++
++	if (cd->storm_invalid_consecutive >= GOODIX_BERLIN_STORM_INVALID_MAX ||
++	    cd->storm_window_invalid >= GOODIX_BERLIN_STORM_WINDOW_MAX) {
++		cd->storm_episodes++;
++		cd->storm_irq_disabled = true;
++		cd->storm_latched =
++			cd->storm_episodes >= GOODIX_BERLIN_STORM_EPISODES_MAX;
++		cd->storm_invalid_consecutive = 0;
++		cd->storm_window_invalid = 0;
++		cd->storm_window_start = jiffies;
++		trip = true;
++	}
++	latched = cd->storm_latched;
++	backoff_ms = min_t(unsigned int, GOODIX_BERLIN_STORM_BACKOFF_MAX_MS,
++			   GOODIX_BERLIN_STORM_BACKOFF_MIN_MS <<
++			   min_t(unsigned int, cd->storm_episodes - 1, 5));
++	mutex_unlock(&cd->storm_lock);
++
++	if (!trip)
++		return false;
++
++	/* Threaded handler: disable_irq() would wait for ourselves. */
++	disable_irq_nosync(cd->irq);
++	if (latched) {
++		dev_err(cd->dev,
++			"IRQ storm (%s) persists after %u episodes, latching IRQ off; rebind to retry\n",
++			why, GOODIX_BERLIN_STORM_EPISODES_MAX);
++	} else {
++		dev_warn(cd->dev,
++			 "IRQ storm (%s), disabling IRQ for %u ms\n",
++			 why, backoff_ms);
++		schedule_delayed_work(&cd->storm_rearm_work,
++				      msecs_to_jiffies(backoff_ms));
++	}
++
++	return true;
++}
++
++static void goodix_berlin_storm_cancel(void *data)
++{
++	struct goodix_berlin_core *cd = data;
++
++	cancel_delayed_work_sync(&cd->storm_rearm_work);
++}
++
+ static irqreturn_t goodix_berlin_irq(int irq, void *data)
+ {
+ 	struct goodix_berlin_core *cd = data;
+@@ -562,11 +711,23 @@ static irqreturn_t goodix_berlin_irq(int irq, void *data)
+ 	if (error) {
+ 		dev_warn_ratelimited(cd->dev,
+ 				     "failed get event head data: %d\n", error);
++		goodix_berlin_storm_invalid(cd, "bus error");
+ 		goto out;
+ 	}
+ 
+-	if (cd->event.hdr.status == 0)
++	/*
++	 * Empty header (status 0) or a dummy all-0x00/all-0xff
++	 * header is the measured rodin storm signature: the line
++	 * stays asserted and nothing was consumed, so count it
++	 * against the storm budget instead of spinning.
++	 */
++	if (cd->event.hdr.status == 0 ||
++	    goodix_berlin_is_dummy_data(cd, (u8 *)&cd->event.hdr,
++					GOODIX_BERLIN_HEADER_SIZE)) {
++		if (!goodix_berlin_storm_invalid(cd, "empty/dummy header"))
++			goto out_clear;
+ 		goto out;
++	}
+ 
+ 	if (!goodix_berlin_checksum_valid((u8 *)&cd->event.hdr,
+ 					  GOODIX_BERLIN_HEADER_SIZE)) {
+@@ -574,9 +735,20 @@ static irqreturn_t goodix_berlin_irq(int irq, void *data)
+ 				     "touch head checksum error: %*ph\n",
+ 				     (int)GOODIX_BERLIN_HEADER_SIZE,
+ 				     &cd->event.hdr);
+-		goto out_clear;
++		if (!goodix_berlin_storm_invalid(cd, "header checksum"))
++			goto out_clear;
++		goto out;
+ 	}
+ 
++	if (!(cd->event.hdr.status &
++	      (GOODIX_BERLIN_TOUCH_EVENT | GOODIX_BERLIN_REQUEST_EVENT))) {
++		if (!goodix_berlin_storm_invalid(cd, "unknown status"))
++			goto out_clear;
++		goto out;
++	}
++
++	goodix_berlin_storm_valid(cd);
++
+ 	if (cd->event.hdr.status & GOODIX_BERLIN_TOUCH_EVENT)
+ 		goodix_berlin_touch_handler(cd);
+ 
+@@ -651,8 +823,17 @@ static int goodix_berlin_input_dev_config(struct goodix_berlin_core *cd,
+ static int goodix_berlin_suspend(struct device *dev)
+ {
+ 	struct goodix_berlin_core *cd = dev_get_drvdata(dev);
++	bool disable;
++
++	mutex_lock(&cd->storm_lock);
++	cd->suspended = true;
++	disable = !cd->storm_irq_disabled;
++	mutex_unlock(&cd->storm_lock);
+ 
+-	disable_irq(cd->irq);
++	/* Waits for a running threaded handler before cancelling. */
++	if (disable)
++		disable_irq(cd->irq);
++	cancel_delayed_work_sync(&cd->storm_rearm_work);
+ 	goodix_berlin_power_off(cd);
+ 
+ 	return 0;
+@@ -667,7 +848,21 @@ static int goodix_berlin_resume(struct device *dev)
+ 	if (error)
+ 		return error;
+ 
+-	enable_irq(cd->irq);
++	mutex_lock(&cd->storm_lock);
++	cd->suspended = false;
++	mutex_unlock(&cd->storm_lock);
++
++	/*
++	 * Never resurrect a latched storm, and never double-enable
++	 * an IRQ the guard owns: it rearms through the backoff work.
++	 */
++	if (cd->storm_latched)
++		dev_warn(dev, "IRQ storm latched, touch stays off\n");
++	else if (cd->storm_irq_disabled)
++		schedule_delayed_work(&cd->storm_rearm_work,
++				      msecs_to_jiffies(GOODIX_BERLIN_STORM_BACKOFF_MIN_MS));
++	else
++		enable_irq(cd->irq);
+ 
+ 	return 0;
+ }
+@@ -743,6 +938,10 @@ int goodix_berlin_probe(struct device *dev, int irq, const struct input_id *id,
+ 
+ 	cd->dev = dev;
+ 	cd->regmap = regmap;
++	mutex_init(&cd->storm_lock);
++	INIT_DELAYED_WORK(&cd->storm_rearm_work,
++			  goodix_berlin_storm_rearm);
++	cd->storm_window_start = jiffies;
+ 	cd->irq = irq;
+ 	cd->ic_data = ic_data;
+ 
+@@ -796,6 +995,10 @@ int goodix_berlin_probe(struct device *dev, int irq, const struct input_id *id,
+ 		return error;
+ 	}
+ 
++	error = devm_add_action_or_reset(dev, goodix_berlin_storm_cancel, cd);
++	if (error)
++		return error;
++
+ 	dev_set_drvdata(dev, cd);
+ 
+ 	dev_dbg(dev, "Goodix Berlin %s Touchscreen Controller",

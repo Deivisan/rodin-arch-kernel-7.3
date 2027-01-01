@@ -1,0 +1,179 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index d503a93d8f5fa84a03c9de4e75e4e74c992fc402..9817e2c9ff6e05d29bdfa1781a53b19f21f1f06d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -77,6 +77,118 @@ cpu7: cpu@700 {
+ 			reg = <0x700>;
+ 			enable-method = "psci";
+ 		};
++		cpu-map {
++			cluster0 {
++				core0 { cpu = <&cpu0>; };
++				core1 { cpu = <&cpu1>; };
++				core2 { cpu = <&cpu2>; };
++				core3 { cpu = <&cpu3>; };
++			};
++			cluster1 {
++				core0 { cpu = <&cpu4>; };
++				core1 { cpu = <&cpu5>; };
++				core2 { cpu = <&cpu6>; };
++			};
++			cluster2 {
++				core0 { cpu = <&cpu7>; };
++			};
++		};
++		/*
++		 * Stage 9C idle PSCI vendor (mt6899.dts), NAO
++		 * referenciado por cpu-idle-states: suspend params
++		 * nao validados em HW mainline, nao ativar ainda.
++		 */
++		idle-states {
++			entry-method = "arm,psci";
++			cpuoff_l: cpuoff-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x00010000>;
++				local-timer-stop;
++				entry-latency-us = <97>;
++				exit-latency-us = <252>;
++				min-residency-us = <6710>;
++			};
++			cpuoff_m: cpuoff-m {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x00010000>;
++				local-timer-stop;
++				entry-latency-us = <53>;
++				exit-latency-us = <143>;
++				min-residency-us = <2120>;
++			};
++			cpuoff_b: cpuoff-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x00010000>;
++				local-timer-stop;
++				entry-latency-us = <40>;
++				exit-latency-us = <107>;
++				min-residency-us = <2580>;
++			};
++			clusteroff_l: clusteroff-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010001>;
++				local-timer-stop;
++				entry-latency-us = <109>;
++				exit-latency-us = <325>;
++				min-residency-us = <6710>;
++			};
++			clusteroff_m: clusteroff-m {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010001>;
++				local-timer-stop;
++				entry-latency-us = <59>;
++				exit-latency-us = <188>;
++				min-residency-us = <2120>;
++			};
++			clusteroff_b: clusteroff-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010001>;
++				local-timer-stop;
++				entry-latency-us = <43>;
++				exit-latency-us = <138>;
++				min-residency-us = <2580>;
++			};
++			mcusysoff_l: mcusysoff-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x02010007>;
++				local-timer-stop;
++				entry-latency-us = <1357>;
++				exit-latency-us = <835>;
++				min-residency-us = <6710>;
++			};
++			mcusysoff_m: mcusysoff-m {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x02010007>;
++				local-timer-stop;
++				entry-latency-us = <1202>;
++				exit-latency-us = <679>;
++				min-residency-us = <2120>;
++			};
++			mcusysoff_b: mcusysoff-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x02010007>;
++				local-timer-stop;
++				entry-latency-us = <1143>;
++				exit-latency-us = <611>;
++				min-residency-us = <2580>;
++			};
++			system_vcore: system-vcore {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x020100ff>;
++				local-timer-stop;
++				entry-latency-us = <940>;
++				exit-latency-us = <3500>;
++				min-residency-us = <35200>;
++			};
++			s2idle: s2idle {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x020180ff>;
++				local-timer-stop;
++				entry-latency-us = <10000>;
++				exit-latency-us = <10000>;
++				min-residency-us = <4294967295>;
++			};
++		};
+ 	};
+ 	/*
+ 	 * Unidade 12 GiB: base 0x40000000 (kernel addr, RAG
+@@ -673,4 +785,55 @@ apu_iommu1: iommu@19015000 {
+ 		#iommu-cells = <1>;
+ 		status = "disabled";
+ 	};
++	/*
++	 * Stage 9C OPP endpoints validados em HW (Onda 11):
++	 * policy0 300-2100, policy4 400-3000, policy7
++	 * 1000-3250 MHz. So endpoints medidos: sem passos
++	 * intermediarios, sem opp-microvolt e tabelas NAO
++	 * referenciadas (sem cpufreq/clock driver mainline).
++	 */
++	opp_table_cpu_l: opp-table-cpu-l {
++		compatible = "operating-points-v2";
++		opp-300000000 { opp-hz = /bits/ 64 <300000000>; };
++		opp-2100000000 { opp-hz = /bits/ 64 <2100000000>; };
++	};
++	opp_table_cpu_m: opp-table-cpu-m {
++		compatible = "operating-points-v2";
++		opp-400000000 { opp-hz = /bits/ 64 <400000000>; };
++		opp-3000000000 { opp-hz = /bits/ 64 <3000000000>; };
++	};
++	opp_table_cpu_b: opp-table-cpu-b {
++		compatible = "operating-points-v2";
++		opp-1000000000 { opp-hz = /bits/ 64 <1000000000>; };
++		opp-3250000000 { opp-hz = /bits/ 64 <3250000000>; };
++	};
++	/*
++	 * SCP vendor: 25 reg ranges (tcm/cfg/clk/cfg core0-1/
++	 * bus tracker/llc/cfg_sec/mbox0-4 base+set+clr+init/
++	 * cfg ap), dual-core mask 0x5. So 3 ranges aqui;
++	 * mailbox SCP nao modelado upstream. Disabled.
++	 */
++	scp: scp@1c400000 {
++		compatible = "mediatek,mt6899-scp";
++		reg = <0x0 0x1c400000 0x0 0x340000>,
++		      <0x0 0x1cb24000 0x0 0x1000>,
++		      <0x0 0x1cb21000 0x0 0x1000>;
++		reg-names = "sram", "cfg", "clk";
++		status = "disabled";
++	};
++	/* GCE vendor #mbox-cells=<3>, upstream usa <2> */
++	gce: gce@1e980000 {
++		compatible = "mediatek,mt6899-gce";
++		reg = <0x0 0x1e980000 0x0 0x4000>;
++		interrupts = <0 666 4>;
++		#mbox-cells = <3>;
++		status = "disabled";
++	};
++	gce_m: gce@1e990000 {
++		compatible = "mediatek,mt6899-gce";
++		reg = <0x0 0x1e990000 0x0 0x4000>;
++		interrupts = <0 665 4>;
++		#mbox-cells = <3>;
++		status = "disabled";
++	};
+ };

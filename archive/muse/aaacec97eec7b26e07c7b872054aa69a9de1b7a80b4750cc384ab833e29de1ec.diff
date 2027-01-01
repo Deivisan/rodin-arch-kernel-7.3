@@ -1,0 +1,10 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index a089c7c8cb0e9a2ec3f83f2051736d3f7931db47..22c912778295640242196fe11d4bba6de40af6c1 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -962,3 +962,5 @@ CONFIG_MODULE_DECOMPRESS=y
+ CONFIG_MODULE_COMPRESS_ALL=y
+ # CONFIG_MODULE_FORCE_UNLOAD is not set
+ # CONFIG_MODULE_ALLOW_MISSING_NAMESPACE_IMPORTS is not set
++CONFIG_HIGH_RES_TIMERS=y
++CONFIG_NO_HZ_IDLE=y

@@ -1,0 +1,36 @@
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+index 587126d03fc6519e310850318fb001f67414828a..b8ff7145f16091d0ffe33e26c7d2affca4b7b680 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+@@ -26,6 +26,7 @@ properties:
+           - mediatek,mt8192-gce
+           - mediatek,mt8195-gce
+           - mediatek,mt8196-gce
++          - mediatek,mt6899-gce
+       - items:
+           - const: mediatek,mt6795-gce
+           - const: mediatek,mt8173-gce
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+index ab5b780cb83a708a3897ca1a440131d97b56c3a6..29e115faf8aa71baf97cbbeee45c043f349095a2 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,mt8196-gpueb-mbox.yaml
+@@ -13,6 +13,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt8196-gpueb-mbox
++      - mediatek,mt6899-gpueb-mbox
+ 
+   reg:
+     items:
+diff --git a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+index bdbb12118da4358cac4a19bf88d21db35157dfe9..0d6bf3e86117b9fa59e37a7dbc484270250c44d8 100644
+--- a/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
++++ b/Documentation/devicetree/bindings/remoteproc/mtk,scp.yaml
+@@ -23,6 +23,7 @@ properties:
+       - mediatek,mt8192-scp
+       - mediatek,mt8195-scp
+       - mediatek,mt8195-scp-dual
++      - mediatek,mt6899-scp
+ 
+   reg:
+     description:

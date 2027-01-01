@@ -1,0 +1,3257 @@
+diff --git a/arch/arm64/configs/rodin-73-objetos-orfaos.config b/arch/arm64/configs/rodin-73-objetos-orfaos.config
+index cc5e6cbf78f7cf187738926faeaeeac8d88faad5..1acbbaab31e096266cf8a81ed83c6150ab85b9ae 100644
+--- a/arch/arm64/configs/rodin-73-objetos-orfaos.config
++++ b/arch/arm64/configs/rodin-73-objetos-orfaos.config
+@@ -14,3 +14,5 @@
+ # no DTS (nos seguem disabled), nunca default herdado.
+ CONFIG_EINT_MTK_MT6899=y
+ # CONFIG_SND_SOC_MT6899_AFE is not set
++# Skeleton UFS gate default n, probe -ENODEV sem I/O: NAO-FLASHABLE HW=0.
++# CONFIG_SCSI_UFS_MT6899_GATE is not set
+diff --git a/arch/arm64/configs/rodin-73-scp-sensorhub.config b/arch/arm64/configs/rodin-73-scp-sensorhub.config
+index fc0a939d35edfae22b9e82cf02d27f76215f0aa5..d60fe05fc7d4bd2d45daeaf40ee19fac00c67d28 100644
+--- a/arch/arm64/configs/rodin-73-scp-sensorhub.config
++++ b/arch/arm64/configs/rodin-73-scp-sensorhub.config
+@@ -33,3 +33,5 @@ CONFIG_MAILBOX=y
+ # CONFIG_IIO_ST_LSM6DSX_I3C is not set
+ # CONFIG_QMC6308 is not set
+ # CONFIG_TSL2772 is not set
++# Skeleton sensores default n, probe -ENODEV: NAO-FLASHABLE HW=0.
++# CONFIG_RODIN_MT6899_SENSORS is not set
+diff --git a/arch/arm64/configs/rodin-73-usb.config b/arch/arm64/configs/rodin-73-usb.config
+index 2cb2becadc216dd9ac998aa19b8a64b7faf99b37..3b29388da5d656ea529b63c95c50227cbf27c42f 100644
+--- a/arch/arm64/configs/rodin-73-usb.config
++++ b/arch/arm64/configs/rodin-73-usb.config
+@@ -92,3 +92,5 @@ CONFIG_USB_HID=y
+ # CONFIG_USB_OHCI_HCD is not set
+ # CONFIG_USB_OHCI_HCD_PLATFORM is not set
+ # CONFIG_USB_ISP1760 is not set
++# Skeleton USB default n, probe -ENODEV: NAO-FLASHABLE HW=0.
++# CONFIG_RODIN_MT6899_USB is not set
+diff --git a/arch/arm64/configs/rodin_defconfig b/arch/arm64/configs/rodin_defconfig
+index 678c20c65273af1a6920d4b393951563d34d439e..536f406909754721657bdd1547a34b5bb4e1df91 100644
+--- a/arch/arm64/configs/rodin_defconfig
++++ b/arch/arm64/configs/rodin_defconfig
+@@ -2244,3 +2244,7 @@ CONFIG_PM_GENERIC_DOMAINS=y
+ # CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set
+ # CONFIG_SND_SOC_MT6899_MT6363_RODIN is not set
+ # CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899 is not set
++# Skeletons sem pin (noite-0312/08): NAO-FLASHABLE HW=0.
++# CONFIG_RODIN_MT6899_SENSORS is not set
++# CONFIG_RODIN_MT6899_USB is not set
++# CONFIG_SCSI_UFS_MT6899_GATE is not set
+diff --git a/arch/arm64/configs/seed-off.config b/arch/arm64/configs/seed-off.config
+index d18ad9b52c3baf322eb7e668b928ed49fc19d1dd..51da2d707581fe211433ff14dcebc9414ecc77e9 100644
+--- a/arch/arm64/configs/seed-off.config
++++ b/arch/arm64/configs/seed-off.config
+@@ -2042,3 +2042,6 @@ CONFIG_PM_GENERIC_DOMAINS=y
+ # CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set
+ # CONFIG_SND_SOC_MT6899_MT6363_RODIN is not set
+ # CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899 is not set
++# CONFIG_RODIN_MT6899_SENSORS is not set
++# CONFIG_RODIN_MT6899_USB is not set
++# CONFIG_SCSI_UFS_MT6899_GATE is not set
+diff --git a/drivers/mfd/mt6363-rodin.h b/drivers/mfd/mt6363-rodin.h
+index 84f8854504f47f4e4af054964f5ea026ca599ba8..a7abeb10ea6af10726c14dd1f0aa4637c09b3f74 100644
+--- a/drivers/mfd/mt6363-rodin.h
++++ b/drivers/mfd/mt6363-rodin.h
+@@ -32,6 +32,7 @@ typedef int32_t s32;
+ #define MT6363_RODIN_REG_SECOND_CELL	0U
+ #define MT6363_RODIN_IRQ_PERIPHERAL	0U
+ #define MT6363_RODIN_IRQ_FLAGS		4U /* LEVEL_HIGH, dominio 3 celulas */
++#define MT6363_RODIN_IRQ_CELLS		3U
+ #define MT6363_RODIN_REGULATORS_REG	0x30U
+ #define MT6363_RODIN_RAIL_COUNT		36U
+ 
+@@ -107,6 +108,34 @@ static inline int mt6363_rodin_probe_gate(void)
+ 	return -MT6363_RODIN_ENODEV;
+ }
+ 
++/*
++ * Gate de spec IRQ (degrau pos-regulator-ops): o binding declara
++ * interrupt-controller/#interrupt-cells=<3> e o DTS pinna
++ * interrupts=<4 0 4>, mas nenhum filho (regulator/auxadc/charger)
++ * pode pedir IRQ ainda -- dominio nao medido em HW e celula
++ * peripheral nao verificada (binding).  So a spec exatamente
++ * pinnada passa do formato; peripheral/flags diferentes sao
++ * -EINVAL (nunca inventar faixa de peripheral), sem parent
++ * provado -ENODEV, sem dominio provado -EOPNOTSUPP.  Inalcancavel
++ * hoje: probe segue -ENODEV incondicional.
++ */
++static inline int
++mt6363_rodin_irq_spec_gate(u32 cells, u32 usid, u32 peripheral,
++			   u32 flags, bool parent_probed,
++			   bool domain_proven)
++{
++	if (cells != MT6363_RODIN_IRQ_CELLS ||
++	    usid != MT6363_RODIN_USID ||
++	    peripheral != MT6363_RODIN_IRQ_PERIPHERAL ||
++	    flags != MT6363_RODIN_IRQ_FLAGS)
++		return -MT6363_RODIN_EINVAL;
++	if (!parent_probed)
++		return -MT6363_RODIN_ENODEV;
++	if (!domain_proven)
++		return -MT6363_RODIN_EOPNOTSUPP;
++	return 0;
++}
++
+ struct mt6363_rodin_rail {
+ 	const char *name; /* == regulator-name/label no DTS */
+ 	u32 min_uv;
+diff --git a/drivers/thermal/mt6899-lvts-calib.h b/drivers/thermal/mt6899-lvts-calib.h
+index 4e105ab12344b37b57e770afe912a4ba3ab26d7b..7b1e94d4ceb972398406eaafec2a591a56d471d1 100644
+--- a/drivers/thermal/mt6899-lvts-calib.h
++++ b/drivers/thermal/mt6899-lvts-calib.h
+@@ -212,4 +212,43 @@ mt6899_lvts_calib_coefficient(
+ 	return -ENODEV;
+ }
+ 
++/*
++ * Per-cell coefficient extraction gate: the flat index gate
++ * above cannot tell which cell a word belongs to, so a
++ * caller walking cells could silently read the first word
++ * of the next cell as this cell's coefficient (the same
++ * aliasing the channel gate rejects for sensors).  Here
++ * cell must be 0..8 and word_in_cell must lie strictly
++ * inside that cell's exact length: word_in_cell equal to
++ * the cell's word count is the next cell's first word and
++ * is -EINVAL, never wrapped, clamped or aliased.  The flat
++ * index is derived by accumulating the exact lengths (no
++ * offset table to drift), then the flat gate decides:
++ * proof failure propagates, structural proof is still
++ * -ENODEV, and *out is left untouched in every case.
++ */
++static inline int
++mt6899_lvts_calib_cell_coefficient(
++		const mt6899_lvts_calib_u32 *lengths,
++		const mt6899_lvts_calib_u32 *words,
++		const struct mt6899_lvts_calib_proof *proof,
++		unsigned int cell, unsigned int word_in_cell,
++		mt6899_lvts_calib_u32 *out)
++{
++	unsigned int first = 0;
++	unsigned int i;
++	int ret;
++
++	if (!out || cell >= MT6899_LVTS_CALIB_NUM_CELLS)
++		return -EINVAL;
++	if (word_in_cell >=
++	    mt6899_lvts_calib_cell_lengths[cell] / 4U)
++		return -EINVAL;
++	for (i = 0; i < cell; i++)
++		first += mt6899_lvts_calib_cell_lengths[i] / 4U;
++	ret = mt6899_lvts_calib_coefficient(lengths, words, proof,
++					    first + word_in_cell, out);
++	return ret;
++}
++
+ #endif /* MT6899_LVTS_CALIB_H */
+diff --git a/drivers/thermal/mt6899-lvts-convert.h b/drivers/thermal/mt6899-lvts-convert.h
+index 7c629d5a06ad41427095cf7844a6783688116667..3267ebead0406907e622977aa770679dc15672c4 100644
+--- a/drivers/thermal/mt6899-lvts-convert.h
++++ b/drivers/thermal/mt6899-lvts-convert.h
+@@ -34,6 +34,7 @@
+ #define MT6899_LVTS_CONVERT_H
+ 
+ #include "mt6899-lvts-calib.h"
++#include "mt6899-lvts-gate.h"
+ 
+ #ifdef __KERNEL__
+ typedef s32 mt6899_lvts_s32;
+@@ -145,4 +146,70 @@ mt6899_lvts_provider_raw_to_mc(
+ 	return -ENODEV;
+ }
+ 
++/*
++ * Channel provider: identity + per-channel coefficients.
++ *
++ * The single-coefficient provider above cannot tell which
++ * of the 29 described thermal-zone channels (0..28) a raw
++ * reading belongs to, so a future caller could alias
++ * channel 29+ onto a real sensor or reuse one channel's
++ * coefficients for every zone.  This entry point closes
++ * that before any calibration/conversion check:
++ *   -EINVAL: NULL out, identity gate failure (wrong
++ *            compatible/reg-window/channel count, or a
++ *            claim that HW/calibration/providers/cooling
++ *            are already proven), channel >= 29, or any
++ *            of the 29 coefficient sets malformed
++ *            (zero slope/denominator, inverted or vacuous
++ *            raw domain) -- a table with one good entry
++ *            and 28 garbage entries proves nothing.
++ *   -ENODATA: no coefficient table, or a table whose size
++ *            is not exactly 29 (one shared set aliased to
++ *            all channels is missing proof, not a default).
++ *   otherwise calibration-proof and raw errors propagate
++ *   from mt6899_lvts_provider_raw_to_mc(), and a fully
++ *   well-formed request still returns -ENODEV with *out_mc
++ *   untouched.  There is no success path.
++ */
++static inline int
++mt6899_lvts_provider_channel_raw_to_mc(
++		const struct mt6899_lvts_gate_data *gate,
++		unsigned int channel,
++		const mt6899_lvts_calib_u32 *lengths,
++		const mt6899_lvts_calib_u32 *words,
++		const struct mt6899_lvts_calib_proof *proof,
++		const struct mt6899_lvts_convert_coef *coefs,
++		unsigned int num_coefs,
++		mt6899_lvts_calib_u32 raw, mt6899_lvts_s32 *out_mc)
++{
++	unsigned int i;
++	int ret;
++
++	if (!out_mc)
++		return -EINVAL;
++	ret = mt6899_lvts_identity_gate(gate);
++	if (ret == -EINVAL)
++		return -EINVAL;
++	if (ret != -ENODEV)
++		return -ENODEV;
++	if (channel >= MT6899_LVTS_GATE_NUM_CHANNELS)
++		return -EINVAL;
++	if (!coefs || num_coefs != MT6899_LVTS_GATE_NUM_CHANNELS)
++		return -ENODATA;
++	for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++) {
++		if (coefs[i].slope_den == 0U ||
++		    coefs[i].slope_num == 0)
++			return -EINVAL;
++		if (coefs[i].raw_min > coefs[i].raw_max)
++			return -EINVAL;
++		if (coefs[i].raw_min == 0U &&
++		    coefs[i].raw_max == 0xffffffffU)
++			return -EINVAL;
++	}
++	return mt6899_lvts_provider_raw_to_mc(lengths, words,
++					      proof,
++					      &coefs[channel],
++					      raw, out_mc);
++}
++
+ #endif /* MT6899_LVTS_CONVERT_H */
+diff --git a/drivers/thermal/mt6899-lvts.c b/drivers/thermal/mt6899-lvts.c
+index 9e89b45b3d5e64c35b76abcc1e68b4c798f4f41b..7130d94cc5d1c6f5efc7f58dba9776a113dcf06f 100644
+--- a/drivers/thermal/mt6899-lvts.c
++++ b/drivers/thermal/mt6899-lvts.c
+@@ -36,6 +36,7 @@
+ 
+ #include "mt6899-lvts.h"
+ #include "mt6899-lvts-calib.h"
++#include "mt6899-lvts-convert.h"
+ 
+ static int mt6899_lvts_probe(struct platform_device *pdev)
+ {
+@@ -44,6 +45,8 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
+ 	const char *efuse_names[MT6899_LVTS_NUM_EFUSE_CELLS] = { NULL };
+ 	int efuse_count, efuse_gate;
+ 	int calib_gate;
++	int provider_gate;
++	mt6899_lvts_s32 scratch = 0;
+ 	int i;
+ 	struct mt6899_lvts_dt_presence dt = {
+ 		.has_nvmem_cells =
+@@ -95,14 +98,48 @@ static int mt6899_lvts_probe(struct platform_device *pdev)
+ 	 */
+ 	calib_gate = mt6899_lvts_calib_enable_gate(NULL, NULL, NULL);
+ 
++	/*
++	 * Channel provider gate, wired into probe (the convert
++	 * header was an orphan no caller consulted).  No
++	 * coefficient table, calibration proof or raw reading
++	 * exists, so this must refuse; even a future exact
++	 * 29-entry table with proven calibration still hits
++	 * -ENODEV inside the provider and delivers nothing.
++	 */
++	{
++		const struct mt6899_lvts_gate_data gate = {
++			.compatible = data ? data->compatible : NULL,
++			.num_reg_windows =
++				data ? data->num_reg_windows : 0,
++			.num_channels = data ? data->num_channels : 0,
++			.hw_validated =
++				data ? data->hw_validated : false,
++			.calibration_described =
++				data ? data->calibration_described :
++				       false,
++			.providers_described =
++				data ? data->providers_described :
++				       false,
++			.cooling_allowed =
++				data ? data->cooling_allowed : false,
++		};
++
++		provider_gate =
++			mt6899_lvts_provider_channel_raw_to_mc(data ? &gate : NULL, 0,
++							       NULL, NULL, NULL, NULL,
++							       0, 0, &scratch);
++	}
++
+ 	dev_err(dev,
+-		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
++		"MT6899 LVTS not HW-validated on rodin (nvmem-cells=%d clocks=%d resets=%d power-domains=%d efuse-names=%d efuse-gate=%d calib-gate=%d provider-gate=%d); refusing to probe (fail-closed, no thermal sensor)\n",
+ 		dt.has_nvmem_cells, dt.has_clocks, dt.has_resets,
+ 		dt.has_power_domains, efuse_count, efuse_gate,
+ 		calib_gate);
+ 
+ 	if (calib_gate)
+ 		return -ENODEV;
++	if (provider_gate)
++		return -ENODEV;
+ 	return mt6899_lvts_probe_guard(data, &dt);
+ }
+ 
+diff --git a/scripts/check-lvts-calib-failclosed.py b/scripts/check-lvts-calib-failclosed.py
+old mode 100755
+new mode 100644
+index 2a64f304e69cda3c2db5b4b6bcd5bdfa6cb99b17..9f29badbbae133a73769798c580bc4cbb5cf9401
+--- a/scripts/check-lvts-calib-failclosed.py
++++ b/scripts/check-lvts-calib-failclosed.py
+@@ -29,6 +29,15 @@ REQUIRED = [
+     "return -ENODATA;",
+     "first += count;",          # offsets derived from lengths
+     "first != MT6899_LVTS_CALIB_NUM_WORDS",
++    # Per-cell extraction gate: cell bound, strict in-cell
++    # word bound (== count is the next cell, an alias), flat
++    # index derived from the exact lengths, delegation to
++    # the flat gate (which owns proof + -ENODEV).
++    "cell >= MT6899_LVTS_CALIB_NUM_CELLS",
++    "word_in_cell >=",
++    "first += mt6899_lvts_calib_cell_lengths[i] / 4U;",
++    "first + word_in_cell",
++    "mt6899_lvts_calib_coefficient(lengths, words, proof,",
+ ]
+ FORBIDDEN = [
+     "cell_offsets",             # redundant table can drift
+@@ -52,6 +61,8 @@ ALLOWED_RETURNS = {
+         {"-EINVAL", "-ENODATA", "-ERANGE", "0"},
+     "mt6899_lvts_calib_enable_gate": {"ret", "-ENODEV"},
+     "mt6899_lvts_calib_coefficient": {"-EINVAL", "ret", "-ENODEV"},
++    # Delegates to the flat gate; no success/-ENODEV of its own.
++    "mt6899_lvts_calib_cell_coefficient": {"-EINVAL", "ret"},
+ }
+ # Probe wiring: the gate must be consulted, not an orphan header.
+ DRIVER_REQUIRED = [
+@@ -109,6 +120,12 @@ def check(text: str, driver_text: str | None = None) -> list[str]:
+             if returns.count("0") != 1 or not returns or \
+                     returns[-1] != "0":
+                 errors.append("validate success return not final/unique")
++        elif fn == "mt6899_lvts_calib_cell_coefficient":
++            # No refusal of its own: it must delegate to the
++            # flat gate, never decide success/-ENODEV itself.
++            if "mt6899_lvts_calib_coefficient(lengths, words, proof," \
++                    not in body:
++                errors.append(f"no flat-gate delegation in {fn}")
+         elif "return -ENODEV;" not in body:
+             errors.append(f"no -ENODEV refusal in {fn}")
+     # No hardcoded proven-range instance may sneak in.
+diff --git a/scripts/check-rodin-defconfig-regen.py b/scripts/check-rodin-defconfig-regen.py
+old mode 100755
+new mode 100644
+index 32d7aebc98546ffea72f58bdbd9badb736093fff..f3ab5ab685b7b58ef2caa1effe2ece60636c4a47
+--- a/scripts/check-rodin-defconfig-regen.py
++++ b/scripts/check-rodin-defconfig-regen.py
+@@ -16,6 +16,12 @@ Este gate FAIL (exit 1) se:
+      que o defconfig nao tem (fonte paralela). Simbolo so-no-defconfig
+      e contado, nao falha (medido: CONFIG_MTK_WIFI_BT_MT6899=n).
+   5. idempotencia estrutural parse->serializa->parse->serializa quebra.
++  6. simbolo so-no-fragmento fora da allowlist fragment-only = drift
++     FAIL; allowlist (FOCALTECH_TOUCH bogus, CCCI skeleton, espelho
++     de regen-rodin-defconfig.py) exige =n no fragmento e AUSENTE do
++     defconfig/seed (dobrar derruba modem/display checkers).
++  7. pins off PINNED_OFF =n no defconfig E em fragmento; ausente/=y/=m
++     FAIL (GPU skeleton era o unico obj- rodin sem pin, 0142/09).
+ 
+ REGEN real (olddefconfig->savedefconfig) NAO e provado aqui: exige
+ Makefile/Kconfig/scripts/kconfig da arvore pinada 7.3.11, ausentes
+@@ -34,6 +40,25 @@ CFG = "arch/arm64/configs"
+ SET = re.compile(r"^(CONFIG_[A-Za-z0-9_]+)=(.+)$")
+ UNSET = re.compile(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$")
+ 
++# Pins off nas duas fontes (noite-0242/03 sobre 4ef2fd6, HW=0). CCCI
++# NAO entra: canon fragment-only (ver FRAGMENT_ONLY_OFF).
++PINNED_OFF = (
++    "CONFIG_RODIN_MT6899_GPU",
++    "CONFIG_INPUT_RODIN_FINGERPRINT",
++    "CONFIG_RODIN_CONNSYS_NMEA",
++    "CONFIG_SND_SOC_AW882XX_AMP_RODIN",
++    "CONFIG_SND_SOC_MT6899_MT6363_RODIN",
++    "CONFIG_SND_SOC_MT6368_CODEC_RODIN",
++    "CONFIG_DRM_MEDIATEK_DISP_DSC_MT6899",
++    "CONFIG_RODIN_MT6899_SENSORS",
++    "CONFIG_RODIN_MT6899_USB",
++    "CONFIG_SCSI_UFS_MT6899_GATE",
++)
++FRAGMENT_ONLY_OFF = (
++    "CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH",
++    "CONFIG_MTK_CCCI_MT6899",
++)
++
+ 
+ def parse(text, label, findings):
+     entries, seen = [], {}
+@@ -106,6 +131,27 @@ def audit(root):
+             frag_owner.setdefault(sym, (frag.name, val))
+             if sym not in defc:
+                 only_frag.append(f"{sym}@{frag.name}")
++                if sym not in FRAGMENT_ONLY_OFF or val != "n":
++                    findings.append(
++                        f"drift {frag.name}: {sym}={val} so-no-fragmento "
++                        f"fora da allowlist fragment-only-off")
++    for sym in PINNED_OFF:
++        if defc.get(sym) != "n":
++            findings.append(f"pin-off {sym}: rodin_defconfig="
++                            f"{defc.get(sym, 'AUSENTE')} (esperado n, HW=0)")
++        if frag_owner.get(sym, (None, None))[1] != "n":
++            findings.append(f"pin-off {sym}: fragmento="
++                            f"{frag_owner.get(sym, (None, 'AUSENTE'))[1]} "
++                            f"(esperado n em fragmento, HW=0)")
++    for sym in FRAGMENT_ONLY_OFF:
++        if sym in defc or sym in seed:
++            findings.append(f"fragment-only {sym}: presente no "
++                            f"defconfig/seed (indevido; canon so no "
++                            f"fragmento =n, HW=0)")
++        if frag_owner.get(sym, (None, None))[1] != "n":
++            findings.append(f"fragment-only {sym}: fragmento="
++                            f"{frag_owner.get(sym, (None, 'AUSENTE'))[1]} "
++                            f"(esperado n, HW=0)")
+     stats = {"defconfig_syms": len(defc),
+              "y": sum(v == "y" for v in defc.values()),
+              "m": sum(v == "m" for v in defc.values()),
+@@ -164,7 +210,59 @@ def self_test(root):
+     mutant("mutante-seed-off-simbolo-paralelo", seed_only)
+     mutant("mutante-segundo-defconfig", second_defconfig)
+     mutant("mutante-fragmento-divergente", frag_diverge)
++    def sem_pin_gpu(cfg):
++        p = cfg / "rodin_defconfig"
++        p.write_text(p.read_text().replace(
++            "# CONFIG_RODIN_MT6899_GPU is not set\n", "", 1))
++        s = cfg / "seed-off.config"
++        s.write_text(s.read_text().replace(
++            "# CONFIG_RODIN_MT6899_GPU is not set\n", "", 1))
++
++    def gpu_fragmento_m(cfg):
++        p = cfg / "rodin-73-gpu-panthor.config"
++        p.write_text(p.read_text().replace(
++            "# CONFIG_RODIN_MT6899_GPU is not set",
++            "CONFIG_RODIN_MT6899_GPU=m", 1))
++
++    def mirror_removido(cfg):
++        p = cfg / "rodin_defconfig"
++        p.write_text(p.read_text().replace(
++            "# CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set\n", "", 1))
++        s = cfg / "seed-off.config"
++        s.write_text(s.read_text().replace(
++            "# CONFIG_SND_SOC_AW882XX_AMP_RODIN is not set\n", "", 1))
++
++    def ccci_no_defconfig(cfg):
++        with open(cfg / "rodin_defconfig", "a") as fh:
++            fh.write("# CONFIG_MTK_CCCI_MT6899 is not set\n")
++
+     mutant("mutante-defconfig-duplicado", dup_defconfig)
++    mutant("mutante-sem-pin-gpu", sem_pin_gpu)
++    mutant("mutante-gpu-fragmento-m", gpu_fragmento_m)
++    mutant("mutante-mirror-removido", mirror_removido)
++    mutant("mutante-ccci-no-defconfig", ccci_no_defconfig)
++
++    def sem_pin_sensores(cfg):
++        for name in ("rodin_defconfig", "seed-off.config"):
++            p = cfg / name
++            p.write_text(p.read_text().replace(
++                "# CONFIG_RODIN_MT6899_SENSORS is not set\n", "", 1))
++
++    def usb_fragmento_m(cfg):
++        p = cfg / "rodin-73-usb.config"
++        p.write_text(p.read_text().replace(
++            "# CONFIG_RODIN_MT6899_USB is not set",
++            "CONFIG_RODIN_MT6899_USB=m", 1))
++
++    def ufs_gate_fragmento_removido(cfg):
++        p = cfg / "rodin-73-objetos-orfaos.config"
++        p.write_text(p.read_text().replace(
++            "# CONFIG_SCSI_UFS_MT6899_GATE is not set\n", "", 1))
++
++    mutant("mutante-sem-pin-sensores", sem_pin_sensores)
++    mutant("mutante-usb-fragmento-m", usb_fragmento_m)
++    mutant("mutante-ufs-gate-sem-fragmento",
++           ufs_gate_fragmento_removido)
+     ok = True
+     for name, failed_as_expected, detail in cases:
+         ok &= failed_as_expected
+diff --git a/scripts/check-rodin-hw-ccf-voter.py b/scripts/check-rodin-hw-ccf-voter.py
+old mode 100755
+new mode 100644
+index ad7f32c1da5b45880046c9c4ca45b8c16b0f2add..560002bb60d8158db772410dd5c9c38948ec27fd
+--- a/scripts/check-rodin-hw-ccf-voter.py
++++ b/scripts/check-rodin-hw-ccf-voter.py
+@@ -22,7 +22,15 @@ check therefore requires, all at once:
+   one override whose whole body is status="disabled" -- an "okay",
+   a missing/duplicated override, an extra property or a
+   /delete-property/ there re-enables blind voting past the dtsi
+-  checks above, so all of those fail. Missing board text fails.
++  checks above, so all of those fail. Missing board text fails;
++* every other *.dts/*.dtsi/*.dtso in arch/arm64/boot/dts/mediatek/
++  is scanned too: a voter property, a &voter/&consumer override, a
++  clocks reference to a voter, a /delete-*/ touching a guarded
++  label, or a second node carrying a voter compatible (labelled or
++  not -- an unlabelled duplicate syscon evades label checks) in
++  any of them fails. Not scanning them fails closed as well: the
++  three files above are not the whole include graph, so a flip
++  hiding in e.g. mt6899-scpsys.dtsi must not pass unseen.
+ 
+ Any "okay"/unknown status on a voter or consumer fails: enabling
+ needs measured fenc/RCS vote proof plus Deivison OK, neither of
+@@ -81,14 +89,20 @@ def prop(body, name):
+     return m.group(1).strip() if m else None
+ 
+ 
+-def check(voter_text, clocks_text, board_text=None):
++def check(voter_text, clocks_text, board_text=None, extra_texts=None):
+     errors = []
+     if board_text is None:
+         errors.append("board mt6899-rodin.dts not checked; "
+                       "&label override could re-enable voter/consumer")
+         board_text = ""
++    if extra_texts is None:
++        errors.append("extra dts/dtsi not checked; a voter flip could "
++                      "hide outside the three named files")
++        extra_texts = {}
+     voter_text, clocks_text = strip_comments(voter_text), strip_comments(clocks_text)
+     board_text = strip_comments(board_text)
++    extra = {name: strip_comments(text)
++             for name, text in sorted(extra_texts.items())}
+     both = voter_text + "\n" + clocks_text
+     everywhere = both + "\n" + board_text
+     found = {}
+@@ -112,6 +126,17 @@ def check(voter_text, clocks_text, board_text=None):
+         props = set(re.findall(r"(?m)^\s*([#\w,-]+)\s*(?:=|;)", body))
+         if props - {"compatible", "reg", "status"}:
+             errors.append(f"{label}: extra properties {sorted(props - {'compatible','reg','status'})}")
++        # A second node with this compatible -- unlabelled, or under
++        # another label, in any scanned file -- is a second syscon
++        # over the same voter window that label checks cannot see.
++        sites = [("mt6899-hw-ccf-voter.dtsi", voter_text),
++                 ("mt6899-clocks.dtsi", clocks_text),
++                 ("mt6899-rodin.dts", board_text)] + list(extra.items())
++        hits = [(name, text.count(f'"{compat}"')) for name, text in sites]
++        if hits[0][1] != 1 or any(n for _name, n in hits[1:]):
++            errors.append(f"{label}: compatible {compat!r} occurrences "
++                          f"{[(name, n) for name, n in hits if n]}, "
++                          "want exactly 1 in mt6899-hw-ccf-voter.dtsi")
+ 
+     # Every voter property anywhere must be an allowlisted vote.
+     seen_votes = set()
+@@ -160,16 +185,48 @@ def check(voter_text, clocks_text, board_text=None):
+         if re.search(r"/delete-(?:property|node)/[^;]*\b" + label + r"\b",
+                      everywhere):
+             errors.append(f"/delete-* touching {label}; status must stay explicit")
++
++    # Every other dts/dtsi/dtso beside the three named files: none
++    # may vote, override a guarded label, clock-reference a voter,
++    # or delete guarded state. Consumer labels may still be defined
++    # or clock-referenced there (standalone shape files do that);
++    # only voter semantics are pinned.
++    for name, text in extra.items():
++        for p in VOTER_PROPS:
++            if re.search(re.escape(p) + r"\s*=", text):
++                errors.append(f"{name}: voter property {p} outside allowlist site")
++        for label in GUARDED:
++            if re.search(r"&" + label + r"\s*\{", text):
++                errors.append(f"{name}: &{label} override; board file is the only site")
++            if re.search(r"/delete-(?:property|node)/[^;]*\b" + label + r"\b",
++                         text):
++                errors.append(f"{name}: /delete-* touching {label}")
++        for label in VOTERS:
++            if re.search(r"(?:^|[^\w-])(?:clocks|assigned-clocks)\s*=[^;]*<&"
++                         + label + r"\b", text):
++                errors.append(f"{name}: {label} referenced as a clock; "
++                              "voter is not a provider")
+     return errors
+ 
+ 
+ def main(argv):
+     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
+-    voter = root / "arch/arm64/boot/dts/mediatek/mt6899-hw-ccf-voter.dtsi"
+-    clocks = root / "arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi"
+-    board = root / "arch/arm64/boot/dts/mediatek/mt6899-rodin.dts"
++    dts_dir = root / "arch/arm64/boot/dts/mediatek"
++    voter = dts_dir / "mt6899-hw-ccf-voter.dtsi"
++    clocks = dts_dir / "mt6899-clocks.dtsi"
++    board = dts_dir / "mt6899-rodin.dts"
+     try:
+-        errors = check(voter.read_text(), clocks.read_text(), board.read_text())
++        extra = {}
++        for pattern in ("*.dts", "*.dtsi", "*.dtso"):
++            for path in sorted(dts_dir.glob(pattern)):
++                if path not in (voter, clocks, board):
++                    extra[path.name] = path.read_text()
++        if not extra:
++            print("FAIL hw_ccf voter: no extra dts/dtsi found beside "
++                  "the three named files; scan would be blind")
++            return 1
++        errors = check(voter.read_text(), clocks.read_text(),
++                       board.read_text(), extra)
+     except (OSError, ValueError) as exc:
+         print(f"FAIL hw_ccf voter: {exc}")
+         return 1
+@@ -178,7 +235,8 @@ def main(argv):
+             print(f"FAIL hw_ccf voter: {e}")
+         return 1
+     print("PASS hw_ccf voter fail-closed (2 voters, 3 votes, "
+-          "5 board re-disables, all disabled)")
++          f"5 board re-disables, {len(extra)} extra dts scanned, "
++          "all disabled)")
+     return 0
+ 
+ 
+diff --git a/scripts/check-rodin-iocfg-eint-sparse.py b/scripts/check-rodin-iocfg-eint-sparse.py
+old mode 100755
+new mode 100644
+index ddfcec0c78036a091afe39a7054f1542c92e062f..8e76abf59d6a86944bea04d38d8bd81334bdecd9
+--- a/scripts/check-rodin-iocfg-eint-sparse.py
++++ b/scripts/check-rodin-iocfg-eint-sparse.py
+@@ -16,6 +16,27 @@ no vendor record, or flipping any of &pio / eint / gpio to
+ "okay" -- must fail here even if each single-domain checker
+ would still pass its own file.  Nothing is authorised: every
+ node stays disabled and no pinmux group gains a consumer.
++
++Extension noite-0312 lane03: the scalar/window fields around the
++sparse tables had no cross gate at all -- an IOCFG base address,
++an EINT instance base, a debounce step, a register offset or the
++sysirq number could drift in one file and every checker still
++passed (the C validator only checks monotonic debounce and
++per-instance pin counts).  This gate now also pins, cross-file:
++
++  * mt6899_pinctrl_bases[16] (name, addr) == mt6899.dtsi pio
++    reg windows (addr, 0x1000) + reg-names, in order, with
++    NPINS/NBASES/gpio-ranges agreeing and pio disabled;
++  * mt6899_eint_instances[5] (name, base, pins, max_index) ==
++    gpio-eint reg windows + reg-names, pins/max_index derived
++    from the sparse tuples themselves;
++  * no IOCFG window collides with an EINT instance window;
++  * EINT #defines (total/instances/enabled/gap/debounce-pins/
++    max-index/sysirq/touch-id/bitmap-words) == DTS + tuples,
++    interrupts == <0 SYSIRQ 4> verbatim;
++  * debounce_time[] == vendor steps exactly (not just sorted);
++  * MT6899_EINT_REG_* offsets == vendor map exactly, unique,
++    0x40-aligned and inside the 0x1000 instance window.
+ """
+ import argparse
+ import collections
+@@ -25,9 +46,11 @@ import sys
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
+ IOCFG_H = "drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h"
++PINCTRL_H = "drivers/pinctrl/mediatek/pinctrl-mt6899.h"
+ EINT_H = "drivers/pinctrl/mediatek/mtk-eint-mt6899.h"
+ GPIO_EINT_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi"
+ PINMUX_DTSI = "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi"
++DTSI = "arch/arm64/boot/dts/mediatek/mt6899.dtsi"
+ PINFUNC_H = "include/dt-bindings/pinctrl/mt6899-pinfunc.h"
+ 
+ IOCFG_PINS = range(0, 235)                    # dense 0..234
+@@ -48,6 +71,22 @@ FORBIDDEN_PINMUX = ("bias-", "drive-strength", "slew-rate",
+ FORBIDDEN_WIRING = ("mediatek,eint", "gpio-controller",
+                     "#gpio-cells", "interrupt-controller",
+                     "#interrupt-cells", "interrupts-extended")
++# Vendor EINT register offsets (mtk-eint-mt6899.h header cites
++# mtk_generic_eint_regs + raw_stat); exact map, not just sorted.
++EINT_REG_OFFSETS = {
++    "STAT": 0x000, "ACK": 0x040, "MASK": 0x080,
++    "MASK_SET": 0x0c0, "MASK_CLR": 0x100, "SENS": 0x140,
++    "SENS_SET": 0x180, "SENS_CLR": 0x1c0, "SOFT": 0x200,
++    "SOFT_SET": 0x240, "SOFT_CLR": 0x280, "POL": 0x300,
++    "POL_SET": 0x340, "POL_CLR": 0x380, "DOM_EN": 0x400,
++    "DBNC_CTRL": 0x500, "DBNC_SET": 0x600, "DBNC_CLR": 0x700,
++    "RAW_STAT": 0xa00,
++}
++# Vendor debounce steps in us, 0-terminated (header: table
++# upstream exports as debounce_time_mt6878).
++EINT_DEBOUNCE_TIME = [156, 313, 625, 1250, 20000, 40000, 80000,
++                      160000, 320000, 640000, 0]
++WINDOW_SIZE = 0x1000
+ 
+ 
+ def strip_comments(text):
+@@ -56,18 +95,74 @@ def strip_comments(text):
+ 
+ 
+ def table(text, name):
+-    m = re.search(name + r"\[[^\]]+\] = \{(.*?)\};", text, re.S)
++    m = re.search(name + r"\[[^\]]*\] = \{(.*?)\};", text, re.S)
+     if not m:
+         raise ValueError(f"{name} table not found")
+     return [int(v) for v in re.findall(r"\d+", strip_comments(m.group(1)))]
+ 
+ 
++def defines(text):
++    return {k: int(v, 0) for k, v in re.findall(
++        r"#define\s+(MT6899_\w+)\s+(0x[0-9a-fA-F]+|\d+)\s*$",
++        strip_comments(text), re.M)}
++
++
++def node_slice(text, anchor, end_anchor):
++    """Text from anchor to end_anchor (exclusive), or None."""
++    i = text.find(anchor)
++    if i < 0:
++        return None
++    j = text.find(end_anchor, i)
++    return text[i:j] if j > i else None
++
++
++def reg_windows(node):
++    """[(addr, size)] from a DTS reg = <0 addr 0 size>, ...;"""
++    m = re.search(r"\breg\s*=\s*(.*?);", node, re.S)
++    if not m:
++        return None
++    cells = re.findall(r"<([^>]*)>", m.group(1))
++    out = []
++    for c in cells:
++        v = [int(x, 0) for x in c.split()]
++        if len(v) != 4 or v[0] or v[2]:
++            return None
++        out.append((v[1], v[3]))
++    return out
++
++
++def reg_names(node):
++    m = re.search(r"\breg-names\s*=\s*(.*?);", node, re.S)
++    return re.findall(r'"([^"]+)"', m.group(1)) if m else None
++
++
++def check_windows(label, entries, node):
++    """Header (name, addr) list == DTS reg/reg-names, in order."""
++    if node is None:
++        return f"{label}: DTS node not found"
++    wins, names = reg_windows(node), reg_names(node)
++    if wins is None or names is None:
++        return f"{label}: DTS reg/reg-names not parseable"
++    if [n for n, _ in entries] != names:
++        return f"{label}: header names {[n for n, _ in entries]} " \
++               f"!= DTS reg-names {names}"
++    if wins != [(addr, WINDOW_SIZE) for _, addr in entries]:
++        return f"{label}: header bases != DTS reg windows {wins}"
++    addrs = [a for _, a in entries]
++    if len(set(addrs)) != len(addrs) or \
++            any(a % WINDOW_SIZE for a in addrs):
++        return f"{label}: window bases not unique/0x1000-aligned"
++    return None
++
++
+ def check(root):
+     try:
+         iocfg = (root / IOCFG_H).read_text()
++        pinctrl_h = (root / PINCTRL_H).read_text()
+         eint_h = (root / EINT_H).read_text()
+         gpio_eint = (root / GPIO_EINT_DTSI).read_text()
+         pinmux = (root / PINMUX_DTSI).read_text()
++        dtsi = (root / DTSI).read_text()
+         pinfunc = (root / PINFUNC_H).read_text()
+     except OSError as e:
+         return f"missing input: {e}"
+@@ -87,6 +182,32 @@ def check(root):
+     if counts != COUNTS or real != COUNTS:
+         return f"IOCFG per-window counts drift: {real}"
+ 
++    # --- IOCFG windows: header bases == DTS pio reg/reg-names.
++    pdefs = defines(pinctrl_h)
++    for k, want in (("MT6899_NPINS", 235), ("MT6899_NBASES", 16),
++                    ("MT6899_EINT_NPINS", 152),
++                    ("MT6899_EINT_GAP_FIRST", 131),
++                    ("MT6899_EINT_GAP_LAST", 234)):
++        if pdefs.get(k) != want:
++            return f"pinctrl-mt6899.h {k}={pdefs.get(k)}, want {want}"
++    bases = [(n, int(a, 16)) for n, a in re.findall(
++        r'\{\s*"(\w+)",\s*(0x[0-9a-fA-F]+)\s*\}',
++        strip_comments(pinctrl_h))]
++    if len(bases) != 16 or bases[0][0] != "gpio":
++        return f"mt6899_pinctrl_bases has {len(bases)} entries, want 16"
++    pio = node_slice(strip_comments(dtsi), "pio: pinctrl@10005000",
++                     "\n\t\t};")
++    err = check_windows("IOCFG/pio", bases, pio)
++    if err:
++        return err
++    if bases[0][1] != 0x10005000:
++        return "IOCFG/pio: gpio window is not the pio unit address"
++    if "gpio-ranges = <&pio 0 0 235>;" not in pio:
++        return "IOCFG/pio: gpio-ranges is not <&pio 0 0 235>"
++    if not re.search(r'status\s*=\s*"disabled"\s*;', pio) or \
++            re.search(r'status\s*=\s*"okay"', pio):
++        return "IOCFG/pio: pio node not disabled (fail-closed)"
++
+     # --- EINT side: header table must mirror the DTS tuples.
+     hdr = [(int(a), int(b), int(c), int(d)) for a, b, c, d in re.findall(
+         r"MT6899_EINT_PIN\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)", eint_h)]
+@@ -123,6 +244,64 @@ def check(root):
+     if bits != EINT_IDS:
+         return "EINT bitmap != sparse id set"
+ 
++    # --- EINT windows/scalars: instances, defines, debounce, regs.
++    insts = [(n, int(b, 16), int(p), int(x)) for n, b, p, x in
++             re.findall(r'\{\s*"(eint-\w)",\s*(0x[0-9a-fA-F]+),'
++                        r'\s*(\d+),\s*(\d+)\s*\}',
++                        strip_comments(eint_h))]
++    if len(insts) != 5:
++        return f"mt6899_eint_instances has {len(insts)} entries, want 5"
++    eint_node = node_slice(strip_comments(gpio_eint),
++                           "eint: apirq@11ce0000", "mediatek,pins")
++    err = check_windows("EINT", [(n, b) for n, b, _, _ in insts],
++                        eint_node)
++    if err:
++        return err
++    if insts[0][1] != 0x11ce0000:
++        return "EINT: eint-e base is not the apirq unit address"
++    for i, (name, _base, pins, max_index) in enumerate(insts):
++        if pins != per_inst[i] or max_index != pins - 1:
++            return (f"EINT {name}: pins/max_index {pins}/{max_index} "
++                    f"!= tuple-derived {per_inst[i]}/{per_inst[i] - 1}")
++    collide = {a for _, a in bases} & {b for _, b, _, _ in insts}
++    if collide:
++        return f"IOCFG/EINT window collision: {[hex(c) for c in collide]}"
++    edefs = defines(eint_h)
++    for k, want in (("MT6899_EINT_TOTAL_PINS", 256),
++                    ("MT6899_EINT_INSTANCES", 5),
++                    ("MT6899_EINT_ENABLED_PINS", 152),
++                    ("MT6899_EINT_GAP_FIRST", 131),
++                    ("MT6899_EINT_GAP_LAST", 234),
++                    ("MT6899_EINT_DEBOUNCE_PINS", 35),
++                    ("MT6899_EINT_MAX_INDEX", 45),
++                    ("MT6899_EINT_SYSIRQ_SPI", 910),
++                    ("MT6899_EINT_TOUCH_ID", 9),
++                    ("MT6899_EINT_BITMAP_WORDS", 4)):
++        if edefs.get(k) != want:
++            return f"mtk-eint-mt6899.h {k}={edefs.get(k)}, want {want}"
++    if edefs["MT6899_EINT_MAX_INDEX"] != max(x for *_, x in insts):
++        return "EINT MAX_INDEX != largest instance max_index"
++    if (9, 3, 6, 1) not in hdr:
++        return "EINT touch id 9 tuple is not (9, 3, 6, 1)"
++    irq = re.search(r"\binterrupts\s*=\s*<([^>]*)>;", eint_node or "")
++    if not irq or [int(v) for v in irq.group(1).split()] != \
++            [0, edefs["MT6899_EINT_SYSIRQ_SPI"], 4]:
++        return "EINT DTS interrupts != <0 SYSIRQ_SPI 4>"
++    try:
++        debounce = table(eint_h, "mt6899_eint_debounce_time")
++    except ValueError as e:
++        return str(e)
++    if debounce != EINT_DEBOUNCE_TIME:
++        return f"EINT debounce_time drift: {debounce}"
++    regs = {k: int(v, 16) for k, v in re.findall(
++        r"#define\s+MT6899_EINT_REG_(\w+)\s+(0x[0-9a-fA-F]+)",
++        strip_comments(eint_h))}
++    if regs != EINT_REG_OFFSETS:
++        return f"EINT REG offsets drift: {regs}"
++    if len(set(regs.values())) != len(regs) or any(
++            v % 0x40 or v >= WINDOW_SIZE for v in regs.values()):
++        return "EINT REG offsets not unique/0x40-aligned/in-window"
++
+     # --- DTS nodes: all disabled, none okay, no IRQ consumer.
+     for name, text, want in (("gpio-eint", gpio_eint, 2),
+                              ("pinmux", pinmux, 1)):
+@@ -187,7 +366,10 @@ def check(root):
+         return "IOCFG+EINT do not cover exactly 0..255"
+     print(f"PASS: IOCFG 235 dense + EINT 152 sparse "
+           f"(131 both / 104 IOCFG-only / 21 EINT-only), "
+-          f"{len(pins)} pinmux pins claimed once, all disabled")
++          f"{len(pins)} pinmux pins claimed once, all disabled, "
++          f"16 IOCFG + 5 EINT windows cross-checked, "
++          f"{len(regs)} EINT regs + {len(debounce) - 1} debounce "
++          f"steps pinned")
+     return None
+ 
+ 
+diff --git a/scripts/check-rodin-mt6363-spmi-regulator-driver.py b/scripts/check-rodin-mt6363-spmi-regulator-driver.py
+old mode 100755
+new mode 100644
+index ce8b118a31c4ccb86c662ef8dddaacaa747a4ad4..ef8142882107867a639c4ed0d068a0b3e7669e9d
+--- a/scripts/check-rodin-mt6363-spmi-regulator-driver.py
++++ b/scripts/check-rodin-mt6363-spmi-regulator-driver.py
+@@ -21,6 +21,9 @@ skeleton added with it (drivers/mfd/mt6363-rodin.{c,h}):
+      MFD_MT6363_RODIN off (never =y/=m);
+   4. mini-build copies .c/.h, compiles the .o and runs this
+      checker; overlay injector wires both fragments.
++  5. IRQ spec gate: binding #interrupt-cells const 3 ==
++     DTS #interrupt-cells/interrupts <4 0 4> == header
++     constants, gate fail-closed (EINVAL/ENODEV/EOPNOTSUPP).
+ HW=0, NAO-FLASHABLE: nothing here enables a rail.
+ """
+ import argparse
+@@ -57,6 +60,8 @@ def check(root):
+     defcfg = read(root, "arch/arm64/configs/rodin_defconfig", fails)
+     mini = read(root, "scripts/ci/mini-build.sh", fails)
+     inject = read(root, "scripts/ci/inject_mt6899_overlay.py", fails)
++    binding = read(root, "Documentation/devicetree/bindings/mfd/"
++                   "mediatek,mt6363.yaml", fails)
+     if fails:
+         return fails
+ 
+@@ -111,6 +116,29 @@ def check(root):
+     if "# CONFIG_MFD_MT6363_RODIN is not set" not in defcfg:
+         fails.append("defconfig off-pin MFD_MT6363_RODIN missing")
+ 
++    # IRQ spec gate: binding/DTS/header tem que concordar no
++    # <4 0 4> de 3 celulas; drift em qualquer um reprova.
++    if not re.search(r'"#interrupt-cells":\s*\n\s*const: 3\b', binding):
++        fails.append("binding #interrupt-cells const 3 missing")
++    if "interrupt-controller;" not in dts or \
++            "#interrupt-cells = <3>;" not in dts:
++        fails.append("DTS interrupt-controller/#interrupt-cells drift")
++    irq = re.search(r"interrupts = <(\d+) (\d+) (\d+)>;", dts)
++    if not irq or tuple(map(int, irq.groups())) != (4, 0, 4):
++        fails.append("DTS interrupts != <4 0 4>")
++    for const, val in [("MT6363_RODIN_IRQ_CELLS", "3U"),
++                       ("MT6363_RODIN_IRQ_PERIPHERAL", "0U"),
++                       ("MT6363_RODIN_IRQ_FLAGS", "4U")]:
++        if not re.search(rf"#define {const}\s+{val}\b", hdr):
++            fails.append(f"header {const} != {val}")
++    gate = re.search(r"mt6363_rodin_irq_spec_gate\(.*?^}",
++                     strip_comments(hdr), re.M | re.S)
++    if not gate or "-MT6363_RODIN_EINVAL" not in gate.group(0) or \
++            "-MT6363_RODIN_ENODEV" not in gate.group(0) or \
++            "-MT6363_RODIN_EOPNOTSUPP" not in gate.group(0):
++        fails.append("irq_spec_gate missing/not fail-closed")
++    if "irq_domain_add" in strip_comments(hdr):
++        fails.append("irq_domain_add in header (domain not proven)")
+     for needle, where in [
+             ("drivers/mfd/mt6363-rodin.c", mini),
+             ("drivers/mfd/mt6363-rodin.h", mini),
+@@ -135,7 +163,7 @@ def main():
+         return 1
+     print("verify OK: mt6363 SPMI/regulator skeleton fail-closed, "
+           "36 rails (range/ramp/modes/load) == DTS, probe -ENODEV, "
+-          "symbol off, CI wired")
++          "irq spec <4 0 4>/3 cells gate, symbol off, CI wired")
+     return 0
+ 
+ 
+diff --git a/scripts/check_display_touch_disabled.py b/scripts/check_display_touch_disabled.py
+index ca2c950c02591ea44cb6bfcc2c1b0394e2cd822d..79ff1192732eceb7f41daba7bca411fe1d801042 100644
+--- a/scripts/check_display_touch_disabled.py
++++ b/scripts/check_display_touch_disabled.py
+@@ -22,7 +22,7 @@ Rules, all must hold or exit 1:
+      (including the DT alias "ok") fails.
+   3. Any other node whose label/name/compatible looks like
+      display/touch/MIPI/DSI/panel/focaltech/disp-pipeline/
+-     backlight and carries a status must be "disabled"; such a
++     backlight/lcd/brightness and carries a status must be "disabled"; such a
+      device node (with compatible) and no status at all also
+      fails, since absence of status is implicit "okay" in DT.
+      Framebuffer/videolfb/fbdev nodes are forbidden outright,
+@@ -75,8 +75,8 @@ UART0_LABEL, UART0_NAME = "uart0", "serial@11001000"
+ SCOPE_RE = re.compile(r"(?i)dsi|panel|mipi|touch|focaltech|disp|"
+                       r"ovlsys|mmsys|mutex|ovl|dsc|"
+                       r"atmel|maxtouch|ili\d|elan|himax|edt|goodix|"
+-                      r"synaptics|novatek|backlight|framebuffer|"
+-                      r"videolfb|fbdev")
++                      r"synaptics|novatek|backlight|framebuffer|lcd|"
++                      r"videolfb|fbdev|brightness")
+ # LK framebuffer: sem reg vendor, proibido em qualquer status.
+ FB_FORBIDDEN_RE = re.compile(r"(?i)framebuffer|videolfb|fbdev")
+ # No de dispositivo display/touch: sem status = "okay" implicito
+diff --git a/scripts/ci/mini-build.sh b/scripts/ci/mini-build.sh
+old mode 100755
+new mode 100644
+index 0c256ba1718acf59a1348efcd2dd7349e6392fdd..1f95f5ae3dd141956011117f47b5eaa1e179f9f4
+--- a/scripts/ci/mini-build.sh
++++ b/scripts/ci/mini-build.sh
+@@ -753,7 +753,8 @@ for f in drivers/clk/mediatek/clk-mt6899.c \
+ 	drivers/thermal/mt6899-lvts.c \
+ 	drivers/thermal/mt6899-lvts.h \
+ 	drivers/thermal/mt6899-lvts-gate.h \
+-	drivers/thermal/mt6899-lvts-calib.h; do
++	drivers/thermal/mt6899-lvts-calib.h \
++	drivers/thermal/mt6899-lvts-convert.h; do
+ 	test -s "$ROOT/$f"
+ 	cp "$ROOT/$f" "$TREE/$f"
+ done
+diff --git a/scripts/ci/run-lane-tests.sh b/scripts/ci/run-lane-tests.sh
+index a98df84004ac6e80fb16ccfbc43c07d0caa974a0..07d27c08b0df9d526740ef7466396f0c84ee63eb 100644
+--- a/scripts/ci/run-lane-tests.sh
++++ b/scripts/ci/run-lane-tests.sh
+@@ -61,7 +61,7 @@ fi
+ # backlog-2309 lane10: orfaos restantes plugados (dedupe noite-2242:
+ # clk-rates/hw-ccf/lvts-calib/iocfg-eint ja estavam); +testes lanes
+ # 01/02. 26 FAIL mortos e readme_status (pin velho) fora. HW=0.
+-explicitos=(tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_iio_buffer_kfifo_espelhos.py tests/test_check_rodin_gps_connsys.py tests/test_lvts_mt6899.py tests/test_mt6375_rodin_charger.py tests/test_check_fingerprint_disabled.py tests/test_connsys_disabled_checker.py tests/test_connsys_mt6899.py tests/test_check_rodin_gpu_mali_disabled.py tests/test_rodin_storage_guard.py tests/test_rodin_ufs_failclosed.py tests/test_rodin_ufs_binding.py tests/test_rodin_doc_cells.py tests/test_rodin_i2c_spi_bindings.py tests/test_apply_check_series.py tests/test_check_rodin_providers_disabled.py tests/test_check_drm_pipeline_disabled.py tests/test_check_rodin_dts_integrity.py tests/test_cpufreq_hw_mt6899.py tests/test_rodin_camera_disabled.py tests/test_rodin_nfc_ese.py tests/test_touch_node.py tests/test_check_rodin_roadmap.py tests/test_lvts_dts_exact.py tests/test_lvts_efuse_canal.py tests/test_lvts39_calib_cooling.py tests/test_battery_ext_l1915.py tests/test_certify_rodin_image.py tests/test_check_display_touch_disabled.py tests/test_check_panel_o10.py tests/test_check_rodin_clk_parents.py tests/test_check_rodin_display_panel_disabled.py tests/test_check_rodin_dtb_status.py tests/test_check_rodin_dts_orphans.py tests/test_check_rodin_mt6368_rail_consumers.py tests/test_check_rodin_phandles.py tests/test_check_rodin_pinmux_display.py tests/test_check_rodin_scpsys_hfrp_domains.py tests/test_check_rodin_status_coverage.py tests/test_check_rodin_tranche_test_defconfig.py tests/test_check_rodin_ulposc.py tests/test_chipid_discrimination.py tests/test_clk_providers_order_lane15.py tests/test_conectividade_schemas.py tests/test_cpufreq_cooling_gate.py tests/test_defconfig_clk_ext_lane1903.py tests/test_defconfig_coresight_debugfs_lane1815.py tests/test_defconfig_display_touch.py tests/test_dt_binding_upstream.py tests/test_f3_iommu_larb_ids.py tests/test_focal3683g.py tests/test_goodix_gt9916r_storm_guard.py tests/test_goodix_storm_guard_fix.py tests/test_goodix_storm_probe.py tests/test_lane14_focal_chipid_gates.py tests/test_mipi_dphy_mt6899.py tests/test_mipi_orch3_lanes2_02.py tests/test_mipi_tx_pll_mt6899.py tests/test_mt6363_supplies.py tests/test_mt6368_mt6685.py tests/test_mt6899_dtsi_includes.py tests/test_mt6899_iocfg.py tests/test_mt6899_labels_unitaddr.py tests/test_mt6899_pinfunc.py tests/test_mt6899_unit_address.py tests/test_onda5_connsys.py tests/test_patch_series.py tests/test_pcie_host_mt6991.py tests/test_plataforma_schemas.py tests/test_providers_binding.py tests/test_providers_defconfig_f7.py tests/test_qemu_initramfs_min.py tests/test_rodin_compatible_ratchet.py tests/test_rodin_gates_g0_g5.py tests/test_rodin_mmc_sd_disabled.py tests/test_rodin_pinctrl_binding_dt.py tests/test_rodin_usb_mtu3_onda23.py tests/test_smoke.py tests/test_spi0_hwv.py tests/test_staging_binder_failclosed_lane1821.py tests/test_check_modem_ccci_disabled.py tests/test_check_rodin_compatibles.py tests/test_check_rodin_dsi_mt6899_failclosed.py tests/test_check_series.py tests/test_display_ports.py tests/test_mmsys_ccf.py tests/test_orch3_01_dsi_gap.py tests/test_orch3_02_dsi_driver.py tests/test_rodin_pinmux_conflitos.py tests/test_topckgen_audit.py tests/test_apmixedsys_mt6899.py tests/test_clk_mt6899.py tests/test_check_rodin_mt6363_consumers.py tests/test_panel_o10.py tests/test_rodin_nfc_driver.py tests/test_rodin_connsys_nmea.py tests/test_check_rodin_clk_rates.py tests/test_rodin_iocfg_eint_sparse.py tests/test_mt6363_spmi_regulator_driver.py tests/test_mt6363_charger_rodin.py tests/test_lvts_calib_failclosed.py tests/test_hw_ccf_voter_failclosed.py tests/test_check_rodin_dsi_0121_retarget.py tests/test_aw21024_driver.py tests/test_check_rodin_emi_busprot.py tests/test_check_rodin_spmi_topology.py tests/test_defconfig_roundtrip_lane04.py tests/test_dt_binding_shape.py tests/test_mtk_dsi_mt6899_panel_contract.py tests/test_overlay_coverage.py scripts/ci/test_check_resolved_config.py scripts/test_check_defconfig_fonte_unica.py scripts/test_touch_dual_source.py tests/test_check_xiaomi_spi_tee_gate.py tests/test_backlog2309_02_modem_load.py tests/test_lvts_flip_gate.py tests/test_rodin_pinctrl_iocfg_eint_mapping.py tests/test_check_rodin_disp_dsc_mt6899_failclosed.py tests/test_rodin_pinmux_iocfg_eint_cross.py tests/test_rodin_touch_dual.py tests/test_check_ci_orfaos.py tests/test_mt6899_bp_seq.py tests/test_mt6899_clk_spi_pin_fields.py tests/test_lvts_convert_failclosed.py tests/test_check_negativos_am_criticos.py tests/test_check_rodin_bindings_clk_pinctrl_power.py tests/test_check_rodin_mt6363_rail_consumers.py tests/test_check_rodin_storage_disabled_sh.py tests/test_check_ufs_mt6899_gate.py tests/test_regen_defconfig_drift.py)
++explicitos=(tests/test_73_clk_pinctrl_image.py tests/test_qemu_smoke_rodin.py tests/test_check_rodin_usb_disabled.py tests/test_pinctrl_mt6899.py tests/test_rodin_tripleclaim_10005000.py tests/test_rodin_pinmux_claims.py tests/test_rodin_watchdog_rtc_suspend.py tests/test_scp_sensorhub_checker.py tests/test_iio_buffer_kfifo_espelhos.py tests/test_check_rodin_gps_connsys.py tests/test_lvts_mt6899.py tests/test_mt6375_rodin_charger.py tests/test_check_fingerprint_disabled.py tests/test_connsys_disabled_checker.py tests/test_connsys_mt6899.py tests/test_check_rodin_gpu_mali_disabled.py tests/test_rodin_storage_guard.py tests/test_rodin_ufs_failclosed.py tests/test_rodin_ufs_binding.py tests/test_rodin_doc_cells.py tests/test_rodin_i2c_spi_bindings.py tests/test_apply_check_series.py tests/test_check_rodin_providers_disabled.py tests/test_check_drm_pipeline_disabled.py tests/test_check_rodin_dts_integrity.py tests/test_cpufreq_hw_mt6899.py tests/test_rodin_camera_disabled.py tests/test_rodin_nfc_ese.py tests/test_touch_node.py tests/test_check_rodin_roadmap.py tests/test_lvts_dts_exact.py tests/test_lvts_efuse_canal.py tests/test_lvts39_calib_cooling.py tests/test_battery_ext_l1915.py tests/test_certify_rodin_image.py tests/test_check_display_touch_disabled.py tests/test_check_panel_o10.py tests/test_check_rodin_clk_parents.py tests/test_check_rodin_display_panel_disabled.py tests/test_check_rodin_dtb_status.py tests/test_check_rodin_dts_orphans.py tests/test_check_rodin_mt6368_rail_consumers.py tests/test_check_rodin_phandles.py tests/test_check_rodin_pinmux_display.py tests/test_check_rodin_scpsys_hfrp_domains.py tests/test_check_rodin_status_coverage.py tests/test_check_rodin_tranche_test_defconfig.py tests/test_check_rodin_ulposc.py tests/test_chipid_discrimination.py tests/test_clk_providers_order_lane15.py tests/test_conectividade_schemas.py tests/test_cpufreq_cooling_gate.py tests/test_defconfig_clk_ext_lane1903.py tests/test_defconfig_coresight_debugfs_lane1815.py tests/test_defconfig_display_touch.py tests/test_dt_binding_upstream.py tests/test_f3_iommu_larb_ids.py tests/test_focal3683g.py tests/test_goodix_gt9916r_storm_guard.py tests/test_goodix_storm_guard_fix.py tests/test_goodix_storm_probe.py tests/test_lane14_focal_chipid_gates.py tests/test_mipi_dphy_mt6899.py tests/test_mipi_orch3_lanes2_02.py tests/test_mipi_tx_pll_mt6899.py tests/test_mt6363_supplies.py tests/test_mt6368_mt6685.py tests/test_mt6899_dtsi_includes.py tests/test_mt6899_iocfg.py tests/test_mt6899_labels_unitaddr.py tests/test_mt6899_pinfunc.py tests/test_mt6899_unit_address.py tests/test_onda5_connsys.py tests/test_patch_series.py tests/test_pcie_host_mt6991.py tests/test_plataforma_schemas.py tests/test_providers_binding.py tests/test_providers_defconfig_f7.py tests/test_qemu_initramfs_min.py tests/test_rodin_compatible_ratchet.py tests/test_rodin_gates_g0_g5.py tests/test_rodin_mmc_sd_disabled.py tests/test_rodin_pinctrl_binding_dt.py tests/test_rodin_usb_mtu3_onda23.py tests/test_smoke.py tests/test_spi0_hwv.py tests/test_staging_binder_failclosed_lane1821.py tests/test_check_modem_ccci_disabled.py tests/test_check_rodin_compatibles.py tests/test_check_rodin_dsi_mt6899_failclosed.py tests/test_check_series.py tests/test_display_ports.py tests/test_mmsys_ccf.py tests/test_orch3_01_dsi_gap.py tests/test_orch3_02_dsi_driver.py tests/test_rodin_pinmux_conflitos.py tests/test_topckgen_audit.py tests/test_apmixedsys_mt6899.py tests/test_clk_mt6899.py tests/test_check_rodin_mt6363_consumers.py tests/test_panel_o10.py tests/test_rodin_nfc_driver.py tests/test_rodin_connsys_nmea.py tests/test_check_rodin_clk_rates.py tests/test_rodin_iocfg_eint_sparse.py tests/test_mt6363_spmi_regulator_driver.py tests/test_mt6363_charger_rodin.py tests/test_lvts_calib_failclosed.py tests/test_hw_ccf_voter_failclosed.py tests/test_check_rodin_dsi_0121_retarget.py tests/test_aw21024_driver.py tests/test_check_rodin_emi_busprot.py tests/test_check_rodin_spmi_topology.py tests/test_defconfig_roundtrip_lane04.py tests/test_dt_binding_shape.py tests/test_mtk_dsi_mt6899_panel_contract.py tests/test_overlay_coverage.py scripts/ci/test_check_resolved_config.py scripts/test_check_defconfig_fonte_unica.py scripts/test_touch_dual_source.py tests/test_check_xiaomi_spi_tee_gate.py tests/test_backlog2309_02_modem_load.py tests/test_lvts_flip_gate.py tests/test_rodin_pinctrl_iocfg_eint_mapping.py tests/test_check_rodin_disp_dsc_mt6899_failclosed.py tests/test_rodin_pinmux_iocfg_eint_cross.py tests/test_rodin_touch_dual.py tests/test_check_ci_orfaos.py tests/test_mt6899_bp_seq.py tests/test_mt6899_clk_spi_pin_fields.py tests/test_lvts_convert_failclosed.py tests/test_check_negativos_am_criticos.py tests/test_check_rodin_bindings_clk_pinctrl_power.py tests/test_check_rodin_mt6363_rail_consumers.py tests/test_check_rodin_storage_disabled_sh.py tests/test_check_ufs_mt6899_gate.py tests/test_regen_defconfig_drift.py tests/test_mt6899_bp_txn.py tests/test_mt6899_hwv_seq.py tests/test_rodin_clk_mux_rates.py scripts/test_reauditoria_checker.py)
+ # lane05-sem-neg-am: negativos CLI dos 3 checkers A-M criticos
+ # (mt6363 orfao/defasado, defconfig sem tests/, clk-spi so memoria).
+ for t in "${explicitos[@]}"; do
+diff --git a/scripts/test_check_defconfig_fonte_unica.py b/scripts/test_check_defconfig_fonte_unica.py
+index 152ef6607019193825d1745927f4aa8a10e4aa85..b907c5b6169ae9ccc757721cc5244d82f24857c0 100644
+--- a/scripts/test_check_defconfig_fonte_unica.py
++++ b/scripts/test_check_defconfig_fonte_unica.py
+@@ -44,12 +44,12 @@ def append(name, text):
+ 
+ 
+ # 1. Base real 5579580 + lotes 2112/4lanes passa limpa (sem DEBT);
+-# pin 2040/54: noite-0400 lane09 +1 RODIN_MT6899_GPU=n no
+-# defconfig e +1 fragmento rodin-73-gpu-panthor.config;
+-# era 2039/53 (lote 0042/noite-0212).
++# pin 2043/54: 2040/54 noite-0400 (GPU + fragmento
++# gpu-panthor) +3 skeletons SENSORS/USB/UFS_GATE
++# (noite-0312/08); era 2039/53 (lote 0042/noite-0212).
+ findings, stats = gate.audit(BASE)
+ check("base-5579580-pass", not findings, f"findings={findings}")
+-check("base-contagens", stats["defconfig_syms"] == 2040
++check("base-contagens", stats["defconfig_syms"] == 2043
+       and stats["fragments"] == 54, str(stats))
+ 
+ # 2. Idempotencia explicita: 2a passagem diff vazio.
+diff --git a/tests/host_test_lvts_calib.c b/tests/host_test_lvts_calib.c
+index 763d489efa208bfc7f8bded63c119b0a940c476d..dceed97c791d660a4a7bd4cf2778b8f9c2750d0f 100644
+--- a/tests/host_test_lvts_calib.c
++++ b/tests/host_test_lvts_calib.c
+@@ -247,6 +247,68 @@ int main(void)
+ 					    &out) == -ERANGE &&
+ 	      out == 0xdeadbeefU, "extracao-fora-da-faixa");
+ 
++	/*
++	 * Per-cell extraction gate: last in-cell word of every
++	 * cell still refuses -ENODEV (out intact); the word
++	 * right after it is the next cell's first word and is
++	 * -EINVAL, never an alias of this cell.  Bounds use the
++	 * independent oracle lengths, not the header's.
++	 */
++	for (cell = 0; cell < MT6899_LVTS_CALIB_NUM_CELLS; cell++) {
++		unsigned int count = expected_lengths[cell] / 4U;
++
++		reset_synthetic();
++		out = 0xdeadbeefU;
++		CHECK(mt6899_lvts_calib_cell_coefficient(
++			      lens, words, &proof, cell, count - 1U,
++			      &out) == -ENODEV &&
++		      out == 0xdeadbeefU,
++		      "celula-ultima-word-enodev");
++		reset_synthetic();
++		out = 0xdeadbeefU;
++		CHECK(mt6899_lvts_calib_cell_coefficient(
++			      lens, words, &proof, cell, count,
++			      &out) == -EINVAL &&
++		      out == 0xdeadbeefU,
++		      "celula-word-seguinte-eh-outra-celula");
++	}
++	reset_synthetic();
++	out = 0xdeadbeefU;
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof,
++		      MT6899_LVTS_CALIB_NUM_CELLS, 0U, &out) ==
++	      -EINVAL && out == 0xdeadbeefU, "celula-indice-fora");
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof, 1000U, 0U, &out) ==
++	      -EINVAL && out == 0xdeadbeefU, "celula-indice-enorme");
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof, 0U, 0U, NULL) == -EINVAL,
++	      "celula-out-null");
++	/* Proof failure propagates through the per-cell gate. */
++	reset_synthetic();
++	proof.fallback_known = false;
++	out = 0xdeadbeefU;
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof, 8U, 0U, &out) ==
++	      -ENODATA && out == 0xdeadbeefU,
++	      "celula-fallback-desconhecido");
++	reset_synthetic();
++	words[expected_offsets[2]] = ranges[expected_offsets[2]].max + 1U;
++	out = 0xdeadbeefU;
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof, 2U, 0U, &out) ==
++	      -ERANGE && out == 0xdeadbeefU,
++	      "celula-fora-da-faixa");
++	/* Cell bound is decided before proof, like flat index. */
++	reset_synthetic();
++	proof.fallback_known = false;
++	out = 0xdeadbeefU;
++	CHECK(mt6899_lvts_calib_cell_coefficient(
++		      lens, words, &proof,
++		      MT6899_LVTS_CALIB_NUM_CELLS, 0U, &out) ==
++	      -EINVAL && out == 0xdeadbeefU,
++	      "celula-bound-antes-da-prova");
++
+ 	if (failures) {
+ 		printf("LVTS-CALIB HOST FAIL %d/%d\n", failures, checks);
+ 		return 1;
+diff --git a/tests/host_test_lvts_convert.c b/tests/host_test_lvts_convert.c
+index cebaf66b01abe85180aef980c7e26c9427f28dac..73c37dfbea4c2ddbef720aeeb483e5f3a609ae52 100644
+--- a/tests/host_test_lvts_convert.c
++++ b/tests/host_test_lvts_convert.c
+@@ -179,6 +179,106 @@ int main(void)
+ 		      -EINVAL, "provider-out-null");
+ 	}
+ 
++
++	/*
++	 * Channel provider: identity, channel bound and an
++	 * exact 29-entry coefficient table are required
++	 * before calibration/conversion, and even then the
++	 * answer is -ENODEV with *out untouched.
++	 */
++	{
++		static const uint32_t lens[MT6899_LVTS_CALIB_NUM_CELLS] = {
++			52U, 8U, 4U, 12U, 20U, 4U, 4U, 8U, 4U,
++		};
++		uint32_t words[MT6899_LVTS_CALIB_NUM_WORDS];
++		struct mt6899_lvts_calib_range
++			ranges[MT6899_LVTS_CALIB_NUM_WORDS];
++		struct mt6899_lvts_calib_proof proof;
++		struct mt6899_lvts_convert_coef
++			coefs[MT6899_LVTS_GATE_NUM_CHANNELS];
++		struct mt6899_lvts_gate_data gate = {
++			.compatible = "mediatek,mt6899-lvts",
++			.num_reg_windows = 4,
++			.num_channels = 29,
++			.hw_validated = false,
++			.calibration_described = false,
++			.providers_described = false,
++			.cooling_allowed = false,
++		};
++		unsigned int i;
++
++		for (i = 0; i < MT6899_LVTS_CALIB_NUM_WORDS; i++) {
++			words[i] = 100U + i;
++			ranges[i].min = 10U;
++			ranges[i].max = 1000U;
++		}
++		for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)
++			coefs[i] = a;
++		proof.fallback_known = true;
++		proof.fallback_active = false;
++		proof.provider_proven = true;
++		proof.ranges = ranges;
++		proof.num_ranges = MT6899_LVTS_CALIB_NUM_WORDS;
++
++#define CHAN(ch, tbl, n, rawv) \
++	mt6899_lvts_provider_channel_raw_to_mc(&gate, ch, lens, \
++		words, &proof, tbl, n, rawv, &out)
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 6667) == -ENODEV &&
++		      out == SENTINEL, "canal0-disabled");
++		out = SENTINEL;
++		CHECK(CHAN(28, coefs, 29, 6667) == -ENODEV &&
++		      out == SENTINEL, "canal28-disabled");
++		out = SENTINEL;
++		CHECK(CHAN(29, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "canal29-alias");
++		out = SENTINEL;
++		CHECK(CHAN(0xffffffffU, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "canal-max-alias");
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 1, 6667) == -ENODATA &&
++		      out == SENTINEL, "coef-unico-alias-todos");
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 28, 6667) == -ENODATA &&
++		      out == SENTINEL, "tabela-28");
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 30, 6667) == -ENODATA &&
++		      out == SENTINEL, "tabela-30");
++		out = SENTINEL;
++		CHECK(CHAN(0, NULL, 29, 6667) == -ENODATA &&
++		      out == SENTINEL, "tabela-null");
++		coefs[17].slope_den = 0;
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "coef-outro-canal-lixo");
++		coefs[17] = a;
++		coefs[28].raw_min = 0;
++		coefs[28].raw_max = 0xffffffffU;
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "coef-outro-canal-vacuo");
++		coefs[28] = a;
++		gate.compatible = "mediatek,mt6999-lvts";
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "identidade-errada");
++		gate.compatible = "mediatek,mt6899-lvts";
++		gate.hw_validated = true;
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 6667) == -EINVAL &&
++		      out == SENTINEL, "claim-hw-validado");
++		gate.hw_validated = false;
++		out = SENTINEL;
++		CHECK(mt6899_lvts_provider_channel_raw_to_mc(
++			      NULL, 0, lens, words, &proof,
++			      coefs, 29, 6667, &out) == -EINVAL &&
++		      out == SENTINEL, "gate-null");
++		out = SENTINEL;
++		CHECK(CHAN(0, coefs, 29, 65536) == -ERANGE &&
++		      out == SENTINEL, "canal-raw-fora");
++#undef CHAN
++	}
++
+ 	if (failures) {
+ 		printf("LVTS-CONVERT HOST FAIL %d/%d\n",
+ 		       failures, checks);
+diff --git a/tests/test_check_display_touch_disabled.py b/tests/test_check_display_touch_disabled.py
+index a6538fb31d39a24c0b8e70fbe2b0a8c73ebbe68e..bc1e403f0bb8dda0213e8aa88b2514dcfc59b953 100644
+--- a/tests/test_check_display_touch_disabled.py
++++ b/tests/test_check_display_touch_disabled.py
+@@ -136,6 +136,24 @@ class CheckerTest(unittest.TestCase):
+                         f'}}; }}; }};\n')
+                 self.assert_rejected(f"implicit okay {compat}")
+ 
++    def test_implicit_okay_backlight_framebuffer_rejected(self):
++        # Sem no/binding de backlight medido no rodin e FB off:
++        # backlight/framebuffer/lcd/brightness sem status e okay
++        # implicito e nao pode escapar da regra 3 (lane09 0312).
++        for name, compat in (
++                ("backlight", "pwm-backlight"),
++                ("backlight", "gpio-backlight"),
++                ("framebuffer@0", "simple-framebuffer"),
++                ("lcd@0", "vendor,lcd-x"),
++                ("brightness", "vendor,brightness-ctrl")):
++            with self.subTest(compat=compat):
++                self.setUp()
++                self.mutate_rodin(
++                    lambda t, name=name, compat=compat:
++                    t + f'\n/ {{ {name} {{ compatible = "{compat}"; '
++                        f'}}; }};\n')
++                self.assert_rejected(f"implicit okay {compat}")
++
+     def test_second_okay_uart1_rejected(self):
+         self.mutate_rodin(lambda t: t + '\n&uart1 { status = "okay"; };\n')
+         self.assert_rejected("second okay")
+diff --git a/tests/test_lvts_calib_failclosed.py b/tests/test_lvts_calib_failclosed.py
+index 9123079770af37cc16fab484de6bc7306f1f8d8a..a7c4938723f93becaa2665bc0a323c54c2b9249a 100644
+--- a/tests/test_lvts_calib_failclosed.py
++++ b/tests/test_lvts_calib_failclosed.py
+@@ -123,11 +123,11 @@ class LvtsCalibFailClosed(unittest.TestCase):
+             # Coefficient leaks the raw word at the last index.
+             self.text.replace(
+                 "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
+-                "\n}\n\n#endif",
++                "\n}\n\n/*\n * Per-cell coefficient",
+                 "\tif (ret)\n\t\treturn ret;\n"
+                 "\tif (index == 28U)\n"
+                 "\t\treturn (int)words[index];\n"
+-                "\treturn -ENODEV;\n}\n\n#endif"),
++                "\treturn -ENODEV;\n}\n\n/*\n * Per-cell coefficient"),
+             # Enable succeeds only for a magic first word.
+             self.text.replace(
+                 "\tif (ret)\n\t\treturn ret;\n\treturn -ENODEV;"
+@@ -158,6 +158,35 @@ class LvtsCalibFailClosed(unittest.TestCase):
+             self.assertNotEqual(run_checker(mutant).returncode, 0,
+                                 spelling)
+ 
++    def test_mutant_cell_word_bound_removed_fails(self):
++        # Without the strict in-cell bound, word_in_cell ==
++        # count aliases the next cell's first word.
++        mutant = self.text.replace(
++            "word_in_cell >=\n"
++            "\t    mt6899_lvts_calib_cell_lengths[cell] / 4U", "0")
++        self.assertNotEqual(mutant, self.text)
++        self.assertNotEqual(run_checker(mutant).returncode, 0)
++
++    def test_mutant_cell_word_bound_off_by_one_fails(self):
++        mutant = self.text.replace(
++            "word_in_cell >=", "word_in_cell >")
++        self.assertNotEqual(mutant, self.text)
++        self.assertNotEqual(run_checker(mutant).returncode, 0)
++
++    def test_mutant_cell_gate_success_path_fails(self):
++        mutant = self.text.replace(
++            "first + word_in_cell, out);\n\treturn ret;",
++            "first + word_in_cell, out);\n\treturn 0;")
++        self.assertNotEqual(mutant, self.text)
++        self.assertNotEqual(run_checker(mutant).returncode, 0)
++
++    def test_mutant_cell_gate_delegation_removed_fails(self):
++        mutant = self.text.replace(
++            "ret = mt6899_lvts_calib_coefficient(lengths, words, proof,",
++            "ret = -ENODEV; /*")
++        self.assertNotEqual(mutant, self.text)
++        self.assertNotEqual(run_checker(mutant).returncode, 0)
++
+     def test_driver_with_calib_gate_compiles(self):
+         cc = shutil.which("cc")
+         if not cc:
+diff --git a/tests/test_lvts_convert_failclosed.py b/tests/test_lvts_convert_failclosed.py
+index b9c427258eac134b04501156117309b9b3777afd..c652e7d1b8226ffe426b99bcbd08074b79fbef56 100644
+--- a/tests/test_lvts_convert_failclosed.py
++++ b/tests/test_lvts_convert_failclosed.py
+@@ -16,6 +16,7 @@ from pathlib import Path
+ ROOT = Path(__file__).resolve().parent.parent
+ HEADER = ROOT / "drivers/thermal/mt6899-lvts-convert.h"
+ CALIB = ROOT / "drivers/thermal/mt6899-lvts-calib.h"
++GATE = ROOT / "drivers/thermal/mt6899-lvts-gate.h"
+ HOST = ROOT / "tests/host_test_lvts_convert.c"
+ 
+ 
+@@ -27,6 +28,7 @@ def build_and_run(convert_text: str) -> subprocess.CompletedProcess:
+         tmp = Path(tmp)
+         (tmp / "mt6899-lvts-convert.h").write_text(convert_text)
+         shutil.copy(CALIB, tmp / "mt6899-lvts-calib.h")
++        shutil.copy(GATE, tmp / "mt6899-lvts-gate.h")
+         exe = tmp / "host_test_lvts_convert"
+         build = subprocess.run(
+             [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+@@ -128,6 +130,26 @@ class LvtsConvertFailClosed(unittest.TestCase):
+             "&scratch);\n\tif (ret)\n\t\treturn ret;\n"
+             "\t*out_mc = scratch;\n\treturn 0;")
+ 
++    def test_mutant_channel_bound_dropped_fails(self):
++        self.mutant_fails(
++            "if (channel >= MT6899_LVTS_GATE_NUM_CHANNELS)",
++            "if (0)")
++
++    def test_mutant_single_coef_alias_accepted_fails(self):
++        self.mutant_fails(
++            "num_coefs != MT6899_LVTS_GATE_NUM_CHANNELS",
++            "num_coefs == 0")
++
++    def test_mutant_other_channel_coef_unchecked_fails(self):
++        self.mutant_fails(
++            "for (i = 0; i < MT6899_LVTS_GATE_NUM_CHANNELS; i++)",
++            "for (i = channel; i <= channel; i++)")
++
++    def test_mutant_identity_gate_skipped_fails(self):
++        self.mutant_fails(
++            "ret = mt6899_lvts_identity_gate(gate);",
++            "ret = -ENODEV;")
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_mt6363_spmi_regulator_driver.py b/tests/test_mt6363_spmi_regulator_driver.py
+index 94061f107b1806b302a57f0b02b87d3faf52f96b..fe0d133934c6dd0dcce70af09a39e0e9a7a08395 100644
+--- a/tests/test_mt6363_spmi_regulator_driver.py
++++ b/tests/test_mt6363_spmi_regulator_driver.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """MT6363 SPMI/regulator skeleton + ops contract: checker PASS,
+ mutants FAIL, host-compiled gates (probe/rail-uV/set_voltage
+-window/mode/set_load/ramp) fail-closed. HW=0."""
++window/mode/set_load/ramp/irq-spec) fail-closed. HW=0."""
+ import pathlib
+ import shutil
+ import subprocess
+@@ -18,6 +18,7 @@ NEEDED = [
+     "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
+     "arch/arm64/configs/rodin_defconfig",
+     "scripts/ci/mini-build.sh", "scripts/ci/inject_mt6899_overlay.py",
++    "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
+ ]
+ 
+ HOST_C = r"""
+@@ -97,6 +98,14 @@ int main(void) {
+       assert(mt6363_rodin_rail_ramp_delay_us(35, &d) == -95 && d == 0);
+       assert(mt6363_rodin_rail_ramp_delay_us(36, &d) == -22);
+     }
++    /* irq spec gate: so <4 0 4> de 3 celulas, dominio provado */
++    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, true, true) == 0);
++    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, false, true) == -19);
++    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 4, true, false) == -95);
++    assert(mt6363_rodin_irq_spec_gate(2, 4, 0, 4, true, true) == -22);
++    assert(mt6363_rodin_irq_spec_gate(3, 5, 0, 4, true, true) == -22);
++    assert(mt6363_rodin_irq_spec_gate(3, 4, 1, 4, true, true) == -22);
++    assert(mt6363_rodin_irq_spec_gate(3, 4, 0, 1, true, true) == -22);
+     puts("host gate OK");
+     return 0;
+ }
+@@ -176,6 +185,25 @@ class Mt6363SpmiRegulatorDriver(unittest.TestCase):
+             "regulator-max-microvolt = <3000000>;")
+         self.assertNotEqual(r.returncode, 0, r.stdout)
+ 
++    def test_mutant_irq_binding_cells_fails(self):
++        r = self.mutant(
++            "Documentation/devicetree/bindings/mfd/mediatek,mt6363.yaml",
++            '"#interrupt-cells":\n    const: 3',
++            '"#interrupt-cells":\n    const: 2')
++        self.assertNotEqual(r.returncode, 0, r.stdout)
++
++    def test_mutant_irq_dts_spec_fails(self):
++        r = self.mutant(
++            "arch/arm64/boot/dts/mediatek/mt6899-mt6363.dtsi",
++            "interrupts = <4 0 4>;", "interrupts = <4 1 4>;")
++        self.assertNotEqual(r.returncode, 0, r.stdout)
++
++    def test_mutant_irq_header_flags_fails(self):
++        r = self.mutant("drivers/mfd/mt6363-rodin.h",
++                        "#define MT6363_RODIN_IRQ_FLAGS\t\t4U",
++                        "#define MT6363_RODIN_IRQ_FLAGS\t\t1U")
++        self.assertNotEqual(r.returncode, 0, r.stdout)
++
+     def test_host_gate_logic(self):
+         cc = shutil.which("cc") or shutil.which("gcc")
+         if not cc:
+diff --git a/tests/test_regen_defconfig_drift.py b/tests/test_regen_defconfig_drift.py
+index 899e9dca836f6f0af2ec5a199b9d4fa5cc54d945..67e973dafc23490c35e2c9f261b7f9510508293d 100644
+--- a/tests/test_regen_defconfig_drift.py
++++ b/tests/test_regen_defconfig_drift.py
+@@ -45,7 +45,7 @@ class TestRegenDrift(unittest.TestCase):
+     def test_base_real_sem_drift(self):
+         findings, stats, generated = self.regen.audit(ROOT)
+         self.assertEqual(findings, [])
+-        self.assertEqual(stats["defconfig_syms"], 2040)
++        self.assertEqual(stats["defconfig_syms"], 2043)
+         self.assertEqual(stats["fragments"], 54)
+         self.assertEqual(
+             generated, (CFG / "seed-off.config").read_text())
+diff --git a/tests/test_rodin_iocfg_eint_sparse.py b/tests/test_rodin_iocfg_eint_sparse.py
+index 75fd2968f666fed8666b773b03129e0e3ba8b630..b6d88c15084525e00236285fe8c3e17caa7c1dd9 100644
+--- a/tests/test_rodin_iocfg_eint_sparse.py
++++ b/tests/test_rodin_iocfg_eint_sparse.py
+@@ -3,6 +3,10 @@
+ 
+ Real tree must PASS; every mutant that invents the missing half
+ of a sparse domain or enables a node without proof must FAIL.
++Extension noite-0312 lane03: window/scalar fields around the
++sparse tables (IOCFG bases, EINT instances, debounce steps,
++register offsets, sysirq/touch defines) are pinned cross-file;
++each drift mutant below passed every checker before.
+ """
+ import os
+ import pathlib
+@@ -18,12 +22,14 @@ CHECKER = pathlib.Path(__file__).resolve().parent.parent / \
+     "scripts/check-rodin-iocfg-eint-sparse.py"
+ FILES = [
+     "drivers/pinctrl/mediatek/pinctrl-mt6899-iocfg.h",
++    "drivers/pinctrl/mediatek/pinctrl-mt6899.h",
+     "drivers/pinctrl/mediatek/mtk-eint-mt6899.h",
+     "arch/arm64/boot/dts/mediatek/mt6899-gpio-eint.dtsi",
+     "arch/arm64/boot/dts/mediatek/mt6899-pinmux.dtsi",
++    "arch/arm64/boot/dts/mediatek/mt6899.dtsi",
+     "include/dt-bindings/pinctrl/mt6899-pinfunc.h",
+ ]
+-IOCFG, EINT_H, GPIO_EINT, PINMUX, _PINFUNC = FILES
++IOCFG, PINCTRL_H, EINT_H, GPIO_EINT, PINMUX, DTSI, _PINFUNC = FILES
+ 
+ 
+ def run(root):
+@@ -33,30 +39,35 @@ def run(root):
+ 
+ 
+ class SparseGate(unittest.TestCase):
+-    def mutant(self, rel, old, new, count=1):
++    def staging(self):
+         tmp = pathlib.Path(tempfile.mkdtemp(prefix="iocfg-eint-"))
+         self.addCleanup(shutil.rmtree, tmp, True)
+         for f in FILES:
+             dst = tmp / f
+             dst.parent.mkdir(parents=True, exist_ok=True)
+             shutil.copyfile(ROOT / f, dst)
++        return tmp
++
++    def mutant(self, rel, old, new, count=1):
++        tmp = self.staging()
+         p = tmp / rel
+         text = p.read_text()
+         self.assertIn(old, text, f"mutant anchor missing in {rel}")
+         p.write_text(text.replace(old, new, count))
+         return run(tmp)
+ 
+-    def assertFails(self, rel, old, new):
++    def assertFails(self, rel, old, new, needle="FAIL"):
+         r = self.mutant(rel, old, new)
+         self.assertNotEqual(r.returncode, 0,
+                             f"mutant survived: {old!r} -> {new!r}")
+-        self.assertIn("FAIL", r.stderr)
++        self.assertIn(needle, r.stderr)
+ 
+     def test_real_tree_passes(self):
+         r = run(ROOT)
+         self.assertEqual(r.returncode, 0, r.stderr)
+         self.assertIn("131 both / 104 IOCFG-only / 21 EINT-only",
+                       r.stdout)
++        self.assertIn("16 IOCFG + 5 EINT windows", r.stdout)
+ 
+     def test_enable_eint_without_proof_fails(self):
+         self.assertFails(GPIO_EINT, 'status = "disabled";',
+@@ -70,12 +81,7 @@ class SparseGate(unittest.TestCase):
+         # Pin 131 is IOCFG-only; giving it an EINT tuple in BOTH
+         # mirrors (so mirror equality still holds) must fail the
+         # sparse partition itself, not just the mirror check.
+-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="iocfg-eint-"))
+-        self.addCleanup(shutil.rmtree, tmp, True)
+-        for f in FILES:
+-            dst = tmp / f
+-            dst.parent.mkdir(parents=True, exist_ok=True)
+-            shutil.copyfile(ROOT / f, dst)
++        tmp = self.staging()
+         d = tmp / GPIO_EINT
+         d.write_text(d.read_text().replace("<235 4 0 0>", "<131 4 0 0>"))
+         h = tmp / EINT_H
+@@ -114,12 +120,7 @@ class SparseGate(unittest.TestCase):
+                          "0x000000000000000fULL")
+ 
+     def test_debounce_beyond_34_fails(self):
+-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="iocfg-eint-"))
+-        self.addCleanup(shutil.rmtree, tmp, True)
+-        for f in FILES:
+-            dst = tmp / f
+-            dst.parent.mkdir(parents=True, exist_ok=True)
+-            shutil.copyfile(ROOT / f, dst)
++        tmp = self.staging()
+         d = tmp / GPIO_EINT
+         d.write_text(d.read_text().replace("<35 1 7 0>", "<35 1 7 1>"))
+         h = tmp / EINT_H
+@@ -155,6 +156,77 @@ class SparseGate(unittest.TestCase):
+         self.assertFails(PINMUX, 'status = "disabled";',
+                          'status = "disabled";\n\tstatus="okay";')
+ 
++    # --- noite-0312 lane03: window/scalar drift mutants.  Each
++    # passed every checker (incl. the C validator, which only
++    # checks monotonic debounce + per-instance counts) before.
++    def test_iocfg_base_addr_drift_fails(self):
++        self.assertFails(PINCTRL_H, '{ "iocfg_tm2",\t0x11f60000 }',
++                         '{ "iocfg_tm2",\t0x11f70000 }',
++                         "IOCFG/pio: header bases")
++
++    def test_iocfg_reg_names_swap_fails(self):
++        self.assertFails(DTSI, '"iocfg_tm1", "iocfg_tm2"',
++                         '"iocfg_tm2", "iocfg_tm1"',
++                         "IOCFG/pio: header names")
++
++    def test_iocfg_npins_drift_fails(self):
++        self.assertFails(PINCTRL_H, "#define MT6899_NPINS\t\t235",
++                         "#define MT6899_NPINS\t\t256",
++                         "MT6899_NPINS")
++
++    def test_eint_instance_base_drift_fails(self):
++        self.assertFails(EINT_H, '{ "eint-c", 0x1c01e000, 21, 20 }',
++                         '{ "eint-c", 0x1c01f000, 21, 20 }',
++                         "EINT: header bases")
++
++    def test_eint_window_size_drift_fails(self):
++        self.assertFails(GPIO_EINT, "<0 0x1c01e000 0 0x1000>",
++                         "<0 0x1c01e000 0 0x2000>",
++                         "EINT: header bases")
++
++    def test_eint_max_index_drift_fails(self):
++        self.assertFails(EINT_H, '{ "eint-c", 0x1c01e000, 21, 20 }',
++                         '{ "eint-c", 0x1c01e000, 21, 19 }',
++                         "pins/max_index")
++
++    def test_eint_iocfg_window_collision_fails(self):
++        # Move eint-c onto iocfg_tm2 in BOTH mirrors: each
++        # single-domain check still agrees with itself.
++        tmp = self.staging()
++        h = tmp / EINT_H
++        h.write_text(h.read_text().replace(
++            '{ "eint-c", 0x1c01e000, 21, 20 }',
++            '{ "eint-c", 0x11f60000, 21, 20 }'))
++        d = tmp / GPIO_EINT
++        d.write_text(d.read_text().replace(
++            "<0 0x1c01e000 0 0x1000>", "<0 0x11f60000 0 0x1000>"))
++        r = run(tmp)
++        self.assertNotEqual(r.returncode, 0)
++        self.assertIn("window collision", r.stderr)
++
++    def test_debounce_step_drift_fails(self):
++        # Still strictly increasing: C validator would pass.
++        self.assertFails(EINT_H, "\t156, 313, 625,",
++                         "\t157, 313, 625,", "debounce_time drift")
++
++    def test_reg_offset_swap_fails(self):
++        self.assertFails(EINT_H,
++                         "#define MT6899_EINT_REG_MASK\t\t0x080",
++                         "#define MT6899_EINT_REG_MASK\t\t0x140",
++                         "REG offsets drift")
++
++    def test_sysirq_define_drift_fails(self):
++        self.assertFails(EINT_H,
++                         "#define MT6899_EINT_SYSIRQ_SPI\t\t910",
++                         "#define MT6899_EINT_SYSIRQ_SPI\t\t911",
++                         "SYSIRQ")
++
++    def test_touch_id_drift_fails(self):
++        self.assertFails(EINT_H,
++                         "#define MT6899_EINT_TOUCH_ID\t\t9",
++                         "#define MT6899_EINT_TOUCH_ID\t\t10",
++                         "TOUCH_ID")
++
+ 
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)
+diff --git a/drivers/pmdomain/mediatek/mt6899-bp-txn.h b/drivers/pmdomain/mediatek/mt6899-bp-txn.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a493b4bf5472d68b5671ca1fb40b597d68630168
+--- /dev/null
++++ b/drivers/pmdomain/mediatek/mt6899-bp-txn.h
+@@ -0,0 +1,182 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek MT6899 (rodin) multi-domain bus-protection transaction
++ * over the per-domain executor in mt6899-bp-seq.h.
++ *
++ * NAO-FLASHABLE, HW=0: the public entry points refuse to run while
++ * MT6899_SCPSYS_ENABLE_ALLOWED == 0, before touching any regmap,
++ * both controllers stay status = "disabled", nothing probes and
++ * no caller exists yet.  No register is named here: every offset
++ * and mask still comes from the vendor step registry tuples in
++ * mt6899-bp-steps.h (mtk-scpsys-mt6899.c bp_table, sha256 pinned
++ * in scripts/mt6899-bp-vendor-manifest.json).
++ *
++ * Why a transaction layer: subdomain chains (vendor
++ * scp_subdomain_*, see mt6899-pm-domains.h) power several domains
++ * as one operation, and the per-domain executor alone would leave
++ * the earlier domains bus-isolated when a later domain fails to
++ * protect -- the exact half-protected state its own rollback
++ * exists to avoid inside one domain.  The caller supplies the
++ * order (hierarchy order is a probe-path decision, not invented
++ * here); this layer only guarantees atomicity of the list:
++ *
++ *  - Every target is validated before the first write: ctrl and
++ *    domain in range for that controller, no duplicate target,
++ *    and at least one registry step per target.  A target with
++ *    no vendor steps (11 of the 32 domains, e.g. mm-infra) fails
++ *    the whole transaction with -ENODATA up front, instead of
++ *    being discovered after earlier domains were protected.
++ *  - Protect runs in array order.  On failure at index k the
++ *    per-domain executor has already released domain k itself;
++ *    this layer then unprotects domains k-1..0 in reverse order
++ *    and returns the original error, even if a rollback
++ *    unprotect also fails (rollback continues past such a
++ *    failure so one stuck domain cannot strand the rest).
++ *  - Unprotect runs in array order and stops at the first
++ *    failure without re-protecting anything: a domain that is
++ *    powering on must never be bus-isolated again by an error
++ *    path (same rule as mt6899-bp-seq.h).
++ *
++ * @failed, when non-NULL, receives the index that failed, or the
++ * target count on success.
++ */
++
++#ifndef __PMDOMAIN_MEDIATEK_MT6899_BP_TXN_H
++#define __PMDOMAIN_MEDIATEK_MT6899_BP_TXN_H
++
++#include <linux/errno.h>
++#include <linux/types.h>
++
++#include "mt6899-bp-seq.h"
++
++/* 7 SPM + 25 HFRP domains; a longer list must contain a duplicate. */
++#define MT6899_BP_TXN_MAX_TARGETS \
++	(MT6899_SPM_POWER_DOMAIN_NR + MT6899_HFRP_POWER_DOMAIN_NR)
++
++struct mt6899_bp_target {
++	u8 ctrl;	/* enum mt6899_bp_ctrl */
++	u8 domain;	/* MT6899_POWER_DOMAIN_* of that ctrl */
++};
++
++static inline bool mt6899_bp_target_has_steps(unsigned int ctrl,
++					      unsigned int domain)
++{
++	unsigned int i;
++
++	for (i = 0; i < ARRAY_SIZE(mt6899_bp_steps); i++)
++		if (mt6899_bp_steps[i].ctrl == ctrl &&
++		    mt6899_bp_steps[i].domain == domain)
++			return true;
++	return false;
++}
++
++/* Validate the whole list; zero regmap access happens here. */
++static inline int mt6899_bp_txn_validate(const struct mt6899_bp_ops *ops,
++					 const struct mt6899_bp_target *t,
++					 unsigned int n,
++					 unsigned int poll_tries,
++					 unsigned int *failed)
++{
++	unsigned int i, j;
++
++	if (!ops || !ops->write || !ops->read || !t || !n ||
++	    n > MT6899_BP_TXN_MAX_TARGETS || !poll_tries)
++		return -EINVAL;
++
++	for (i = 0; i < n; i++) {
++		unsigned int nr = t[i].ctrl == MT6899_BP_CTRL_SPM ?
++			MT6899_SPM_POWER_DOMAIN_NR :
++			MT6899_HFRP_POWER_DOMAIN_NR;
++
++		if (t[i].ctrl > MT6899_BP_CTRL_HFRP || t[i].domain >= nr) {
++			if (failed)
++				*failed = i;
++			return -EINVAL;
++		}
++		for (j = 0; j < i; j++)
++			if (t[j].ctrl == t[i].ctrl &&
++			    t[j].domain == t[i].domain) {
++				if (failed)
++					*failed = i;
++				return -EINVAL;
++			}
++		if (!mt6899_bp_target_has_steps(t[i].ctrl, t[i].domain)) {
++			if (failed)
++				*failed = i;
++			return -ENODATA;
++		}
++	}
++	return 0;
++}
++
++/*
++ * Core transaction.  Callers must apply the enable gate
++ * themselves (the public wrappers below do); host tests call
++ * this directly against a fake regmap.
++ */
++static inline int mt6899_bp_txn_run(const struct mt6899_bp_ops *ops,
++				    const struct mt6899_bp_target *t,
++				    unsigned int n, bool protect,
++				    unsigned int poll_tries,
++				    unsigned int *failed)
++{
++	unsigned int i;
++	int ret;
++
++	ret = mt6899_bp_txn_validate(ops, t, n, poll_tries, failed);
++	if (ret)
++		return ret;
++
++	for (i = 0; i < n; i++) {
++		ret = mt6899_bp_seq_run(ops, t[i].ctrl, t[i].domain,
++					protect, poll_tries);
++		if (!ret)
++			continue;
++		if (failed)
++			*failed = i;
++		if (protect) {
++			/*
++			 * Domain i released itself inside the
++			 * per-domain executor; release the ones
++			 * protected before it, reverse order.
++			 * Keep the original error.
++			 */
++			while (i-- > 0)
++				mt6899_bp_seq_run(ops, t[i].ctrl,
++						  t[i].domain, false,
++						  poll_tries);
++		}
++		return ret;
++	}
++	if (failed)
++		*failed = n;
++	return 0;
++}
++
++/*
++ * Public entry points: fail-closed while the enable gate is 0.
++ * Zero regmap access happens on the refused path.
++ */
++static inline int mt6899_bp_txn_protect(const struct mt6899_bp_ops *ops,
++					const struct mt6899_bp_target *t,
++					unsigned int n,
++					unsigned int poll_tries,
++					unsigned int *failed)
++{
++	if (!MT6899_SCPSYS_ENABLE_ALLOWED)
++		return -EACCES;
++	return mt6899_bp_txn_run(ops, t, n, true, poll_tries, failed);
++}
++
++static inline int mt6899_bp_txn_unprotect(const struct mt6899_bp_ops *ops,
++					  const struct mt6899_bp_target *t,
++					  unsigned int n,
++					  unsigned int poll_tries,
++					  unsigned int *failed)
++{
++	if (!MT6899_SCPSYS_ENABLE_ALLOWED)
++		return -EACCES;
++	return mt6899_bp_txn_run(ops, t, n, false, poll_tries, failed);
++}
++
++#endif /* __PMDOMAIN_MEDIATEK_MT6899_BP_TXN_H */
+diff --git a/drivers/pmdomain/mediatek/mt6899-hwv-seq.h b/drivers/pmdomain/mediatek/mt6899-hwv-seq.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3da420d735b269b9acb2bc87815589e45d775f2
+--- /dev/null
++++ b/drivers/pmdomain/mediatek/mt6899-hwv-seq.h
+@@ -0,0 +1,238 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek MT6899 (rodin) HW-voter (HWV) power vote sequence over
++ * hfrpsys_hwv_domain_data_mt6899[] in mt6899-pm-domains.h.
++ *
++ * NAO-FLASHABLE, HW=0: the public entry points refuse to run while
++ * MT6899_SCPSYS_ENABLE_ALLOWED == 0, before touching any regmap,
++ * both controllers stay status = "disabled", the mm-hw-ccf regmap
++ * node does not exist yet and no caller exists.  This is the
++ * executor after the bus-protection registry/sequence/transaction
++ * (mt6899-bp-steps.h, mt6899-bp-seq.h, mt6899-bp-txn.h): those
++ * isolate a domain's bus, this one votes its MTCMOS on/off for
++ * the 7 HWV domains (isp-vcore, cam-vcore, vde0/1, ven0/1,
++ * dis1-shutdown) whose offsets were recorded but never executed.
++ *
++ * No register is invented here: every offset/shift comes from the
++ * recorded table (vendor mm-hw-ccf-regmap set 0x198 / clr 0x19c /
++ * done 0x141c / en 0x1410 / set_sta 0x146c / clr_sta 0x1470,
++ * shift = setclr_bit; shift 2 unassigned).  The sequence mirrors
++ * upstream drivers/pmdomain/mediatek/mtk-pm-domains.c
++ * scpsys_hwv_power_on/off, with poll bounds explicit:
++ *
++ *  - both directions first poll DONE until the domain bit is set
++ *    (HWV idle / able to accept a command); a timeout here means
++ *    no vote was written at all;
++ *  - power-on writes the bit to SET, polls SET until the bit
++ *    reads back set (HWV started processing the vote), then
++ *    polls enable-done: DONE and EN set, SET_STA clear;
++ *  - power-off writes the bit to CLR, polls CLR until the bit
++ *    reads back clear (started), calls the caller's settle hook
++ *    (upstream udelay(100) for HW stabilisation), then polls
++ *    disable-done: DONE set, CLR_STA clear.
++ *
++ * A hole in the sparse table (mm-infra, every direct-ctl ID)
++ * returns -ENODATA, never success: "no HWV entry recorded" must
++ * not be mistaken for "voted".  After a vote write lands, a
++ * timeout is reported as-is and no opposite vote is cast: the
++ * HWV state machine owns the domain from that point and a
++ * blind reversal could fight another voter's request.
++ * Regulator/clock handling stays with the future probe caller,
++ * exactly as upstream keeps it outside the vote sequence core.
++ */
++
++#ifndef __PMDOMAIN_MEDIATEK_MT6899_HWV_SEQ_H
++#define __PMDOMAIN_MEDIATEK_MT6899_HWV_SEQ_H
++
++#include <linux/errno.h>
++#include <linux/types.h>
++
++#include "mt6899-pm-domains.h"
++
++/*
++ * Regmap access injected by the caller (the generic driver owns
++ * the real mm-hw-ccf regmap; host tests inject a fake).
++ * poll_delay runs between poll reads and may be NULL for a tight
++ * bounded poll; settle runs once on power-off between the CLR
++ * started-ack and the disable-done poll (upstream: 100 us) and
++ * may be NULL only where the caller proves no delay is needed.
++ */
++struct mt6899_hwv_ops {
++	void *ctx;
++	int (*write)(void *ctx, u32 offs, u32 mask);
++	int (*read)(void *ctx, u32 offs, u32 *val);
++	void (*poll_delay)(void *ctx);
++	void (*settle)(void *ctx);
++};
++
++static inline bool mt6899_hwv_offs_sane(u32 offs)
++{
++	return !(offs & 3);
++}
++
++/*
++ * Resolve and validate one HWV domain before any regmap access:
++ * in-table, named (not a hole), aligned distinct command/status
++ * offsets, shift in range, and no other named domain sharing
++ * the shift (a shared shift would vote a second domain too).
++ */
++static inline int mt6899_hwv_lookup(unsigned int domain,
++				    const struct scpsys_hwv_domain_data **out)
++{
++	const struct scpsys_hwv_domain_data *d;
++	unsigned int i;
++
++	if (domain >= ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899))
++		return -EINVAL;
++	d = &hfrpsys_hwv_domain_data_mt6899[domain];
++	if (!d->name)
++		return -ENODATA;
++	if (d->setclr_bit < 0 || d->setclr_bit >= 32 ||
++	    !mt6899_hwv_offs_sane(d->set) ||
++	    !mt6899_hwv_offs_sane(d->clr) ||
++	    !mt6899_hwv_offs_sane(d->done) ||
++	    !mt6899_hwv_offs_sane(d->en) ||
++	    !mt6899_hwv_offs_sane(d->set_sta) ||
++	    !mt6899_hwv_offs_sane(d->clr_sta) ||
++	    d->set == d->clr || d->set_sta == d->clr_sta)
++		return -EINVAL;
++	for (i = 0; i < ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899); i++) {
++		const struct scpsys_hwv_domain_data *o =
++			&hfrpsys_hwv_domain_data_mt6899[i];
++
++		if (i != domain && o->name &&
++		    o->setclr_bit == d->setclr_bit)
++			return -EINVAL;
++	}
++	*out = d;
++	return 0;
++}
++
++/* Poll one register until (val & mask) == want; bounded. */
++static inline int mt6899_hwv_poll_bit(const struct mt6899_hwv_ops *ops,
++				      u32 offs, u32 mask, u32 want,
++				      unsigned int poll_tries)
++{
++	unsigned int i;
++
++	for (i = 0; i < poll_tries; i++) {
++		u32 val;
++		int ret = ops->read(ops->ctx, offs, &val);
++
++		if (ret)
++			return ret;
++		if ((val & mask) == want)
++			return 0;
++		if (ops->poll_delay && i + 1 < poll_tries)
++			ops->poll_delay(ops->ctx);
++	}
++	return -ETIMEDOUT;
++}
++
++/*
++ * Poll the terminal ACK.  Enable-done (upstream
++ * scpsys_hwv_domain_is_enable_done): DONE and EN set, SET_STA
++ * clear.  Disable-done: DONE set, CLR_STA clear.  Every poll
++ * iteration re-reads all registers of the predicate; a read
++ * error aborts instead of being read as "not done yet".
++ */
++static inline int mt6899_hwv_poll_done(const struct mt6899_hwv_ops *ops,
++				       const struct scpsys_hwv_domain_data *d,
++				       bool on, unsigned int poll_tries)
++{
++	u32 mask = 1U << d->setclr_bit;
++	unsigned int i;
++
++	for (i = 0; i < poll_tries; i++) {
++		u32 done, sta, en = 0;
++		int ret;
++
++		ret = ops->read(ops->ctx, d->done, &done);
++		if (ret)
++			return ret;
++		if (on) {
++			ret = ops->read(ops->ctx, d->en, &en);
++			if (ret)
++				return ret;
++		}
++		ret = ops->read(ops->ctx, on ? d->set_sta : d->clr_sta,
++				&sta);
++		if (ret)
++			return ret;
++		if ((done & mask) && !(sta & mask) &&
++		    (!on || (en & mask)))
++			return 0;
++		if (ops->poll_delay && i + 1 < poll_tries)
++			ops->poll_delay(ops->ctx);
++	}
++	return -ETIMEDOUT;
++}
++
++/*
++ * Core vote sequence.  Callers must apply the enable gate
++ * themselves (the public wrappers below do); host tests call
++ * this directly against a fake regmap.
++ */
++static inline int mt6899_hwv_seq_run(const struct mt6899_hwv_ops *ops,
++				     unsigned int domain, bool on,
++				     unsigned int poll_tries)
++{
++	const struct scpsys_hwv_domain_data *d;
++	u32 mask;
++	int ret;
++
++	if (!ops || !ops->write || !ops->read || !poll_tries)
++		return -EINVAL;
++	ret = mt6899_hwv_lookup(domain, &d);
++	if (ret)
++		return ret;
++	mask = 1U << d->setclr_bit;
++
++	/* HWV idle: DONE bit set means it can accept a command. */
++	ret = mt6899_hwv_poll_bit(ops, d->done, mask, mask, poll_tries);
++	if (ret)
++		return ret;
++
++	ret = ops->write(ops->ctx, on ? d->set : d->clr, mask);
++	if (ret)
++		return ret;
++
++	/*
++	 * Started-ack: on power-on SET reads back set, on
++	 * power-off CLR reads back clear (upstream asymmetry).
++	 * No opposite vote on timeout from here on.
++	 */
++	ret = mt6899_hwv_poll_bit(ops, on ? d->set : d->clr, mask,
++				  on ? mask : 0, poll_tries);
++	if (ret)
++		return ret;
++
++	if (!on && ops->settle)
++		ops->settle(ops->ctx);
++
++	return mt6899_hwv_poll_done(ops, d, on, poll_tries);
++}
++
++/*
++ * Public entry points: fail-closed while the enable gate is 0.
++ * Zero regmap access happens on the refused path.
++ */
++static inline int mt6899_hwv_power_on(const struct mt6899_hwv_ops *ops,
++				      unsigned int domain,
++				      unsigned int poll_tries)
++{
++	if (!MT6899_SCPSYS_ENABLE_ALLOWED)
++		return -EACCES;
++	return mt6899_hwv_seq_run(ops, domain, true, poll_tries);
++}
++
++static inline int mt6899_hwv_power_off(const struct mt6899_hwv_ops *ops,
++				       unsigned int domain,
++				       unsigned int poll_tries)
++{
++	if (!MT6899_SCPSYS_ENABLE_ALLOWED)
++		return -EACCES;
++	return mt6899_hwv_seq_run(ops, domain, false, poll_tries);
++}
++
++#endif /* __PMDOMAIN_MEDIATEK_MT6899_HWV_SEQ_H */
+diff --git a/scripts/check-rodin-clk-mux-rates.py b/scripts/check-rodin-clk-mux-rates.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..336429d7ba39cb928f35b8a91f4ef9d738c21b2f
+--- /dev/null
++++ b/scripts/check-rodin-clk-mux-rates.py
+@@ -0,0 +1,155 @@
++#!/usr/bin/env python3
++"""Gate NOVO isolado: envelope de rates selecionaveis dos 11 muxes
++topckgen MT6899 (axi/peri_faxi/uart/spi0..7_b_sel), NAO-FLASHABLE HW=0.
++
++Nao toca check-rodin-clk-parents.py (ordem/reg/shift) nem
++check-rodin-clk-rates.py (aritmetica dos fatores/PLLs): aqui so o
++que nenhum dos dois nomeia -- o rate que cada indice de mux pode
++selecionar, derivado de pais (top_divs) + raizes fixed-clock
++(clk26m/ulposc) + intervalo [fmin,fmax] dos PLLs apmixedsys.
++Rate de pai PLL e intervalo, nunca rate medido.
++
++Invariantes fail-closed:
++ 1. exatamente os 11 muxes nomeados, cada um com array de pais;
++ 2. indice 0 de todo mux = tck_26m_mx9_ck (26 MHz exatos) --
++    fato de encoding da tabela, nao afirmacao de reset HW;
++ 3. todo pai e um fator top_divs (nunca PLL/raiz direto) e o pai
++    do fator esta em {clk26m, ulposc, mainpll, univpll};
++ 4. todo mux tem >=1 pai de rate exato (derivado de raiz fixa),
++    com contagem exata por mux (fallback conhecido offline);
++ 5. sem pai duplicado dentro do mux; slots: len(pais) <= 2^width,
++    com axi_sel 6/8 (indices 6,7 invalidos) e os demais cheios;
++ 6. envelope [min,max] selecionavel exato por tipo de mux
++    (Fraction, sem float): axi/peri [26M, 3800/14 M],
++    uart/spi [26M, 3800/12 M].
++
++Uso: check-rodin-clk-mux-rates.py [raiz]  (com ou sem path-final/)
++Exit 0 = PASS.
++"""
++import re
++import sys
++from fractions import Fraction
++from pathlib import Path
++
++# mux -> (array de pais, width, nº de pais de rate exato, envelope MHz)
++EXPECTED = {
++    "axi_sel": ("axi_parents", 3, 4, (Fraction(26), Fraction(1900, 7))),
++    "peri_faxi_sel": ("peri_faxi_parents", 3, 2,
++                      (Fraction(26), Fraction(1900, 7))),
++    "uart_sel": ("uart_parents", 2, 1, (Fraction(26), Fraction(950, 3))),
++}
++for _i in range(8):
++    EXPECTED[f"spi{_i}_b_sel"] = ("spi0_b_parents", 3, 1,
++                                  (Fraction(26), Fraction(950, 3)))
++ROOTS = {"clk26m", "ulposc"}
++PLLS = {"mainpll", "univpll"}
++
++
++def check_texts(top, apm, soc):
++    """(0, msg) PASS ou (1, msg) FAIL; puro p/ mutantes em memoria."""
++    def fail(msg):
++        return 1, msg
++
++    m = re.search(r"#define MT6899_PLL_FMIN\s+\((\d+)UL \* MHZ\)", apm)
++    n = re.search(r"#define MT6899_PLL_FMAX\s+\((\d+)UL \* MHZ\)", apm)
++    if not m or not n:
++        return fail("fmin/fmax apmixedsys nao encontrados")
++    fmin, fmax = Fraction(int(m.group(1))), Fraction(int(n.group(1)))
++    if (fmin, fmax) != (1500, 3800):
++        return fail(f"fmin/fmax {fmin}/{fmax} != 1500/3800 MHz")
++
++    roots = {}
++    for label in sorted(ROOTS):
++        r = re.search(rf"\b{label}: {label} \{{.*?clock-frequency = <(\d+)>;",
++                      soc, re.S)
++        if not r:
++            return fail(f"raiz fixed-clock {label} ausente")
++        roots[label] = Fraction(int(r.group(1)), 10**6)
++    if roots != {"clk26m": 26, "ulposc": 520}:
++        return fail(f"rates das raizes {roots} != clk26m=26/ulposc=520 MHz")
++
++    factors = {name: (par, int(mult), int(div)) for _id, name, par, mult, div
++               in re.findall(r'FACTOR\((CLK_TOP_\w+), "(\w+)", "(\w+)", '
++                             r"(\d+), (\d+)\)", top)}
++    if len(factors) != 17:
++        return fail(f"top_divs: {len(factors)} fatores != 17")
++
++    def rate(name):
++        """(lo, hi, exato) em MHz de um pai de mux."""
++        if name not in factors:
++            return None
++        par, mult, div = factors[name]
++        if par in roots:
++            v = roots[par] * mult / div
++            return v, v, True
++        if par in PLLS:
++            return fmin * mult / div, fmax * mult / div, False
++        return None
++
++    arrays = {a: re.findall(r'"(\w+)"', body) for a, body in re.findall(
++        r"static const char \* const (\w+_parents)\[\] = \{(.*?)\};",
++        top, re.S)}
++    muxes = {}
++    for name, arr in re.findall(
++            r'MUX_(?:CLR_SET_UPD|GATE_HWV_FENC_CLR_SET_UPD)\(\s*'
++            r'CLK_TOP_\w+,\s*"(\w+)",\s*(\w+_parents),', top):
++        if name in muxes:
++            return fail(f"mux duplicado {name}")
++        muxes[name] = arr
++    if set(muxes) != set(EXPECTED):
++        return fail(f"muxes {sorted(muxes)} != {sorted(EXPECTED)}")
++
++    for name, (arr, width, n_exact, env) in EXPECTED.items():
++        if muxes[name] != arr or arr not in arrays:
++            return fail(f"{name}: array {muxes[name]} != {arr}")
++        parents = arrays[arr]
++        if len(parents) != len(set(parents)):
++            return fail(f"{name}: pai duplicado em {parents}")
++        if len(parents) > 2**width:
++            return fail(f"{name}: {len(parents)} pais > 2^{width} slots")
++        if name != "axi_sel" and len(parents) != 2**width:
++            return fail(f"{name}: {len(parents)} pais, esperado "
++                        f"{2**width} (slots cheios; so axi e 6/8)")
++        if name == "axi_sel" and len(parents) != 6:
++            return fail(f"axi_sel: {len(parents)} pais != 6 (indices 6,7 "
++                        "devem seguir invalidos)")
++        rates = []
++        for p in parents:
++            r = rate(p)
++            if r is None:
++                return fail(f"{name}: pai {p} nao e fator top_divs sobre "
++                            "raiz fixa/mainpll/univpll (PLL direto?)")
++            rates.append(r)
++        exact = [r for r in rates if r[2]]
++        if len(exact) != n_exact:
++            return fail(f"{name}: {len(exact)} pais de rate exato != "
++                        f"{n_exact} (fallback offline)")
++        got = (min(r[0] for r in rates), max(r[1] for r in rates))
++        if got != env:
++            return fail(f"{name}: envelope selecionavel {got} MHz != {env}")
++        if not parents or parents[0] != "tck_26m_mx9_ck":
++            return fail(f"{name}: indice 0 = {parents[:1]} != "
++                        "tck_26m_mx9_ck (26 MHz exatos)")
++    return 0, ("PASS mux-rates: 11 muxes, indice0=26MHz exato, "
++               "envelopes axi/peri [26,1900/7] uart/spi [26,950/3] MHz")
++
++
++def main(argv):
++    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve(
++        ).parent.parent
++    pf = root / "path-final" if (root / "path-final").is_dir() else root
++    try:
++        top = (pf / "drivers/clk/mediatek/clk-mt6899.c").read_text()
++        apm = (pf / "drivers/clk/mediatek/"
++               "clk-mt6899-apmixedsys.c").read_text()
++        soc = (pf / "arch/arm64/boot/dts/mediatek/mt6899.dtsi").read_text()
++    except OSError as e:
++        print(f"FAIL leitura: {e}")
++        return 1
++    rc, msg = check_texts(top, apm, soc)
++    print(msg)
++    return rc
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv))
+diff --git a/scripts/reauditoria_checker.py b/scripts/reauditoria_checker.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8f45f6a5bcac1de8a771b69e469e20fb622f156
+--- /dev/null
++++ b/scripts/reauditoria_checker.py
+@@ -0,0 +1,110 @@
++#!/usr/bin/env python3
++"""Checker de elegibilidade p/ re-auditoria kernel 7.3 rodin (NAO-FLASHABLE, HW=0).
++
++Decide, dado HEAD + CI, se re-auditoria com credito e elegivel, e reconta
++pin/estrito a partir de fontes nomeadas da main (README.md, docs/roadmap.md).
++Credito novo NUNCA e emitido aqui: so elegibilidade + recontagem.
++Elegivel = HEAD parado (== main atual) E 7/7 workflows completed/success
++no mesmo HEAD. Qualquer missing/in_progress/failure/cancelled => nao elegivel.
++"""
++import argparse, json, re, subprocess, sys
++
++REPO = "Deivisan/rodin-arch-kernel-7.3"
++EXPECTED = ["ci-apply-check", "ci-build", "ci-dtbs", "ci-guardas",
++            "ci-testes-a", "ci-testes-b", "qemu-smoke"]  # kernel-modal: manual, fora
++TOTAL = 190
++BASELINE = {"pin": 54, "estrito": 37, "refutado": 156, "hw": 0}
++
++
++def recount(readme: str, roadmap: str = "") -> dict:
++    """Reconta das fontes nomeadas; erro explicito se padrao sumir (fail-closed)."""
++    def grab(pat, text, label):
++        m = re.search(pat, text)
++        if not m:
++            raise ValueError(f"padrao ausente: {label}")
++        return int(m.group(1)), int(m.group(2))
++    pin, den = grab(r"pin\s+na main é\s+(\d+)/(\d+)", readme, "README pin")
++    est, den2 = grab(r"auditado estrito é\s+(\d+)/(\d+)", readme, "README estrito")
++    ref, den3 = grab(r"\((\d+)/(\d+)\) divulgados", readme, "README refutado")
++    hw, den4 = grab(r"Hardware segue \*\*(\d+)/(\d+)\*\*", readme, "README hw")
++    if not (den == den2 == den3 == den4 == TOTAL):
++        raise ValueError(f"denominador != {TOTAL}: {den},{den2},{den3},{den4}")
++    if not (0 <= hw <= est <= pin <= TOTAL):
++        raise ValueError(f"ordem invalida hw={hw} estrito={est} pin={pin}")
++    out = {"pin": pin, "estrito": est, "refutado": ref, "hw": hw, "total": TOTAL,
++           "confere_baseline": (pin, est, ref, hw) ==
++           (BASELINE["pin"], BASELINE["estrito"], BASELINE["refutado"], BASELINE["hw"])}
++    if roadmap:  # fonte cruzada nomeada: docs/roadmap.md linha de estado
++        rpin, rden = grab(r"\((\d+)/(\d+) células\)", roadmap, "roadmap pin")
++        out["roadmap_pin"] = rpin
++        out["roadmap_confere_pin"] = (rpin == pin and rden == TOTAL)
++    return out
++
++
++def eligibility(head: str, main_head: str, runs: list) -> dict:
++    """runs: [{name,status,conclusion,head_sha}]. Ultimo run por workflow no HEAD."""
++    by = {}
++    for r in runs:
++        if r.get("head_sha", "").startswith(head[:7]) or head.startswith(r.get("head_sha", "x")[:7]):
++            by[r["name"]] = r  # ordem da API: mais recente primeiro; mantem 1o visto abaixo
++    # refaz mantendo o primeiro (mais recente) por nome
++    by = {}
++    for r in runs:
++        sha = r.get("head_sha", "")
++        if (sha.startswith(head) or head.startswith(sha)) and r["name"] not in by:
++            by[r["name"]] = r
++    per, reasons = {}, []
++    for wf in EXPECTED:
++        r = by.get(wf)
++        if r is None:
++            per[wf] = "missing"; reasons.append(f"{wf}:missing")
++        elif r.get("status") != "completed":
++            per[wf] = r.get("status", "?"); reasons.append(f"{wf}:{per[wf]}")
++        elif r.get("conclusion") != "success":
++            per[wf] = r.get("conclusion", "?"); reasons.append(f"{wf}:{per[wf]}")
++        else:
++            per[wf] = "success"
++    parado = bool(main_head) and (main_head.startswith(head) or head.startswith(main_head))
++    if not parado:
++        reasons.append(f"head_movido:{head[:7]}!={main_head[:7]}")
++    green = sum(1 for v in per.values() if v == "success")
++    return {"elegivel": parado and green == len(EXPECTED), "head_parado": parado,
++            "verdes": f"{green}/{len(EXPECTED)}", "por_workflow": per, "motivos": reasons}
++
++
++def gh_json(path):
++    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=30)
++    if out.returncode != 0:
++        raise RuntimeError(f"gh api {path}: {out.stderr.strip()[:200]}")
++    return json.loads(out.stdout)
++
++
++def fetch_live(head):
++    import base64
++    main_head = gh_json(f"repos/{REPO}/branches/main")["commit"]["sha"]
++    runs = gh_json(f"repos/{REPO}/actions/runs?per_page=30&branch=main")["workflow_runs"]
++    def content(p):
++        return base64.b64decode(gh_json(f"repos/{REPO}/contents/{p}")["content"]).decode()
++    return main_head, runs, content("README.md"), content("docs/roadmap.md")
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--head", required=True)
++    ap.add_argument("--fixture", help="JSON offline {main_head,runs,readme,roadmap}")
++    a = ap.parse_args(argv)
++    if a.fixture:
++        d = json.load(open(a.fixture))
++        main_head, runs, readme, roadmap = d["main_head"], d["runs"], d["readme"], d.get("roadmap", "")
++    else:
++        main_head, runs, readme, roadmap = fetch_live(a.head)
++    result = {"head": a.head, "main_head": main_head,
++              "elegibilidade": eligibility(a.head, main_head, runs),
++              "recontagem": recount(readme, roadmap),
++              "credito_novo": 0, "flashable": False}
++    print(json.dumps(result, ensure_ascii=False, indent=1))
++    return 0 if result["elegibilidade"]["elegivel"] else 2
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/test_reauditoria_checker.py b/scripts/test_reauditoria_checker.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2b60eca1fd9b1a10d9f16ee62bb8ac432ac255a
+--- /dev/null
++++ b/scripts/test_reauditoria_checker.py
+@@ -0,0 +1,50 @@
++#!/usr/bin/env python3
++"""Teste focado + mutantes. Rodar: python3 test_reauditoria_checker.py"""
++import copy, sys
++from reauditoria_checker import EXPECTED, eligibility, recount
++
++README = ("os 82,11% (156/190) divulgados em auditoria externa\n"
++          "o pin\nna main é 54/190 e o auditado estrito é 37/190 = 19,47%.\n"
++          "Hardware segue **0/190**.")
++ROADMAP = "Estado: **28,42% offline (54/190 células), HW 0/190, NAO-FLASHABLE.**"
++HEAD = "524f775795c9124a2315f62b9cb7282524b0f93b"
++ok_runs = [{"name": w, "status": "completed", "conclusion": "success",
++            "head_sha": HEAD} for w in EXPECTED]
++
++passed = failed = 0
++def check(name, cond):
++    global passed, failed
++    print(("PASS " if cond else "FAIL ") + name)
++    passed, failed = passed + bool(cond), failed + (not cond)
++
++# --- focados ---
++r = recount(README, ROADMAP)
++check("reconta pin54/estrito37/refutado156/hw0", (r["pin"], r["estrito"], r["refutado"], r["hw"]) == (54, 37, 156, 0))
++check("baseline+roadmap conferem", r["confere_baseline"] and r["roadmap_confere_pin"])
++check("7/7 verde HEAD parado = elegivel", eligibility(HEAD, HEAD, ok_runs)["elegivel"])
++check("sem credito implicito: verdes 7/7", eligibility(HEAD, HEAD, ok_runs)["verdes"] == "7/7")
++
++# --- mutantes (cada um DEVE quebrar elegibilidade/recontagem) ---
++m = copy.deepcopy(ok_runs); m[1]["status"], m[1]["conclusion"] = "in_progress", None
++check("mutante ci-build in_progress -> nao elegivel", not eligibility(HEAD, HEAD, m)["elegivel"])
++m = copy.deepcopy(ok_runs); m[2]["conclusion"] = "failure"
++check("mutante ci-dtbs failure -> nao elegivel", not eligibility(HEAD, HEAD, m)["elegivel"])
++m = [x for x in ok_runs if x["name"] != "qemu-smoke"]
++check("mutante qemu missing -> nao elegivel 6/7",
++      not eligibility(HEAD, HEAD, m)["elegivel"] and eligibility(HEAD, HEAD, m)["verdes"] == "6/7")
++check("mutante HEAD movido -> nao elegivel",
++      not eligibility(HEAD, "65df6610000000000000000000000000000000aa", ok_runs)["elegivel"])
++m = copy.deepcopy(ok_runs); [x.update(head_sha="65df661" + "0" * 33) for x in m]
++check("mutante CI de outro HEAD -> nao elegivel", not eligibility(HEAD, HEAD, m)["elegivel"])
++check("mutante pin 54->55 detectado", recount(README.replace("54/190", "55/190"))["confere_baseline"] is False)
++try:
++    recount(README.replace("37/190", "37/191")); check("mutante denominador 191 rejeitado", False)
++except ValueError:
++    check("mutante denominador 191 rejeitado", True)
++try:
++    recount("sem placar"); check("mutante fonte sem padrao fail-closed", False)
++except ValueError:
++    check("mutante fonte sem padrao fail-closed", True)
++
++print(f"{passed}/{passed + failed} testes (incl. 8 mutantes)")
++sys.exit(1 if failed else 0)
+diff --git a/tests/host_test_mt6899_bp_txn.c b/tests/host_test_mt6899_bp_txn.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..6543de86e802baadb379cd23a7d7635994179bcf
+--- /dev/null
++++ b/tests/host_test_mt6899_bp_txn.c
+@@ -0,0 +1,292 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * Host test for mt6899-bp-txn.h against a fake regmap.
++ *
++ * Build (repo root):
++ *   cc -Wall -Wextra -Werror \
++ *     -I tests/pmdomain-stub-include -I drivers/pmdomain/mediatek \
++ *     tests/host_test_mt6899_bp_txn.c -o /tmp/host_test_mt6899_bp_txn
++ *
++ * The fake models the vendor set/clr/sta contract from the step
++ * registry (write mask to set_offs raises it in sta_offs, write
++ * to clr_offs drops it) and logs every write so transaction
++ * order and rollback order are asserted exactly.
++ * NAO-FLASHABLE, HW=0: no hardware is touched.
++ */
++#include <errno.h>
++#include <stdio.h>
++#include <string.h>
++
++#include "mt6899-bp-txn.h"
++
++static int fails, checks;
++#define CHECK(c) do { checks++; if (!(c)) { \
++	printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
++
++#define MAX_LOG 256
++struct logent { unsigned int regmap, offs, mask; };
++struct fake {
++	unsigned int sta[MT6899_BP_REGMAP_COUNT][0x1000 / 4];
++	struct logent log[MAX_LOG];
++	int nlog, nread, nwrite;
++	int never_ack_regmap;	/* -1 = ack everything */
++	int fail_write_at;	/* 1-based write index to fail, 0 = never */
++	int fail_write_at2;
++};
++
++static void fake_init(struct fake *f)
++{
++	memset(f, 0, sizeof(*f));
++	f->never_ack_regmap = -1;
++}
++
++static int fake_write(void *ctx, unsigned int regmap, unsigned int offs,
++		      unsigned int mask)
++{
++	struct fake *f = ctx;
++	size_t i;
++
++	f->nwrite++;
++	if (f->nlog < MAX_LOG)
++		f->log[f->nlog++] = (struct logent){ regmap, offs, mask };
++	if (f->fail_write_at == f->nwrite || f->fail_write_at2 == f->nwrite)
++		return -EIO;
++	if ((int)regmap == f->never_ack_regmap)
++		return 0;
++	for (i = 0; i < ARRAY_SIZE(mt6899_bp_steps); i++) {
++		const struct mt6899_bp_step *s = &mt6899_bp_steps[i];
++
++		if (s->regmap != regmap || s->mask != mask)
++			continue;
++		if (offs == s->set_offs)
++			f->sta[regmap][s->sta_offs / 4] |= mask;
++		else if (offs == s->clr_offs)
++			f->sta[regmap][s->sta_offs / 4] &= ~mask;
++	}
++	return 0;
++}
++
++static int fake_read(void *ctx, unsigned int regmap, unsigned int offs,
++		     unsigned int *val)
++{
++	struct fake *f = ctx;
++
++	f->nread++;
++	*val = f->sta[regmap][offs / 4];
++	return 0;
++}
++
++static struct mt6899_bp_ops ops_of(struct fake *f)
++{
++	struct mt6899_bp_ops ops = { f, fake_write, fake_read, NULL };
++
++	return ops;
++}
++
++/* Writes [from, to) all target clr_offs of some registry step. */
++static int writes_are_clr(struct fake *f, int from, int to)
++{
++	int i;
++
++	for (i = from; i < to; i++) {
++		size_t k;
++		int is_clr = 0;
++
++		for (k = 0; k < ARRAY_SIZE(mt6899_bp_steps); k++) {
++			const struct mt6899_bp_step *s = &mt6899_bp_steps[k];
++
++			if (s->regmap == f->log[i].regmap &&
++			    s->clr_offs == f->log[i].offs &&
++			    s->mask == f->log[i].mask)
++				is_clr = 1;
++		}
++		if (!is_clr)
++			return 0;
++	}
++	return 1;
++}
++
++int main(void)
++{
++	struct fake f;
++	struct mt6899_bp_ops ops;
++	unsigned int failed;
++	int ret;
++
++	/* md 3 steps, conn 4, peri-usb0 1 (vendor bp_table) */
++	const struct mt6899_bp_target chain[3] = {
++		{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++		{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_CONN },
++		{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_PERI_USB0 },
++	};
++
++	/* 1. protect chain: 3+4+1 set writes, ack poll each */
++	fake_init(&f); ops = ops_of(&f); failed = 99;
++	ret = mt6899_bp_txn_run(&ops, chain, 3, true, 10, &failed);
++	CHECK(ret == 0);
++	CHECK(failed == 3);
++	CHECK(f.nwrite == 8 && f.nread == 8);
++	/* md EMI steps are writes 1,2 (nemi then semi) */
++	CHECK(f.log[1].regmap == MT6899_BP_REGMAP_EMI_NEMICFG_AO);
++	CHECK(f.log[2].regmap == MT6899_BP_REGMAP_EMI_SEMICFG_AO);
++
++	/* 2. unprotect chain: clr writes; only md polls its ack */
++	ret = mt6899_bp_txn_run(&ops, chain, 3, false, 10, &failed);
++	CHECK(ret == 0);
++	CHECK(failed == 3);
++	CHECK(f.nwrite == 16 && f.nread == 11);
++	CHECK(writes_are_clr(&f, 8, 16));
++
++	/*
++	 * 3. EMI-semi never acks: md (index 0) fails, its own
++	 * rollback runs, conn/peri-usb0 are never attempted.
++	 */
++	fake_init(&f); ops = ops_of(&f);
++	f.never_ack_regmap = MT6899_BP_REGMAP_EMI_SEMICFG_AO;
++	ret = mt6899_bp_txn_run(&ops, chain, 3, true, 5, &failed);
++	CHECK(ret == -ETIMEDOUT);
++	CHECK(failed == 0);
++	CHECK(f.nwrite == 6);	/* 3 md set + 3 md rollback clr */
++	CHECK(writes_are_clr(&f, 3, 6));
++
++	/*
++	 * 4. failure at index 2 (peri-usb0 set write fails):
++	 * conn then md are unprotected, in that reverse order.
++	 * Writes: md 3 set, conn 4 set, peri set (fails),
++	 * conn 4 clr, md 3 clr = 15.
++	 */
++	fake_init(&f); ops = ops_of(&f);
++	f.fail_write_at = 8;
++	ret = mt6899_bp_txn_run(&ops, chain, 3, true, 10, &failed);
++	CHECK(ret == -EIO);
++	CHECK(failed == 2);
++	CHECK(f.nwrite == 15);
++	CHECK(writes_are_clr(&f, 8, 15));
++	/* rollback starts with conn clr, ends with md IFR clr */
++	CHECK(f.log[8].regmap == MT6899_BP_REGMAP_INFRA_IFRBUS_AO);
++	CHECK(f.log[12].regmap == MT6899_BP_REGMAP_INFRA_IFRBUS_AO);
++	CHECK(f.log[13].regmap == MT6899_BP_REGMAP_EMI_NEMICFG_AO);
++	CHECK(f.log[14].regmap == MT6899_BP_REGMAP_EMI_SEMICFG_AO);
++
++	/*
++	 * 5. rollback unprotect itself fails midway: the rest of
++	 * the rollback still runs and the original error wins.
++	 * Peri set (write 8) and 2nd conn rollback clr (write 10)
++	 * fail; md rollback clr writes must still be attempted.
++	 */
++	fake_init(&f); ops = ops_of(&f);
++	f.fail_write_at = 8;
++	f.fail_write_at2 = 10;
++	ret = mt6899_bp_txn_run(&ops, chain, 3, true, 10, &failed);
++	CHECK(ret == -EIO);
++	CHECK(failed == 2);
++	CHECK(f.nwrite == 13);
++	CHECK(writes_are_clr(&f, 10, 13));
++
++	/*
++	 * 6. target with no vendor steps anywhere in the list:
++	 * whole transaction refused up front, zero writes, even
++	 * though md/conn before it are valid.
++	 */
++	{
++		const struct mt6899_bp_target bad[3] = {
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_CONN },
++			{ MT6899_BP_CTRL_HFRP,
++			  MT6899_POWER_DOMAIN_MM_INFRA },
++		};
++
++		fake_init(&f); ops = ops_of(&f);
++		ret = mt6899_bp_txn_run(&ops, bad, 3, true, 10, &failed);
++		CHECK(ret == -ENODATA);
++		CHECK(failed == 2);
++		CHECK(f.nwrite == 0 && f.nread == 0);
++	}
++
++	/* 7. duplicate / out-of-range / empty rejected pre-write */
++	{
++		const struct mt6899_bp_target dup[2] = {
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++		};
++		const struct mt6899_bp_target oor[1] = {
++			{ MT6899_BP_CTRL_SPM, MT6899_SPM_POWER_DOMAIN_NR },
++		};
++		/* same numeric ID on the other ctrl is NOT a dup */
++		const struct mt6899_bp_target cross[2] = {
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++			{ MT6899_BP_CTRL_HFRP, MT6899_POWER_DOMAIN_ISP_MAIN },
++		};
++
++		fake_init(&f); ops = ops_of(&f);
++		CHECK(mt6899_bp_txn_run(&ops, dup, 2, true, 10,
++					&failed) == -EINVAL);
++		CHECK(failed == 1);
++		CHECK(mt6899_bp_txn_run(&ops, oor, 1, true, 10,
++					&failed) == -EINVAL);
++		CHECK(mt6899_bp_txn_run(&ops, chain, 0, true, 10,
++					&failed) == -EINVAL);
++		CHECK(mt6899_bp_txn_run(&ops, chain,
++					MT6899_BP_TXN_MAX_TARGETS + 1,
++					true, 10, &failed) == -EINVAL);
++		CHECK(mt6899_bp_txn_run(NULL, chain, 3, true, 10,
++					&failed) == -EINVAL);
++		CHECK(f.nwrite == 0 && f.nread == 0);
++		/* md 3 + isp-main 4 steps across controllers */
++		CHECK(mt6899_bp_txn_run(&ops, cross, 2, true, 10,
++					&failed) == 0);
++		CHECK(f.nwrite == 7);
++	}
++
++	/*
++	 * 8. unprotect failure stops and never re-protects:
++	 * md clr ack impossible (EMI-semi), conn/peri untouched,
++	 * no set write after the failure.
++	 */
++	fake_init(&f); ops = ops_of(&f);
++	CHECK(mt6899_bp_txn_run(&ops, chain, 3, true, 10,
++				&failed) == 0);
++	f.never_ack_regmap = MT6899_BP_REGMAP_EMI_SEMICFG_AO;
++	/* semi sta bit is set; clr write will not drop it */
++	ret = mt6899_bp_txn_run(&ops, chain, 3, false, 5, &failed);
++	CHECK(ret == -ETIMEDOUT);
++	CHECK(failed == 0);
++	CHECK(f.nwrite == 8 + 3);	/* only md's 3 clr writes */
++	CHECK(writes_are_clr(&f, 8, 11));
++
++	/*
++	 * 8b. unprotect failure at index 1: domain 0 (already
++	 * unprotected) must not be touched again by an error path.
++	 */
++	{
++		const struct mt6899_bp_target pair[2] = {
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_CONN },
++			{ MT6899_BP_CTRL_SPM, MT6899_POWER_DOMAIN_MD },
++		};
++
++		fake_init(&f); ops = ops_of(&f);
++		CHECK(mt6899_bp_txn_run(&ops, pair, 2, true, 10,
++					&failed) == 0);
++		f.never_ack_regmap = MT6899_BP_REGMAP_EMI_SEMICFG_AO;
++		ret = mt6899_bp_txn_run(&ops, pair, 2, false, 5, &failed);
++		CHECK(ret == -ETIMEDOUT);
++		CHECK(failed == 1);
++		/* 7 protect + 4 conn clr + 3 md clr, nothing after */
++		CHECK(f.nwrite == 14);
++		CHECK(writes_are_clr(&f, 7, 14));
++	}
++
++	/* 9. public wrappers fail closed, zero regmap access */
++	fake_init(&f); ops = ops_of(&f);
++	CHECK(MT6899_SCPSYS_ENABLE_ALLOWED == 0);
++	CHECK(mt6899_bp_txn_protect(&ops, chain, 3, 10,
++				    &failed) == -EACCES);
++	CHECK(mt6899_bp_txn_unprotect(&ops, chain, 3, 10,
++				      &failed) == -EACCES);
++	CHECK(f.nwrite == 0 && f.nread == 0);
++
++	printf(fails ? "host_test_mt6899_bp_txn FAIL %d/%d\n"
++		     : "host_test_mt6899_bp_txn PASS %d/%d\n",
++	       fails ? fails : checks, checks);
++	return fails != 0;
++}
+diff --git a/tests/host_test_mt6899_hwv_seq.c b/tests/host_test_mt6899_hwv_seq.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..887a421a33e00b5b65d0b5d5e1e3449de0a1a344
+--- /dev/null
++++ b/tests/host_test_mt6899_hwv_seq.c
+@@ -0,0 +1,239 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * Host test for mt6899-hwv-seq.h against a fake mm-hw-ccf regmap.
++ *
++ * Build (repo root):
++ *   cc -Wall -Wextra -Werror \
++ *     -I tests/pmdomain-stub-include -I drivers/pmdomain/mediatek \
++ *     tests/host_test_mt6899_hwv_seq.c -o /tmp/host_test_mt6899_hwv_seq
++ *
++ * The fake models the upstream HWV contract: DONE bit set = idle,
++ * a SET write reads back set once the vote starts and raises EN
++ * (SET_STA clear) when enable completes; a CLR write reads back
++ * clear once started and leaves CLR_STA clear when disable
++ * completes.  Every access is counted/logged so order, the
++ * no-opposite-vote rule and zero-access refusals are asserted
++ * exactly.  NAO-FLASHABLE, HW=0: no hardware is touched.
++ */
++#include <errno.h>
++#include <stdio.h>
++#include <string.h>
++
++#include "mt6899-hwv-seq.h"
++
++static int fails, checks;
++#define CHECK(c) do { checks++; if (!(c)) { \
++	printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
++
++#define REGS_NR (0x2000 / 4)
++struct fake {
++	unsigned int regs[REGS_NR];
++	unsigned int rd_count[REGS_NR];
++	unsigned int wr_offs[8], wr_mask[8];
++	int nread, nwrite, nsettle, ndelay;
++	int never_started, never_en, stuck_set_sta, stuck_clr_sta;
++	int fail_read_at;	/* 1-based read index, 0 = never */
++	int fail_write;
++	int en_delay_reads, en_pending_countdown;
++	unsigned int en_pending_mask;
++};
++
++static void fake_init(struct fake *f)
++{
++	memset(f, 0, sizeof(*f));
++	/* DONE: every recorded shift idle; EN/SET_STA/CLR_STA clear. */
++	f->regs[hfrpsys_hwv_domain_data_mt6899[1].done / 4] = 0xff;
++}
++
++static int fake_write(void *ctx, unsigned int offs, unsigned int mask)
++{
++	struct fake *f = ctx;
++	const struct scpsys_hwv_domain_data *d =
++		&hfrpsys_hwv_domain_data_mt6899[1];
++
++	if (f->nwrite < 8) {
++		f->wr_offs[f->nwrite] = offs;
++		f->wr_mask[f->nwrite] = mask;
++	}
++	f->nwrite++;
++	if (f->fail_write)
++		return -EIO;
++	if (offs == d->set) {
++		if (!f->never_started)
++			f->regs[offs / 4] |= mask;
++		if (f->stuck_set_sta)
++			f->regs[d->set_sta / 4] |= mask;
++		if (!f->never_en) {
++			f->en_pending_mask = mask;
++			f->en_pending_countdown = f->en_delay_reads;
++			if (!f->en_delay_reads)
++				f->regs[d->en / 4] |= mask;
++		}
++	} else if (offs == d->clr) {
++		if (f->never_started)
++			f->regs[offs / 4] |= mask;
++		else
++			f->regs[offs / 4] &= ~mask;
++		f->regs[d->en / 4] &= ~mask;
++		if (f->stuck_clr_sta)
++			f->regs[d->clr_sta / 4] |= mask;
++	}
++	return 0;
++}
++
++static int fake_read(void *ctx, unsigned int offs, unsigned int *val)
++{
++	struct fake *f = ctx;
++	const struct scpsys_hwv_domain_data *d =
++		&hfrpsys_hwv_domain_data_mt6899[1];
++
++	f->nread++;
++	if (offs / 4 < REGS_NR)
++		f->rd_count[offs / 4]++;
++	if (f->fail_read_at == f->nread)
++		return -EIO;
++	if (offs == d->en && f->en_pending_mask &&
++	    f->en_pending_countdown > 0 &&
++	    --f->en_pending_countdown == 0)
++		f->regs[d->en / 4] |= f->en_pending_mask;
++	*val = offs / 4 < REGS_NR ? f->regs[offs / 4] : 0;
++	return 0;
++}
++
++static void fake_delay(void *ctx) { ((struct fake *)ctx)->ndelay++; }
++static void fake_settle(void *ctx) { ((struct fake *)ctx)->nsettle++; }
++
++static struct mt6899_hwv_ops ops_for(struct fake *f)
++{
++	struct mt6899_hwv_ops ops = {
++		.ctx = f, .write = fake_write, .read = fake_read,
++		.poll_delay = fake_delay, .settle = fake_settle,
++	};
++
++	return ops;
++}
++
++int main(void)
++{
++	static const unsigned int named[] = { 1, 5, 6, 7, 8, 9, 18 };
++	static const int shifts[] = { 0, 3, 4, 5, 6, 1, 7 };
++	struct fake f;
++	struct mt6899_hwv_ops ops;
++	unsigned int i;
++	int named_count = 0;
++
++	/* Recorded table shape: 7 named, shift 2 unassigned. */
++	for (i = 0; i < ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899); i++) {
++		const struct scpsys_hwv_domain_data *d =
++			&hfrpsys_hwv_domain_data_mt6899[i];
++
++		if (!d->name)
++			continue;
++		named_count++;
++		CHECK(d->set == 0x0198 && d->clr == 0x019c &&
++		      d->done == 0x141c && d->en == 0x1410 &&
++		      d->set_sta == 0x146c && d->clr_sta == 0x1470);
++		CHECK(d->setclr_bit != 2);
++	}
++	CHECK(named_count == 7);
++	CHECK(ARRAY_SIZE(hfrpsys_hwv_domain_data_mt6899) == 19);
++
++	/* Every named domain votes on then off, exact write. */
++	for (i = 0; i < ARRAY_SIZE(named); i++) {
++		fake_init(&f);
++		ops = ops_for(&f);
++		CHECK(mt6899_hwv_seq_run(&ops, named[i], true, 4) == 0);
++		CHECK(f.nwrite == 1 && f.wr_offs[0] == 0x0198 &&
++		      f.wr_mask[0] == (1U << shifts[i]));
++		CHECK(f.nsettle == 0);
++		CHECK(mt6899_hwv_seq_run(&ops, named[i], false, 4) == 0);
++		CHECK(f.nwrite == 2 && f.wr_offs[1] == 0x019c &&
++		      f.wr_mask[1] == (1U << shifts[i]));
++		CHECK(f.nsettle == 1);
++	}
++
++	/* Enable gate: public wrappers refuse, zero regmap access. */
++	fake_init(&f);
++	ops = ops_for(&f);
++	CHECK(MT6899_SCPSYS_ENABLE_ALLOWED == 0);
++	CHECK(mt6899_hwv_power_on(&ops, 1, 4) == -EACCES);
++	CHECK(mt6899_hwv_power_off(&ops, 1, 4) == -EACCES);
++	CHECK(f.nread == 0 && f.nwrite == 0 && f.nsettle == 0);
++
++	/* Holes are -ENODATA, out-of-table -EINVAL, zero access. */
++	fake_init(&f);
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 0, true, 4) == -ENODATA);
++	CHECK(mt6899_hwv_seq_run(&ops, 2, true, 4) == -ENODATA);
++	CHECK(mt6899_hwv_seq_run(&ops, 10, false, 4) == -ENODATA);
++	CHECK(mt6899_hwv_seq_run(&ops, 19, true, 4) == -EINVAL);
++	CHECK(mt6899_hwv_seq_run(&ops, 999, true, 4) == -EINVAL);
++	CHECK(mt6899_hwv_seq_run(&ops, 1, true, 0) == -EINVAL);
++	CHECK(mt6899_hwv_seq_run(NULL, 1, true, 4) == -EINVAL);
++	CHECK(f.nread == 0 && f.nwrite == 0);
++
++	/* HWV never idle: timeout, no vote written, bounded reads. */
++	fake_init(&f);
++	f.regs[hfrpsys_hwv_domain_data_mt6899[1].done / 4] = 0;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 1, true, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 0 && f.nread == 3 && f.ndelay == 2);
++
++	/* Started-ack never lands (on): 1 SET write, no CLR vote. */
++	fake_init(&f);
++	f.never_started = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 9, true, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 1 && f.wr_offs[0] == 0x0198 &&
++	      f.wr_mask[0] == (1U << 1));
++
++	/* Started-ack never lands (off): 1 CLR write, no SET vote. */
++	fake_init(&f);
++	f.never_started = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 9, false, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 1 && f.wr_offs[0] == 0x019c);
++	CHECK(f.nsettle == 0);
++
++	/* Enable-done: EN never rises, and SET_STA stuck, both fail. */
++	fake_init(&f);
++	f.never_en = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 5, true, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 1);
++	fake_init(&f);
++	f.stuck_set_sta = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 5, true, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 1);
++
++	/* Disable-done: CLR_STA stuck fails after exactly one settle. */
++	fake_init(&f);
++	f.stuck_clr_sta = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 18, false, 3) == -ETIMEDOUT);
++	CHECK(f.nwrite == 1 && f.nsettle == 1);
++
++	/* Delayed EN ack still succeeds within the poll bound. */
++	fake_init(&f);
++	f.en_delay_reads = 3;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 7, true, 5) == 0);
++	CHECK(f.rd_count[hfrpsys_hwv_domain_data_mt6899[7].en / 4] == 3);
++
++	/* Read/write errors propagate, no vote after a read error. */
++	fake_init(&f);
++	f.fail_read_at = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 1, true, 4) == -EIO);
++	CHECK(f.nwrite == 0);
++	fake_init(&f);
++	f.fail_write = 1;
++	ops = ops_for(&f);
++	CHECK(mt6899_hwv_seq_run(&ops, 1, false, 4) == -EIO);
++	CHECK(f.nwrite == 1 && f.nsettle == 0);
++
++	printf("%s hwv-seq host %d/%d checks\n",
++	       fails ? "FAIL" : "PASS", checks - fails, checks);
++	return fails ? 1 : 0;
++}
+diff --git a/tests/test_mt6899_bp_txn.py b/tests/test_mt6899_bp_txn.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2fda7bea2ebb9a8f2aaa9646a5a59a4aa807ea1c
+--- /dev/null
++++ b/tests/test_mt6899_bp_txn.py
+@@ -0,0 +1,105 @@
++#!/usr/bin/env python3
++"""Host test + mutants for mt6899-bp-txn.h (NAO-FLASHABLE, HW=0).
++
++Compiles tests/host_test_mt6899_bp_txn.c against the real
++registry/sequence headers and runs it; then recompiles with one
++textual mutation of the transaction header at a time and
++requires the host test to FAIL each mutant (gate removed, no
++transaction rollback, partial rollback, no-steps validation
++removed, duplicate targets allowed, unprotect re-protects).
++A mutant that still passes means the host test does not pin
++that behaviour.
++"""
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++TXN = ROOT / "drivers/pmdomain/mediatek/mt6899-bp-txn.h"
++HOST = ROOT / "tests/host_test_mt6899_bp_txn.c"
++
++MUTANTS = {
++    # enable gate removed from both public wrappers
++    "gate-removido": (
++        "\tif (!MT6899_SCPSYS_ENABLE_ALLOWED)\n\t\treturn -EACCES;",
++        "\tif (0)\n\t\treturn -EACCES;",
++    ),
++    # failed protect leaves earlier domains protected
++    "sem-rollback": (
++        "\t\t\twhile (i-- > 0)",
++        "\t\t\twhile (0)",
++    ),
++    # rollback releases only the last protected domain
++    "rollback-parcial": (
++        "\t\t\twhile (i-- > 0)",
++        "\t\t\tif (i-- > 0)",
++    ),
++    # no-steps target discovered only mid-transaction
++    "sem-validacao-enodata": (
++        "if (!mt6899_bp_target_has_steps(t[i].ctrl, t[i].domain)) {",
++        "if (0) {",
++    ),
++    # duplicate target accepted
++    "dup-permitido": (
++        "t[j].domain == t[i].domain) {",
++        "0) {",
++    ),
++    # failed unprotect re-protects earlier domains
++    "unprotect-reprotege": (
++        "\t\tif (protect) {",
++        "\t\tif (1) {",
++    ),
++}
++
++
++def build_and_run(tmp, extra_include=None):
++    exe = Path(tmp) / "host_test_mt6899_bp_txn"
++    cmd = ["cc", "-Wall", "-Wextra", "-Werror"]
++    dirs = ([str(extra_include)] if extra_include else []) + [
++        str(ROOT / "tests/pmdomain-stub-include"),
++        str(ROOT / "drivers/pmdomain/mediatek"),
++    ]
++    for d in dirs:
++        cmd += ["-I", d]
++    cmd += [str(HOST), "-o", str(exe)]
++    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
++    if r.returncode != 0:
++        return r.returncode, r.stdout + r.stderr
++    r = subprocess.run([str(exe)], capture_output=True, text=True,
++                       timeout=30)
++    return r.returncode, r.stdout + r.stderr
++
++
++def main():
++    src = TXN.read_text(encoding="utf-8")
++    fails = 0
++    with tempfile.TemporaryDirectory() as tmp:
++        rc, out = build_and_run(tmp)
++        print(out.strip())
++        if rc != 0:
++            print(f"FAIL host test rc={rc}")
++            return 1
++        for name, (old, new) in sorted(MUTANTS.items()):
++            if src.count(old) == 0:
++                print(f"FAIL mutant {name}: anchor not found")
++                fails += 1
++                continue
++            mdir = Path(tmp) / name
++            mdir.mkdir()
++            (mdir / "mt6899-bp-txn.h").write_text(
++                src.replace(old, new), encoding="utf-8")
++            rc, out = build_and_run(tmp, extra_include=mdir)
++            if rc == 0:
++                print(f"FAIL mutant {name}: host test still PASS")
++                fails += 1
++            else:
++                print(f"mutant {name}: killed (rc={rc})")
++    total = len(MUTANTS)
++    print(f"{'FAIL' if fails else 'PASS'} bp-txn host+mutants "
++          f"{total - fails}/{total} mutants killed")
++    return 1 if fails else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_mt6899_hwv_seq.py b/tests/test_mt6899_hwv_seq.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d7efa27e840c4676e586dc2fc1f80c76681a1545
+--- /dev/null
++++ b/tests/test_mt6899_hwv_seq.py
+@@ -0,0 +1,128 @@
++#!/usr/bin/env python3
++"""Host test + mutants for mt6899-hwv-seq.h (NAO-FLASHABLE, HW=0).
++
++Compiles tests/host_test_mt6899_hwv_seq.c against the real
++domain-table headers and runs it; then recompiles with one
++textual mutation of the sequence header at a time and requires
++the host test to FAIL each mutant (gate removed, idle poll
++skipped, started-ack inverted, EN/STA predicate dropped, settle
++skipped, hole accepted, timeout swallowed).  A mutant that
++still passes means the host test does not pin that behaviour.
++
++MT6899_HWV_SEQ_INCLUDE_DIRS (colon-separated) and
++MT6899_HWV_SEQ_HEADER override the include dirs / header path,
++for running against a fixture tree.
++"""
++import os
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++SEQ = Path(os.environ.get(
++    "MT6899_HWV_SEQ_HEADER",
++    ROOT / "drivers/pmdomain/mediatek/mt6899-hwv-seq.h"))
++HOST = Path(os.environ.get(
++    "MT6899_HWV_SEQ_HOST",
++    ROOT / "tests/host_test_mt6899_hwv_seq.c"))
++
++MUTANTS = {
++    # enable gate removed from both public wrappers
++    "gate-removido": (
++        "\tif (!MT6899_SCPSYS_ENABLE_ALLOWED)\n\t\treturn -EACCES;",
++        "\tif (0)\n\t\treturn -EACCES;",
++    ),
++    # vote cast without waiting for HWV idle (DONE)
++    "idle-pulado": (
++        "\tret = mt6899_hwv_poll_bit(ops, d->done, mask, mask, poll_tries);",
++        "\tret = 0;",
++    ),
++    # started-ack polarity swapped between SET and CLR
++    "started-invertido": (
++        "\t\t\t\t  on ? mask : 0, poll_tries);",
++        "\t\t\t\t  on ? 0 : mask, poll_tries);",
++    ),
++    # enable-done no longer requires EN
++    "en-ignorado": (
++        "\t\t    (!on || (en & mask)))",
++        "\t\t    1)",
++    ),
++    # terminal ACK no longer requires SET_STA/CLR_STA clear
++    "sta-ignorado": (
++        "\t\tif ((done & mask) && !(sta & mask) &&",
++        "\t\tif ((done & mask) && 1 &&",
++    ),
++    # power-off settle (upstream 100 us) skipped
++    "sem-settle": (
++        "\tif (!on && ops->settle)",
++        "\tif (0 && ops->settle)",
++    ),
++    # sparse-table hole no longer refused as -ENODATA
++    "hole-aceito": (
++        "\tif (!d->name)\n\t\treturn -ENODATA;",
++        "\tif (0 && !d->name)\n\t\treturn -ENODATA;",
++    ),
++    # poll timeout reported as success
++    "timeout-engolido": (
++        "\treturn -ETIMEDOUT;",
++        "\treturn 0;",
++    ),
++}
++
++
++def include_dirs(extra=None):
++    env = os.environ.get("MT6899_HWV_SEQ_INCLUDE_DIRS")
++    dirs = env.split(":") if env else [
++        str(ROOT / "tests/pmdomain-stub-include"),
++        str(ROOT / "drivers/pmdomain/mediatek"),
++    ]
++    return ([str(extra)] if extra else []) + dirs
++
++
++def build_and_run(tmp, extra_include=None):
++    exe = Path(tmp) / "host_test_mt6899_hwv_seq"
++    cmd = ["cc", "-Wall", "-Wextra", "-Werror"]
++    for d in include_dirs(extra_include):
++        cmd += ["-I", d]
++    cmd += [str(HOST), "-o", str(exe)]
++    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
++    if r.returncode != 0:
++        return r.returncode, r.stdout + r.stderr
++    r = subprocess.run([str(exe)], capture_output=True, text=True,
++                       timeout=30)
++    return r.returncode, r.stdout + r.stderr
++
++
++def main():
++    src = SEQ.read_text(encoding="utf-8")
++    fails = 0
++    with tempfile.TemporaryDirectory() as tmp:
++        rc, out = build_and_run(tmp)
++        print(out.strip())
++        if rc != 0:
++            print(f"FAIL host test rc={rc}")
++            return 1
++        for name, (old, new) in sorted(MUTANTS.items()):
++            if src.count(old) == 0:
++                print(f"FAIL mutant {name}: anchor not found")
++                fails += 1
++                continue
++            mdir = Path(tmp) / name
++            mdir.mkdir()
++            (mdir / "mt6899-hwv-seq.h").write_text(
++                src.replace(old, new), encoding="utf-8")
++            rc, out = build_and_run(tmp, extra_include=mdir)
++            if rc == 0:
++                print(f"FAIL mutant {name}: host test still PASS")
++                fails += 1
++            else:
++                print(f"mutant {name}: killed (rc={rc})")
++    total = len(MUTANTS)
++    print(f"{'FAIL' if fails else 'PASS'} hwv-seq host+mutants "
++          f"{total - fails}/{total} mutants killed")
++    return 1 if fails else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_rodin_clk_mux_rates.py b/tests/test_rodin_clk_mux_rates.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2068646d9adb0c673d790b87b56670dd40eaa23d
+--- /dev/null
++++ b/tests/test_rodin_clk_mux_rates.py
+@@ -0,0 +1,135 @@
++#!/usr/bin/env python3
++"""Fixture+mutantes do gate check-rodin-clk-mux-rates (em memoria).
++
++Fixture = tabelas reais de clk-mt6899.c/main (top_divs, *_parents,
++muxes) + fmin/fmax apmixedsys + raizes fixed-clock mt6899.dtsi.
++Rodar: python3 tests/test_rodin_clk_mux_rates.py
++"""
++import importlib.util
++import pathlib
++import sys
++
++_p = (pathlib.Path(__file__).resolve().parent.parent
++      / "scripts/check-rodin-clk-mux-rates.py")
++_spec = importlib.util.spec_from_file_location("mux_rates", _p)
++gate = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(gate)
++
++TOP = """
++static const struct mtk_fixed_factor top_divs[] = {
++	FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
++	FACTOR(CLK_TOP_MAINPLL_D4_D4, "mainpll_d4_d4", "mainpll", 1, 16),
++	FACTOR(CLK_TOP_MAINPLL_D5_D4, "mainpll_d5_d4", "mainpll", 1, 20),
++	FACTOR(CLK_TOP_MAINPLL_D5_D8, "mainpll_d5_d8", "mainpll", 1, 40),
++	FACTOR(CLK_TOP_MAINPLL_D6_D2, "mainpll_d6_d2", "mainpll", 1, 12),
++	FACTOR(CLK_TOP_MAINPLL_D7_D2, "mainpll_d7_d2", "mainpll", 1, 14),
++	FACTOR(CLK_TOP_MAINPLL_D7_D4, "mainpll_d7_d4", "mainpll", 1, 28),
++	FACTOR(CLK_TOP_MAINPLL_D7_D8, "mainpll_d7_d8", "mainpll", 1, 56),
++	FACTOR(CLK_TOP_UNIVPLL_D4_D4, "univpll_d4_d4", "univpll", 1, 16),
++	FACTOR(CLK_TOP_UNIVPLL_D5_D4, "univpll_d5_d4", "univpll", 1, 20),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D2, "univpll_d6_d2", "univpll", 1, 12),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D4, "univpll_d6_d4", "univpll", 1, 24),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D8, "univpll_d6_d8", "univpll", 1, 48),
++	FACTOR(CLK_TOP_UNIVPLL_192M, "univpll_192m_ck", "univpll", 1, 13),
++	FACTOR(CLK_TOP_OSC_D4, "osc_d4", "ulposc", 1, 4),
++	FACTOR(CLK_TOP_OSC_D8, "osc_d8", "ulposc", 1, 8),
++	FACTOR(CLK_TOP_OSC_D20, "osc_d20", "ulposc", 1, 20),
++};
++static const char * const axi_parents[] = {
++	"tck_26m_mx9_ck", "osc_d20", "osc_d8", "osc_d4",
++	"mainpll_d4_d4", "mainpll_d7_d2",
++};
++static const char * const peri_faxi_parents[] = {
++	"tck_26m_mx9_ck", "mainpll_d7_d8", "mainpll_d5_d8", "osc_d8",
++	"mainpll_d7_d4", "mainpll_d5_d4", "mainpll_d4_d4", "mainpll_d7_d2",
++};
++static const char * const uart_parents[] = {
++	"tck_26m_mx9_ck", "univpll_d6_d8", "univpll_d6_d4", "univpll_d6_d2",
++};
++static const char * const spi0_b_parents[] = {
++	"tck_26m_mx9_ck", "univpll_d6_d4", "univpll_d5_d4", "mainpll_d4_d4",
++	"univpll_d4_d4", "mainpll_d6_d2", "univpll_192m_ck", "univpll_d6_d2",
++};
++static const struct mtk_mux top_muxes[] = {
++	MUX_CLR_SET_UPD(CLK_TOP_AXI_SEL, "axi_sel", axi_parents,
++			CLK_CFG_0, CLK_CFG_0_SET, CLK_CFG_0_CLR,
++			0, 3, CLK_CFG_UPDATE, TOP_MUX_AXI_SHIFT),
++	MUX_CLR_SET_UPD(CLK_TOP_P_FAXI_SEL, "peri_faxi_sel", peri_faxi_parents,
++			CLK_CFG_0, CLK_CFG_0_SET, CLK_CFG_0_CLR,
++			8, 3, CLK_CFG_UPDATE, TOP_MUX_PERI_FAXI_SHIFT),
++	MUX_CLR_SET_UPD(CLK_TOP_UART_SEL, "uart_sel", uart_parents,
++			CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,
++			16, 2, CLK_CFG_UPDATE, TOP_MUX_UART_SHIFT),
++};
++static const struct mtk_mux top_hwv_muxes[] = {
++""" + "".join(
++    f'\tMUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI{i}_BCLK_SEL,\n'
++    f'\t\t\t\t      "spi{i}_b_sel", spi0_b_parents,\n'
++    f'\t\t\t\t      CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,\n'
++    f'\t\t\t\t      HWV_CG_3_DONE, HWV_CG_3_SET, HWV_CG_3_CLR,\n'
++    f'\t\t\t\t      24, 3, 31, CLK_CFG_UPDATE,\n'
++    f'\t\t\t\t      TOP_MUX_SPI{i}_BCLK_SHIFT, CKSTA_REG, 4),\n'
++    for i in range(8)) + "};\n"
++
++APM = ("#define MT6899_PLL_FMAX\t\t(3800UL * MHZ)\n"
++       "#define MT6899_PLL_FMIN\t\t(1500UL * MHZ)\n")
++SOC = """
++	clk26m: clk26m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <26000000>;
++	};
++	ulposc: ulposc {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <520000000>;
++	};
++"""
++
++MUTANTS = [
++    # indice 0 deixa de ser o rate exato de 26 MHz
++    ("indice0", TOP.replace('"tck_26m_mx9_ck", "osc_d20"',
++                            '"osc_d20", "tck_26m_mx9_ck"', 1), APM, SOC),
++    # uart perde o unico pai exato (fallback offline some)
++    ("sem-exato", TOP.replace(
++        '"tck_26m_mx9_ck", "univpll_d6_d8"',
++        '"univpll_d5_d4", "univpll_d6_d8"', 1), APM, SOC),
++    # pai PLL direto, sem divisor top_divs
++    ("pll-direto", TOP.replace('"mainpll_d6_d2", "univpll_192m_ck"',
++                               '"mainpll_d6_d2", "univpll"', 1),
++     APM, SOC),
++    # pai duplicado dentro do mux (slot desperdicado/encoding torto)
++    ("duplicado", TOP.replace('"mainpll_d7_d4", "mainpll_d5_d4"',
++                              '"mainpll_d7_d4", "mainpll_d7_d4"', 1),
++     APM, SOC),
++    # divisor muda: envelope axi/peri estoura 3800/14
++    ("envelope", TOP.replace('"mainpll_d7_d2", "mainpll", 1, 14',
++                             '"mainpll_d7_d2", "mainpll", 1, 7', 1),
++     APM, SOC),
++    # axi ganha 7o pai: indice 6 deixa de ser invalido
++    ("axi-7pais", TOP.replace('"mainpll_d4_d4", "mainpll_d7_d2",\n};',
++                              '"mainpll_d4_d4", "mainpll_d7_d2", '
++                              '"mainpll_d5_d4",\n};', 1), APM, SOC),
++    # fmax sobe: envelope de todo mux PLL muda
++    ("fmax", TOP, APM.replace("3800UL", "3900UL"), SOC),
++    # raiz ulposc muda: rates exatos osc_* derivam
++    ("ulposc", TOP, APM, SOC.replace("<520000000>", "<500000000>")),
++]
++
++
++def main():
++    rc, msg = gate.check_texts(TOP, APM, SOC)
++    print(("PASS" if rc == 0 else "FAIL") + f" fixture: {msg}")
++    ok = rc == 0
++    for name, top, apm, soc in MUTANTS:
++        rc, msg = gate.check_texts(top, apm, soc)
++        print(("PASS" if rc == 1 else "FAIL") +
++              f" mutante {name}: rc={rc} {msg}")
++        ok = ok and rc == 1
++    print(f"{'PASS' if ok else 'FAIL'} {1 + len(MUTANTS)}/"
++          f"{1 + len(MUTANTS)} (1 fixture + {len(MUTANTS)} mutantes)")
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())

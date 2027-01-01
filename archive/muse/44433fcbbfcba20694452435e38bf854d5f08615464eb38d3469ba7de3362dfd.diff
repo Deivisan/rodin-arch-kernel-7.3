@@ -1,0 +1,76 @@
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml b/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
+index c40d92b7f4af5243786496e98fbdbf13505cac45..bfe5b708c8d2486e2b67cb95713b59820caa3037 100644
+--- a/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
++++ b/Documentation/devicetree/bindings/input/touchscreen/goodix,gt9916.yaml
+@@ -21,6 +21,7 @@ properties:
+     enum:
+       - goodix,gt9897
+       - goodix,gt9916
++      - goodix,gt9916r
+ 
+   reg:
+     maxItems: 1
+diff --git a/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..2cdae05ef6d43514404c658ac009782d40063ab5
+--- /dev/null
++++ b/Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+@@ -0,0 +1,46 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/sound/mediatek,mt6899-afe.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek Audio Front End for MT6899 (Stage 7, not tested)
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Rodin audio is the vendor mt6899mt6368 card (MT6368 codec, AW882xx
++  smart PA at I2C 0x34/0x35 and RT5512 in vendor rodin.dts). The AFE
++  register map, clock list and DMA channels are not extracted yet, so
++  no AFE driver data is registered and nodes must stay disabled. This
++  binding only reserves the compatible; no register is invented here.
++
++properties:
++  compatible:
++    const: mediatek,mt6899-afe
++
++  reg:
++    maxItems: 1
++
++  interrupts:
++    maxItems: 1
++
++  clocks: true
++  clock-names: true
++  power-domains: true
++  memory-region: true
++
++required:
++  - compatible
++
++additionalProperties: true
++
++examples:
++  - |
++    afe {
++        compatible = "mediatek,mt6899-afe";
++        status = "disabled";
++    };
++
++...
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 831c28438efb2f88219cfb5845f1aa077de6771f..be6068fbf3414b9f6c98ae36ae0e85a71c07002f 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -16743,6 +16743,7 @@ MEDIATEK MT6899 RODIN STAGE7 BINDINGS
+ M:	Deivinho (Muse) <author@example.invalid>
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/display/panel/xiaomi,rodin-o10.yaml
++F:	Documentation/devicetree/bindings/sound/mediatek,mt6899-afe.yaml
+ 
+ MEDIATEK MT76 WIRELESS LAN DRIVER
+ M:	Felix Fietkau <nbd@nbd.name>

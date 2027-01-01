@@ -1,0 +1,301 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index ce5c8951ea4d7c91cdfa6c5c93d598ad16cd90b0..e1006c95813f3222edfe49e64a00801698b15abb 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -8,10 +8,10 @@
+  * GIC 0x0c400000/0x0c440000 e UART0 SPI 761 confirmados,
+  * nao analogia mt6895/mt6877 (GIC 0x0c000000, SPI 141).
+  * rodin-mt6899-common.dtsi vendor esta vazio; o DT vivo
+- * do LK (ATF/TEE/SCP/FB) segue ausente: reserved-memory
+- * dinamico disabled e memoria 12 GiB placeholder.
++ * do LK coletado (HH97, 25/12/2026): reserved-memory
++ * real aplicado; memoria 12 GiB confirmada.
+  * Core okay: cpus/psci/timer/gic/uart0/clk26m; resto disabled.
+- * NAO-FLASHABLE ate DT vivo confirmar reserved-mem real.
++ * NAO-FLASHABLE ate enable gradual validado (EL1/CNTFRQ HH97).
+  */
+ / {
+ 	model = "Xiaomi POCO X7 Pro (rodin, MT6899) - stage10 RFC";
+@@ -29,7 +29,7 @@ chosen {
+ 		 */
+ 		bootargs = "earlycon=mtk8250,0x11001000 8250.nr_uarts=4 log_buf_len=4M";
+ 	};
+-	/* 8x Cortex-A725 (RAG); reg/MPIDR nao-verificado, padrao mt6895 */
++	/* 8x Cortex-A725 (RAG); reg/MPIDR confirmado DT vivo HH97 (cpu@0,1,2,3,100,101,102,200) */
+ 	cpus { #address-cells = <1>; #size-cells = <0>;
+ 		cpu0: cpu@0 {
+ 			device_type = "cpu";
+@@ -217,66 +217,227 @@ memory@40000000 {
+ 		reg = <0x0 0x40000000 0x3 0x00000000>;
+ 	};
+ 	/*
+-	 * reserved-memory vendor mt6899.dts:1358-1391
+-	 * ("TODO: add reserved memory node here"): so 4
+-	 * filhos dinamicos size/alloc-ranges, nenhum reg
+-	 * fixo. Todos disabled aqui: mkp alocaria em
+-	 * 0x40000000 (kernel addr), dpmaif e do modem sem
+-	 * driver e ssmr sao 256 MiB de CMA sem consumidor;
+-	 * habilitar qualquer um sem DT vivo e inventar.
+-	 * Ausentes do DTS vendor e so do DT vivo do LK
+-	 * (nao inventar reg): mediatek,reserve-memory-
+-	 * scp_share (provado: scp-mem-key mt6899.dts e
+-	 * OrangeFox RAG, scp.ko panica sem ele), ATF/TEE e
+-	 * framebuffer (atag,videolfb). Extrair do aparelho
+-	 * em boot autorizado antes de habilitar.
++	 * reserved-memory REAL do DT vivo HH97 (rodin-live.dtb
++	 * sha256 e63a443c..., 25/12/2026): 53 mblocks fixos do LK,
++	 * reg/no-map copiados 1:1. Substitui os 4 filhos dinamicos
++	 * disabled do vendor. Sem compatible vendor (sem driver
++	 * mainline): reserva protege ATF/TEE/SCP/FB/modem/GPU.
++	 * HH97: EL1 em todos os CPUs, CNTFRQ 13MHz, MPIDR 0x0..0x700.
++	 * NAO-FLASHABLE ate enable gradual validado.
+ 	 */
+ 	reserved-memory {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+ 		ranges;
+ 
+-		mkp_mem: mkp-kernel-code-protection-memory {
+-			compatible = "mkp-kernel-protection";
+-			size = <0x0 0x10000>;
+-			alloc-ranges = <0x0 0x40000000 0x0 0x10000>;
+-			status = "disabled";
++		aee-debug-kinfo@48080000 {
++			reg = <0x0 0x48080000 0x0 0x10000>;
++			no-map;
+ 		};
+-		dpmaif_resv_cache_mem: ccci-dpmaif-cache-memory {
+-			compatible = "mediatek,dpmaif-resv-cache-mem";
+-			size = <0x0 0x00190000>;
+-			alignment = <0x0 0x10000>;
+-			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+-			status = "disabled";
++		minirdump@48090000 {
++			reg = <0x0 0x48090000 0x0 0x10000>;
++			no-map;
+ 		};
+-		dpmaif_resv_nocache_mem: ccci-dpmaif-nocache-memory {
+-			compatible = "mediatek,dpmaif-resv-nocache-mem";
++		crypto-hw@48410000 {
++			reg = <0x0 0x48410000 0x0 0x10000>;
+ 			no-map;
+-			size = <0x0 0x0050000>;
+-			alignment = <0x0 0x10000>;
+-			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+-			status = "disabled";
+ 		};
+-		ssmr_cma_mem: ssmr-reserved-cma-memory {
+-			compatible = "shared-dma-pool";
+-			reusable;
+-			size = <0x0 0x10000000>;
+-			alignment = <0x0 0x1000000>;
+-			status = "disabled";
++		bl31-reserved@48800000 {
++			reg = <0x0 0x48800000 0x0 0x200000>;
++			no-map;
+ 		};
+-		/*
+-		 * pmsg fixo vendor mt6899.dts:1393-1407:
+-		 * bootmonitor_pmsg e mtdoops_pmsg, mesmo reg
+-		 * 0x6ec00000/0x410000, console/pmsg 0x200000.
+-		 * Reserva no-map sem compatible: protege a area
+-		 * sem afirmar layout ramoops nao medido no DT
+-		 * vivo. Fora do kernel/tags/ramdisk OrangeFox
+-		 * (0x40000000/0x47c80000/0x66f00000).
+-		 */
+-		pmsg@6ec00000 {
++		display-platform-debug@6cc00000 {
++			reg = <0x0 0x6cc00000 0x0 0x2000000>;
++			no-map;
++		};
++		pstore@6ec00000 {
+ 			reg = <0x0 0x6ec00000 0x0 0x410000>;
+ 			no-map;
+ 		};
++		adsp-image-reserved@78000000 {
++			reg = <0x0 0x78000000 0x0 0x1930000>;
++			no-map;
++		};
++		platform-mtksmmu-protpgd@7ae00000 {
++			reg = <0x0 0x7ae00000 0x0 0x2200000>;
++			no-map;
++		};
++		emi-isu-buf@7d000000 {
++			reg = <0x0 0x7d000000 0x0 0x1000000>;
++			no-map;
++		};
++		aee-lk@7e000000 {
++			reg = <0x0 0x7e000000 0x0 0x800000>;
++		};
++		me-gpueb-shared@7f880000 {
++			reg = <0x0 0x7f880000 0x0 0x180000>;
++			no-map;
++		};
++		tee-shm@7fa00000 {
++			reg = <0x0 0x7fa00000 0x0 0x400000>;
++			no-map;
++		};
++		mcupm-reserved@7fef0000 {
++			reg = <0x0 0x7fef0000 0x0 0x100000>;
++			no-map;
++		};
++		emi-mbist-buf@7fff0000 {
++			reg = <0x0 0x7fff0000 0x0 0x10000>;
++			no-map;
++		};
++		mm-ccu-reserved@80000000 {
++			reg = <0x0 0x80000000 0x0 0x100000>;
++			no-map;
++		};
++		consys-emi-reserved@87e00000 {
++			reg = <0x0 0x87e00000 0x0 0xd00000>;
++			no-map;
++		};
++		shared-dma-pool-wifi-reserve-memory-dma@88b00000 {
++			reg = <0x0 0x88b00000 0x0 0x1400000>;
++			no-map;
++		};
++		consys-scp-emi-reserved@89f00000 {
++			reg = <0x0 0x89f00000 0x0 0x20000>;
++			no-map;
++		};
++		ap-md-c-smem@8a000000 {
++			reg = <0x0 0x8a000000 0x0 0x2560000>;
++			no-map;
++		};
++		ap-md-nc-smem@8e000000 {
++			reg = <0x0 0x8e000000 0x0 0x140000>;
++			no-map;
++		};
++		apu-apusys-rv-aee-coredump@8ed60000 {
++			reg = <0x0 0x8ed60000 0x0 0x2a0000>;
++			no-map;
++		};
++		reserve-memory-scp-share@8f000000 {
++			reg = <0x0 0x8f000000 0x0 0x850000>;
++			no-map;
++		};
++		apu-sapu-apurvgzctrlshm@8f900000 {
++			reg = <0x0 0x8f900000 0x0 0x100000>;
++			no-map;
++		};
++		apu-apusys-rv-secure@8fa00000 {
++			reg = <0x0 0x8fa00000 0x0 0x600000>;
++			no-map;
++		};
++		sspm-ap-shared@9f060000 {
++			reg = <0x0 0x9f060000 0x0 0x110000>;
++			no-map;
++		};
++		debug-met-res-ram@9f170000 {
++			reg = <0x0 0x9f170000 0x0 0xc00000>;
++			no-map;
++		};
++		sspm-reserved@9fd70000 {
++			reg = <0x0 0x9fd70000 0x0 0x280000>;
++			no-map;
++		};
++		scp-reserved@b8000000 {
++			reg = <0x0 0xb8000000 0x0 0xa20000>;
++			no-map;
++		};
++		me-vcp-reserved@bf000000 {
++			reg = <0x0 0xbf000000 0x0 0x800000>;
++			no-map;
++		};
++		tee-secmem@bf800000 {
++			reg = <0x0 0xbf800000 0x0 0x500000>;
++			no-map;
++		};
++		ccci-tag-mem@bfdf0000 {
++			reg = <0x0 0xbfdf0000 0x0 0x10000>;
++			no-map;
++		};
++		atf-log-reserved@bfe00000 {
++			reg = <0x0 0xbfe00000 0x0 0x200000>;
++			no-map;
++		};
++		md-mem-usage@cc000000 {
++			reg = <0x0 0xcc000000 0x0 0x4110000>;
++			no-map;
++		};
++		md-mem-usage@d0200000 {
++			reg = <0x0 0xd0200000 0x0 0x250000>;
++			no-map;
++		};
++		md-mem-usage@d1000000 {
++			reg = <0x0 0xd1000000 0x0 0x74b0000>;
++			no-map;
++		};
++		md-mem-usage@e9780000 {
++			reg = <0x0 0xe9780000 0x0 0x880000>;
++			no-map;
++		};
++		adsp-shared-reserved@ec000000 {
++			reg = <0x0 0xec000000 0x0 0xcb0000>;
++			no-map;
++		};
++		platform-debug-dfdmcu-dump@ed000000 {
++			reg = <0x0 0xed000000 0x0 0x280000>;
++			no-map;
++		};
++		platform-debug-dfdsoc-dump@ee000000 {
++			reg = <0x0 0xee000000 0x0 0x200000>;
++			no-map;
++		};
++		tee-reserved@ee200000 {
++			reg = <0x0 0xee200000 0x0 0xe300000>;
++			no-map;
++		};
++		platform-debug-slbc-shared@fc5c0000 {
++			reg = <0x0 0xfc5c0000 0x0 0x40000>;
++			no-map;
++		};
++		me-gpumputab-pma@fc600000 {
++			reg = <0x0 0xfc600000 0x0 0x600000>;
++			no-map;
++		};
++		framebuffer@fcc20000 {
++			reg = <0x0 0xfcc20000 0x0 0x33d0000>;
++		};
++		dramc-rk0@1bfff0000 {
++			reg = <0x1 0xbfff0000 0x0 0x10000>;
++			no-map;
++		};
++		mkp@325800000 {
++			reg = <0x3 0x25800000 0x0 0x200000>;
++			no-map;
++		};
++		me-gpu-reserved@325a00000 {
++			reg = <0x3 0x25a00000 0x0 0x200000>;
++			no-map;
++		};
++		gz@325c00000 {
++			reg = <0x3 0x25c00000 0x0 0x2000000>;
++			no-map;
++		};
++		me-cmdq-reserved@327c00000 {
++			reg = <0x3 0x27c00000 0x0 0x200000>;
++			no-map;
++		};
++		gz-log@327e00000 {
++			reg = <0x3 0x27e00000 0x0 0x50000>;
++		};
++		security-dice-common@327f60000 {
++			reg = <0x3 0x27f60000 0x0 0x10000>;
++			no-map;
++		};
++		security-booker-tag@327f70000 {
++			reg = <0x3 0x27f70000 0x0 0x18000000>;
++			no-map;
++		};
++		log-store@33ff70000 {
++			reg = <0x3 0x3ff70000 0x0 0x80000>;
++		};
++		dramc-rk1@33fff0000 {
++			reg = <0x3 0x3fff0000 0x0 0x10000>;
++			no-map;
++		};
+ 	};
+ 	psci { compatible = "arm,psci-1.0"; method = "smc"; };
+ 	timer { compatible = "arm,armv8-timer";

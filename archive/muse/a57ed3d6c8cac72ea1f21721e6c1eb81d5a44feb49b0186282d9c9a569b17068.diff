@@ -1,0 +1,17 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index a5a36691bacef2520aef776369611a84e580e252..1bcbf03efb50ff5ed62cfbdd87aadee6df13ecf9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -600,6 +600,12 @@ afe: audio-controller {
+ 	 * supplies nao extraidos. GPU Mali ja existe disabled
+ 	 * no soc (panthor mt6899, MFG/GPUEB nao seguro, W).
+ 	 */
++	/*
++	 * HW 6.6.166-v2 medido (AA): 11201000.usb0 configured
++	 * high-speed, 0 drops. Reg size, IRQ, clocks (usb_top/
++	 * ssusb_xhci no topckgen), phy e typec/extcon (ssusb_mux,
++	 * mt6375_typec) seguem nao extraidos: nao habilitar.
++	 */
+ 	ssusb: usb {
+ 		compatible = "mediatek,mt6899-mtu3", "mediatek,mtu3";
+ 		status = "disabled";

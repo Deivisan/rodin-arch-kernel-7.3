@@ -1,0 +1,53 @@
+diff --git a/.github/workflows/mini-build.yml b/.github/workflows/mini-build.yml
+index 274b11c2a2fa1634e99021c09e5decbef7ccfa84..5ad53add0a876a23ddf2ffbe7d5d01007d379ef0 100644
+--- a/.github/workflows/mini-build.yml
++++ b/.github/workflows/mini-build.yml
+@@ -42,6 +42,8 @@ jobs:
+           grep -q 'clang-18 lld-18 llvm-18' .github/workflows/mini-build.yml
+           grep -q 'LLVM_SUFFIX=-18' .github/workflows/mini-build.yml
+           grep -q 'EXPECTED_LLVM_MAJOR=18' .github/workflows/mini-build.yml
++          grep -q 'config_sha256=' scripts/ci/mini-build.sh
++          grep -q 'sha256sum .kernel-out/.config' .github/workflows/mini-build.yml
+           test -s scripts/qemu-smoke-rodin.sh
+           test -s scripts/build-rodin-dtb.sh
+       - name: shell + python sintaxe (sem gerar pyc na arvore)
+@@ -107,4 +109,4 @@ jobs:
+           # smoke real da Image recem-compilada (machine virt, sem DTB rodin:
+           # prova boot da Image, NAO prova console/GIC MT6899 nem HW)
+           bash scripts/qemu-smoke-rodin.sh --virt .kernel-out/arch/arm64/boot/Image
+-          sha256sum .kernel-out/arch/arm64/boot/Image .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
++          sha256sum .kernel-out/.config .kernel-out/arch/arm64/boot/Image .kernel-out/arch/arm64/boot/dts/mediatek/mt6899-rodin.dtb
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899.dtsi b/arch/arm64/boot/dts/mediatek/mt6899.dtsi
+index c6abda24bb07e057f9db83bfd01ba5c4e2d4bef7..f39c6769b8b2b9c6133622a41e78c4057e9f2860 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6899.dtsi
+@@ -603,6 +603,7 @@
+ 		 * MFD is modelled as the RTC's interrupt-parent with
+ 		 * #interrupt-cells = <2>, so IRQ 9 is not misread as a
+ 		 * GIC specifier; labels keep the vendor names.
++		 */
+ 
+ 		/*
+ 		 * Vendor SPMI bus (mt6899.dts spmi@1cc04000,
+diff --git a/scripts/ci/mini-build.sh b/scripts/ci/mini-build.sh
+index 04eb53f9022b3adcb716ad2d8eb6b769af75ca09..bbe52120fce124b222c1eca361122de3901af751 100755
+--- a/scripts/ci/mini-build.sh
++++ b/scripts/ci/mini-build.sh
+@@ -188,6 +188,17 @@ done
+ test "$fail" -eq 0
+ echo "defconfig OK: todos os simbolos resolveram"
+ 
++# G2: config_sha256 do .config gerado (nao do defconfig fonte).
++# Fail-closed: ausente/vazio/hash malformado derruba o job; sem
++# isto o log nao prova qual config gerou Image/DTB (lane 71).
++test -s "$OUT/.config" || { echo "FAIL config_sha256: $OUT/.config ausente/vazio" >&2; exit 1; }
++CONFIG_SHA256="$(sha256sum "$OUT/.config" | awk '{print $1}')"
++case "$CONFIG_SHA256" in
++	*[!0-9a-f]*|'') echo "FAIL config_sha256 malformado: $CONFIG_SHA256" >&2; exit 1 ;;
++esac
++test "${#CONFIG_SHA256}" -eq 64 || { echo "FAIL config_sha256: tamanho ${#CONFIG_SHA256} != 64" >&2; exit 1; }
++echo "config_sha256=$CONFIG_SHA256"
++
+ OBJECTS=(
+ 	drivers/tty/serial/8250/8250_mtk.o
+ 	drivers/watchdog/mtk_wdt.o

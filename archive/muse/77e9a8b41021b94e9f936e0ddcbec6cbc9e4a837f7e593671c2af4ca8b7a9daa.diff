@@ -1,0 +1,14 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 7dd6a554bacaa1f079a6923fe4fa493aba7efa48..8762027432b067891425126a8384e7d6cb67767f 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -226,6 +226,9 @@ CONFIG_BT_HCIBTUSB_MTK=y
+ CONFIG_EXT4_FS=y
+ CONFIG_F2FS_FS=y
+ CONFIG_VFAT_FS=y
++CONFIG_NLS_CODEPAGE_437=y
++CONFIG_NLS_ISO8859_1=y
++CONFIG_NLS_UTF8=y
+ CONFIG_EXFAT_FS=m
+ CONFIG_EROFS_FS=m
+ CONFIG_SQUASHFS=m

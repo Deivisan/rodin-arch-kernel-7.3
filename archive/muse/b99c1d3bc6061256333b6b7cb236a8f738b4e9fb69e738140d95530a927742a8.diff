@@ -1,0 +1,19 @@
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+index f76b87c12fb7f485e7b685d289f79958dfd6ba36..659001a541bedf7a8eb18085de8a3b492a8a8b73 100644
+--- a/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6899-clock.yaml
+@@ -22,6 +22,14 @@ properties:
+   "#clock-cells":
+     const: 1
+ 
++  mediatek,hardware-voter:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description:
++      Phandle to the hw_ccf syscon voting HW-voter clocks
++      (apmixedsys main/univ/mm/img/tvd PLLs through CG_9,
++      topckgen SPI mux gates through CG_3/CG_4/CG_5).
++      Without it those clocks stay unregistered.
++
+ required:
+   - compatible
+   - reg

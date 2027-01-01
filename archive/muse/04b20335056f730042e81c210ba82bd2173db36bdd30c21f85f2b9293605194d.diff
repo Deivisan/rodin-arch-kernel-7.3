@@ -1,0 +1,77 @@
+diff --git a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+index 708e7796bbed44a8b6a0185409ecf335194259d7..711c1061cbda2568bd14e608bc3837a56ebfa08f 100644
+--- a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
++++ b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+@@ -75,6 +75,7 @@ properties:
+           - mediatek,mt6779-m4u  # generation two
+           - mediatek,mt6795-m4u  # generation two
+           - mediatek,mt6893-iommu-mm         # generation two
++          - mediatek,mt6899-iommu
+           - mediatek,mt6899-disp-iommu       # generation two, banked
+           - mediatek,mt6899-mdp-iommu        # generation two, banked
+           - mediatek,mt6899-apu-iommu0       # generation two, banked
+diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+index 59bca769e6e22ebe9835b943ea0855c20b3c8002..50125064d82a79e858f12a1180be1466deb3901e 100644
+--- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
++++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
+@@ -83,6 +83,7 @@ allOf:
+       properties:
+         compatible:
+           enum:
++            - mediatek,mt6899-smi-larb
+             - mediatek,mt8183-smi-larb
+             - mediatek,mt8186-smi-larb
+             - mediatek,mt8188-smi-larb
+@@ -118,6 +119,7 @@ allOf:
+               - mediatek,mt2701-smi-larb
+               - mediatek,mt2712-smi-larb
+               - mediatek,mt6779-smi-larb
++              - mediatek,mt6899-smi-larb
+               - mediatek,mt8186-smi-larb
+               - mediatek,mt8188-smi-larb
+               - mediatek,mt8192-smi-larb
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index b52e16b06760fcfb62aba200a3c15e872d315801..58d826f9a21a952fe89dad5f3a23a96436703145 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -1904,6 +1904,14 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
+ 	{ .compatible = "mediatek,mt6779-m4u", .data = &mt6779_data},
+ 	{ .compatible = "mediatek,mt6795-m4u", .data = &mt6795_data},
+ 	{ .compatible = "mediatek,mt6893-iommu-mm", .data = &mt6893_data},
++	/*
++	 * mediatek,mt6899-iommu: binding only, not registered.
++	 * Vendor rodin.dts proves M4U use (MTK_DRM_OPT_USE_M4U=1)
++	 * but the mt6899 SoC dtsi is absent from the RAG, so bank
++	 * count, larb remap, IOVA regions and port IDs are
++	 * unmeasured. Copying mt6893/mt6895 data would invent
++	 * them; fail closed until extracted from vendor DT.
++	 */
+ 	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
+ 	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},
+ 	{ .compatible = "mediatek,mt8183-m4u", .data = &mt8183_data},
+diff --git a/drivers/memory/mtk-smi.c b/drivers/memory/mtk-smi.c
+index aaeba8ab211e9723c1e853d3cce567c9e3115e3c..75519296803833d1cbc7f754baa1af05bc2937e6 100644
+--- a/drivers/memory/mtk-smi.c
++++ b/drivers/memory/mtk-smi.c
+@@ -551,6 +551,10 @@ static const struct of_device_id mtk_smi_larb_of_ids[] = {
+ 	{.compatible = "mediatek,mt6779-smi-larb", .data = &mtk_smi_larb_mt6779},
+ 	{.compatible = "mediatek,mt6795-smi-larb", .data = &mtk_smi_larb_mt8173},
+ 	{.compatible = "mediatek,mt6893-smi-larb", .data = &mtk_smi_larb_mt6893},
++	/* mediatek,mt6899-smi-larb: binding only, not registered;
++	 * larb count/IDs, OSTD table and MMU-enable offset are
++	 * unmeasured (mt6899 dtsi absent from RAG). Fail closed.
++	 */
+ 	{.compatible = "mediatek,mt8167-smi-larb", .data = &mtk_smi_larb_mt8167},
+ 	{.compatible = "mediatek,mt8173-smi-larb", .data = &mtk_smi_larb_mt8173},
+ 	{.compatible = "mediatek,mt8183-smi-larb", .data = &mtk_smi_larb_mt8183},
+@@ -846,6 +850,10 @@ static const struct of_device_id mtk_smi_common_of_ids[] = {
+ 	{.compatible = "mediatek,mt6779-smi-common", .data = &mtk_smi_common_mt6779},
+ 	{.compatible = "mediatek,mt6795-smi-common", .data = &mtk_smi_common_mt6795},
+ 	{.compatible = "mediatek,mt6893-smi-common", .data = &mtk_smi_common_mt6893},
++	/* mediatek,mt6899-smi-common: binding only, not registered;
++	 * common/sub-common hierarchy and GALS clocks unmeasured.
++	 * Fail closed until vendor DT extraction.
++	 */
+ 	{.compatible = "mediatek,mt8167-smi-common", .data = &mtk_smi_common_gen2},
+ 	{.compatible = "mediatek,mt8173-smi-common", .data = &mtk_smi_common_gen2},
+ 	{.compatible = "mediatek,mt8183-smi-common", .data = &mtk_smi_common_mt8183},

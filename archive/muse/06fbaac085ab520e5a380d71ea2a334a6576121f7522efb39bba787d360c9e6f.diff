@@ -1,0 +1,96 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index ec3a27423aad244d8cc04ec50821091521b18fb6..892c45e86a482503f6ba2ff0b3c1551be7298f5e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -207,12 +207,48 @@ main_pmic: pmic@4 {
+ 			interrupt-controller;
+ 			#interrupt-cells = <2>;
+ 
++			/*
++			 * Stage 9B essential MT6363 regulators, vendor
++			 * mt6363.dtsi ranges/ramp/modes. Fail-closed:
++			 * bus and node disabled, no always-on/boot-on
++			 * (vendor vemc/vio18 always-on dropped), and no
++			 * reg base yet, so the upstream driver probe
++			 * fails closed until the base is measured.
++			 */
+ 			regulators {
+ 				compatible = "mediatek,mt6363-regulator";
+ 				status = "disabled";
+ 
+ 				mt6363_vemc: vemc {
+ 					regulator-name = "mt6363_vemc";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++				};
++
++				mt6363_vufs18: vufs18 {
++					regulator-name = "mt6363_vufs18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++				};
++
++				mt6363_vufs12: vufs12 {
++					regulator-name = "mt6363_vufs12";
++					regulator-min-microvolt = <550000>;
++					regulator-max-microvolt = <1850000>;
++					regulator-enable-ramp-delay = <280>;
++					regulator-allowed-modes = <0 2>;
++				};
++
++				mt6363_vio18: vio18 {
++					regulator-name = "mt6363_vio18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 			};
+ 		};
+@@ -224,16 +260,42 @@ second_pmic: second_pmic@5 {
+ 			interrupt-controller;
+ 			#interrupt-cells = <2>;
+ 
++			/*
++			 * Stage 9B MT6368 regulators, vendor
++			 * mt6368.dtsi ranges/ramp/modes. No upstream
++			 * driver yet: labels/constraints only, node
++			 * and bus disabled, no always-on/boot-on.
++			 * Vgpu is not an MT6363/MT6368 regulator in
++			 * the vendor tree (mt6366 buck_vgpu, not
++			 * included by mt6899.dts), so no vgpu node
++			 * is invented here.
++			 */
+ 			regulators {
+ 				compatible = "mediatek,mt6368-regulator";
+ 				status = "disabled";
+ 
++				mt6368_vaud18: vaud18 {
++					regulator-name = "mt6368_vaud18";
++					regulator-min-microvolt = <600000>;
++					regulator-max-microvolt = <2100000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
++				};
++
+ 				mt6368_vio28: vio28 {
+ 					regulator-name = "mt6368_vio28";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 
+ 				mt6368_vibr: vibr {
+ 					regulator-name = "mt6368_vibr";
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <3500000>;
++					regulator-enable-ramp-delay = <680>;
++					regulator-allowed-modes = <0 2>;
+ 				};
+ 			};
+ 		};

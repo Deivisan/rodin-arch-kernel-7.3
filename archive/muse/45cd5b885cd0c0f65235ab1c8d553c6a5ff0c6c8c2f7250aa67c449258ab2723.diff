@@ -1,0 +1,39 @@
+diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+index b8ff7145f16091d0ffe33e26c7d2affca4b7b680..32abd30abe043e40d6660f356c323de4b7a81f24 100644
+--- a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
++++ b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
+@@ -32,10 +32,10 @@ properties:
+           - const: mediatek,mt8173-gce
+ 
+   "#mbox-cells":
+-    const: 2
+     description:
+       The first cell describes the Thread ID of the GCE,
+-      the second cell describes the priority of the GCE thread
++      the second cell describes the priority of the GCE thread.
++      MT6899 vendor nodes declare a third cell.
+ 
+   reg:
+     maxItems: 1
+@@ -61,6 +61,21 @@ required:
+   - interrupts
+   - clocks
+ 
++allOf:
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,mt6899-gce
++    then:
++      properties:
++        "#mbox-cells":
++          const: 3
++    else:
++      properties:
++        "#mbox-cells":
++          const: 2
++
+ additionalProperties: false
+ 
+ examples:

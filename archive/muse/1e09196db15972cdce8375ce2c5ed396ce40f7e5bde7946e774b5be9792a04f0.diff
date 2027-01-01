@@ -1,0 +1,21 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 9ab1cd102dc56afbaa3ad10fbe21de2db87cc08d..ca6fc5f3962cb99252dd6107545f7a606c3ef889 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -280,3 +280,16 @@ CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
+ CONFIG_SECURITY_DMESG_RESTRICT=y
+ CONFIG_IO_STRICT_DEVMEM=y
+ # CONFIG_LEGACY_TIOCSTI is not set
++
++# --- Stage14 II3: pstore inerte (HH60 fragment, ordem HH65 passo 1) ---
++# Sem no compatible="ramoops" no DTS nenhum backend registra e
++# nada escreve na area vendor pmsg@6ec00000 (HH48). =y, nao =m:
++# panic/oops cedo, antes de modulo, precisa registrar. COMPRESS
++# explicito p/ reprodutibilidade (ja era default y). FTRACE fora
++# (sem FUNCTION_TRACER), BLK fora (particao nao medida). Enable
++# real (no ramoops + sizes) so pos DT vivo + OK Deivison.
++CONFIG_PSTORE=y
++CONFIG_PSTORE_COMPRESS=y
++CONFIG_PSTORE_CONSOLE=y
++CONFIG_PSTORE_PMSG=y
++CONFIG_PSTORE_RAM=y

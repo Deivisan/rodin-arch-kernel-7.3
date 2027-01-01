@@ -1,0 +1,498 @@
+diff --git a/drivers/spmi/spmi-mtk-pmif.c b/drivers/spmi/spmi-mtk-pmif.c
+index 3eed92774f39f9d8584ce41dd599ae84f57da3e0..938f9f4849dcc1fba56e71068350ab35c055208f 100644
+--- a/drivers/spmi/spmi-mtk-pmif.c
++++ b/drivers/spmi/spmi-mtk-pmif.c
+@@ -58,9 +58,15 @@ struct pmif_data {
+ struct pmif_bus {
+ 	void __iomem	*base;
+ 	void __iomem	*spmimst_base;
++	/* MT6899 second master (pmif-m2/spmimst-m2), if declared */
++	void __iomem	*base_m2;
++	void __iomem	*spmimst_base_m2;
+ 	struct spmi_controller *ctrl;
+ 	struct irq_domain *dom;
+ 	int irq;
++	int irq_m2;
++	/* USIDs routed to pmif-m2 (vendor spmi-dev-mask); rest to base */
++	u16 sid_mask_m2;
+ 	struct clk_bulk_data clks[PMIF_MAX_CLKS];
+ 	size_t nclks;
+ 	u8 irq_min_sid;
+@@ -289,33 +295,56 @@ static inline struct pmif *to_mtk_pmif(struct spmi_controller *ctrl)
+ 	return dev_get_drvdata(ctrl->dev.parent);
+ }
+ 
+-static u32 pmif_readl(struct pmif *arb, struct pmif_bus *pbus, enum pmif_regs reg)
++static u32 pmif_readl(struct pmif *arb, void __iomem *base,
++		      enum pmif_regs reg)
+ {
+-	return readl(pbus->base + arb->data->regs[reg]);
++	return readl(base + arb->data->regs[reg]);
+ }
+ 
+-static void pmif_writel(struct pmif *arb, struct pmif_bus *pbus,
++static void pmif_writel(struct pmif *arb, void __iomem *base,
+ 			u32 val, enum pmif_regs reg)
+ {
+-	writel(val, pbus->base + arb->data->regs[reg]);
++	writel(val, base + arb->data->regs[reg]);
+ }
+ 
+-static u32 mtk_spmi_readl(struct pmif *arb, struct pmif_bus *pbus, enum spmi_regs reg)
++static u32 mtk_spmi_readl(struct pmif *arb, void __iomem *spmimst_base,
++			  enum spmi_regs reg)
+ {
+-	return readl(pbus->spmimst_base + arb->data->spmimst_regs[reg]);
++	return readl(spmimst_base + arb->data->spmimst_regs[reg]);
+ }
+ 
+-static void mtk_spmi_writel(struct pmif *arb, struct pmif_bus *pbus,
++static void mtk_spmi_writel(struct pmif *arb, void __iomem *spmimst_base,
+ 			    u32 val, enum spmi_regs reg)
+ {
+-	writel(val, pbus->spmimst_base + arb->data->spmimst_regs[reg]);
++	writel(val, spmimst_base + arb->data->spmimst_regs[reg]);
+ }
+ 
+-static bool pmif_is_fsm_vldclr(struct pmif *arb, struct pmif_bus *pbus)
++/*
++ * USID -> master routing, measured in the vendor driver
++ * (spmi-mtk-pmif-core.c spmi_dev_parse() and probe base order
++ * pmif, pmif-m2, pmif-p): spmi-dev-mask bit <sid> set selects
++ * pmif-m2, clear selects the first pmif. No SID ever selects
++ * pmif-p from the AP, so that pair is never mapped here.
++ */
++static void __iomem *pmif_sid_base(struct pmif_bus *pbus, u8 sid)
++{
++	if (pbus->sid_mask_m2 & (1U << sid))
++		return pbus->base_m2;
++	return pbus->base;
++}
++
++static void __iomem *spmimst_sid_base(struct pmif_bus *pbus, u8 sid)
++{
++	if (pbus->sid_mask_m2 & (1U << sid))
++		return pbus->spmimst_base_m2;
++	return pbus->spmimst_base;
++}
++
++static bool pmif_is_fsm_vldclr(struct pmif *arb, void __iomem *base)
+ {
+ 	u32 reg_rdata;
+ 
+-	reg_rdata = pmif_readl(arb, pbus, arb->chan.ch_sta);
++	reg_rdata = pmif_readl(arb, base, arb->chan.ch_sta);
+ 
+ 	return GET_SWINF(reg_rdata) == SWINF_WFVLDCLR;
+ }
+@@ -324,6 +353,7 @@ static int pmif_arb_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid)
+ {
+ 	struct pmif_bus *pbus = spmi_controller_get_drvdata(ctrl);
+ 	struct pmif *arb = to_mtk_pmif(ctrl);
++	void __iomem *spmimst_base;
+ 	u32 rdata, cmd;
+ 	int ret;
+ 
+@@ -331,10 +361,15 @@ static int pmif_arb_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid)
+ 	if (opc < SPMI_CMD_RESET || opc > SPMI_CMD_WAKEUP)
+ 		return -EINVAL;
+ 
++	spmimst_base = spmimst_sid_base(pbus, sid);
++	if (!spmimst_base)
++		return -ENODEV;
++
+ 	cmd = opc - SPMI_CMD_RESET;
+ 
+-	mtk_spmi_writel(arb, pbus, (cmd << 0x4) | sid, SPMI_OP_ST_CTRL);
+-	ret = readl_poll_timeout_atomic(pbus->spmimst_base + arb->data->spmimst_regs[SPMI_OP_ST_STA],
++	mtk_spmi_writel(arb, spmimst_base, (cmd << 0x4) | sid,
++			SPMI_OP_ST_CTRL);
++	ret = readl_poll_timeout_atomic(spmimst_base + arb->data->spmimst_regs[SPMI_OP_ST_STA],
+ 					rdata, (rdata & SPMI_OP_ST_BUSY) == SPMI_OP_ST_BUSY,
+ 					PMIF_DELAY_US, PMIF_TIMEOUT_US);
+ 	if (ret < 0)
+@@ -349,6 +384,7 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 	struct pmif_bus *pbus = spmi_controller_get_drvdata(ctrl);
+ 	struct pmif *arb = to_mtk_pmif(ctrl);
+ 	struct ch_reg *inf_reg;
++	void __iomem *base;
+ 	int ret;
+ 	u8 retry = 0;
+ 	u32 data, cmd;
+@@ -360,6 +396,10 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 		return -EINVAL;
+ 	}
+ 
++	base = pmif_sid_base(pbus, sid);
++	if (!base)
++		return -ENODEV;
++
+ 	if (len > 4) {
+ 		dev_err(&ctrl->dev, "pmif supports 1..4 bytes per trans, but:%zu requested", len);
+ 		return -EINVAL;
+@@ -375,13 +415,13 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 	raw_spin_lock_irqsave(&pbus->lock, flags);
+ 	/* Wait for Software Interface FSM state to be IDLE. */
+ 	inf_reg = &arb->chan;
+-	ret = readl_poll_timeout_atomic(pbus->base + arb->data->regs[inf_reg->ch_sta],
++	ret = readl_poll_timeout_atomic(base + arb->data->regs[inf_reg->ch_sta],
+ 					data, GET_SWINF(data) == SWINF_IDLE,
+ 					PMIF_DELAY_US, PMIF_TIMEOUT_US);
+ 	if (ret < 0) {
+ 		/* set channel ready if the data has transferred */
+-		if (pmif_is_fsm_vldclr(arb, pbus))
+-			pmif_writel(arb, pbus, 1, inf_reg->ch_rdy);
++		if (pmif_is_fsm_vldclr(arb, base))
++			pmif_writel(arb, base, 1, inf_reg->ch_rdy);
+ 		raw_spin_unlock_irqrestore(&pbus->lock, flags);
+ 		dev_err(&ctrl->dev, "failed to wait for SWINF_IDLE\n");
+ 		return ret;
+@@ -390,7 +430,7 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 	cmd = (opc << 30) | (sid << 24) | ((len - 1) << 16) | addr;
+ 	do {
+ 		/* Send the command. */
+-		pmif_writel(arb, pbus, cmd, inf_reg->ch_send);
++		pmif_writel(arb, base, cmd, inf_reg->ch_send);
+ 
+ 		/*
+ 		 * Wait for Software Interface FSM state to be WFVLDCLR or to
+@@ -400,7 +440,7 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 		 * If error or timeout, retry for a maximum of 3 times as a
+ 		 * workaround for an hardware issue.
+ 		 */
+-		ret = readl_poll_timeout_atomic(pbus->base + arb->data->regs[inf_reg->ch_sta],
++		ret = readl_poll_timeout_atomic(base + arb->data->regs[inf_reg->ch_sta],
+ 						data,
+ 						GET_SWINF(data) == SWINF_WFVLDCLR ||
+ 						GET_SWINFERR(data),
+@@ -422,8 +462,8 @@ static int pmif_spmi_read_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 		return ret;
+ 	}
+ 
+-	data = pmif_readl(arb, pbus, inf_reg->rdata);
+-	pmif_writel(arb, pbus, 1, inf_reg->ch_rdy);
++	data = pmif_readl(arb, base, inf_reg->rdata);
++	pmif_writel(arb, base, 1, inf_reg->ch_rdy);
+ 	raw_spin_unlock_irqrestore(&pbus->lock, flags);
+ 
+ 	memcpy(buf, &data, len);
+@@ -437,6 +477,7 @@ static int pmif_spmi_write_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 	struct pmif_bus *pbus = spmi_controller_get_drvdata(ctrl);
+ 	struct pmif *arb = to_mtk_pmif(ctrl);
+ 	struct ch_reg *inf_reg;
++	void __iomem *base;
+ 	int ret;
+ 	u32 data, wdata, cmd;
+ 	unsigned long flags;
+@@ -447,6 +488,10 @@ static int pmif_spmi_write_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 		return -EINVAL;
+ 	}
+ 
++	base = pmif_sid_base(pbus, sid);
++	if (!base)
++		return -ENODEV;
++
+ 	if (len > 4) {
+ 		dev_err(&ctrl->dev, "pmif supports 1..4 bytes per trans, but:%zu requested", len);
+ 
+@@ -469,23 +514,23 @@ static int pmif_spmi_write_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid,
+ 	raw_spin_lock_irqsave(&pbus->lock, flags);
+ 	/* Wait for Software Interface FSM state to be IDLE. */
+ 	inf_reg = &arb->chan;
+-	ret = readl_poll_timeout_atomic(pbus->base + arb->data->regs[inf_reg->ch_sta],
++	ret = readl_poll_timeout_atomic(base + arb->data->regs[inf_reg->ch_sta],
+ 					data, GET_SWINF(data) == SWINF_IDLE,
+ 					PMIF_DELAY_US, PMIF_TIMEOUT_US);
+ 	if (ret < 0) {
+ 		/* set channel ready if the data has transferred */
+-		if (pmif_is_fsm_vldclr(arb, pbus))
+-			pmif_writel(arb, pbus, 1, inf_reg->ch_rdy);
++		if (pmif_is_fsm_vldclr(arb, base))
++			pmif_writel(arb, base, 1, inf_reg->ch_rdy);
+ 		raw_spin_unlock_irqrestore(&pbus->lock, flags);
+ 		dev_err(&ctrl->dev, "failed to wait for SWINF_IDLE\n");
+ 		return ret;
+ 	}
+ 
+-	pmif_writel(arb, pbus, wdata, inf_reg->wdata);
++	pmif_writel(arb, base, wdata, inf_reg->wdata);
+ 
+ 	/* Send the command. */
+ 	cmd = (opc << 30) | BIT(29) | (sid << 24) | ((len - 1) << 16) | addr;
+-	pmif_writel(arb, pbus, cmd, inf_reg->ch_send);
++	pmif_writel(arb, base, cmd, inf_reg->ch_send);
+ 	raw_spin_unlock_irqrestore(&pbus->lock, flags);
+ 
+ 	return 0;
+@@ -496,9 +541,10 @@ static void mtk_spmi_handle_chained_irq(struct irq_desc *desc)
+ 	struct pmif_bus *pbus = irq_desc_get_handler_data(desc);
+ 	struct irq_chip *chip = irq_desc_get_chip(desc);
+ 	struct pmif *arb = to_mtk_pmif(pbus->ctrl);
++	void __iomem *spmimst_bases[2];
+ 	u8 regidx_min, regidx_max;
+ 	bool irq_handled = false;
+-	unsigned int i;
++	unsigned int i, m;
+ 
+ 	regidx_min = pbus->irq_min_sid / 4;
+ 	regidx_min += SPMI_SLV_3_0_EINT;
+@@ -506,24 +552,43 @@ static void mtk_spmi_handle_chained_irq(struct irq_desc *desc)
+ 	regidx_max = pbus->irq_max_sid / 4;
+ 	regidx_max += SPMI_SLV_3_0_EINT;
+ 
++	/*
++	 * One RCS domain, up to two parents (rcs_irq, rcs_irq_m2):
++	 * poll the EINT status of both routed masters, like the
++	 * vendor handler. pmif-p is not polled: it has no RCS parent
++	 * in the vendor node and no USID routes to it from the AP.
++	 */
++	spmimst_bases[0] = pbus->spmimst_base;
++	spmimst_bases[1] = pbus->spmimst_base_m2;
++
+ 	chained_irq_enter(chip, desc);
+ 
+-	for (i = regidx_min; i <= regidx_max; i++) {
+-		u32 val = mtk_spmi_readl(arb, pbus, i);
++	for (m = 0; m < ARRAY_SIZE(spmimst_bases); m++) {
++		if (!spmimst_bases[m])
++			continue;
+ 
+-		while (val) {
+-			u8 bit = __ffs(val);
+-			u8 bank = bit / 7;
+-			u8 sid = ((i - SPMI_SLV_3_0_EINT) * 4) + bank;
++		for (i = regidx_min; i <= regidx_max; i++) {
++			u32 val = mtk_spmi_readl(arb, spmimst_bases[m], i);
+ 
+-			val &= ~(PMIF_RCS_IRQ_MASK << (8 * bank));
++			while (val) {
++				u8 bit = __ffs(val);
++				u8 bank = bit / 7;
++				u8 sid = ((i - SPMI_SLV_3_0_EINT) * 4) + bank;
+ 
+-			/* Check if IRQs for this SID are enabled */
+-			if (!(pbus->irq_en & BIT(sid)))
+-				continue;
++				val &= ~(PMIF_RCS_IRQ_MASK << (8 * bank));
++
++				/* Only the master routing this SID owns it */
++				if (spmimst_sid_base(pbus, sid) !=
++				    spmimst_bases[m])
++					continue;
++
++				/* Check if IRQs for this SID are enabled */
++				if (!(pbus->irq_en & BIT(sid)))
++					continue;
+ 
+-			generic_handle_domain_irq_safe(pbus->dom, sid);
+-			irq_handled = true;
++				generic_handle_domain_irq_safe(pbus->dom, sid);
++				irq_handled = true;
++			}
+ 		}
+ 	}
+ 
+@@ -544,7 +609,9 @@ static void mtk_spmi_rcs_irq_eoi(struct irq_data *d)
+ 	reg = SPMI_SLV_3_0_EINT + d->hwirq / 4;
+ 	shift = (irq % 4) * 8;
+ 
+-	mtk_spmi_writel(arb, pbus, PMIF_RCS_IRQ_MASK << shift, reg);
++	/* Clear on the master routing this SID (main or pmif-m2) */
++	mtk_spmi_writel(arb, spmimst_sid_base(pbus, irq),
++			PMIF_RCS_IRQ_MASK << shift, reg);
+ }
+ 
+ static void mtk_spmi_rcs_irq_enable(struct irq_data *d)
+@@ -566,8 +633,13 @@ static void mtk_spmi_rcs_irq_disable(struct irq_data *d)
+ static int mtk_spmi_rcs_irq_set_wake(struct irq_data *d, unsigned int on)
+ {
+ 	struct pmif_bus *pbus = irq_data_get_irq_chip_data(d);
++	int ret;
++
++	ret = irq_set_irq_wake(pbus->irq, on);
++	if (ret || pbus->irq_m2 <= 0)
++		return ret;
+ 
+-	return irq_set_irq_wake(pbus->irq, on);
++	return irq_set_irq_wake(pbus->irq_m2, on);
+ }
+ 
+ static const struct irq_chip mtk_spmi_rcs_irq_chip = {
+@@ -674,30 +746,39 @@ static const struct pmif_data mt8196_pmif_arb = {
+  * entries of the upstream mt8195_spmi_regs equal mt6853_spmi_regs, so the
+  * MT8195/MT8196 register maps are reused here.
+  *
+- * Unlike mt8196_pmif_arb, spmi_ver and num_spmi_buses stay 0: the vendor
++ * Unlike mt8196_pmif_arb, num_spmi_buses stays 0: the vendor
+  * MT6899 node is a flat controller (PMIC children directly under it, 6 reg
+  * ranges), not the MT8196 arbiter with "spmi@..." child buses.
++ * spmi_ver = 2 enables the RCS domain on that flat node.
++ *
++ * USID -> master, measured in the vendor driver
++ * (spmi-mtk-pmif-core.c): spmi_dev_parse() sets path 1 for USIDs
++ * with a spmi-dev-mask bit, path 0 otherwise, and probe fills the
++ * base arrays in pmif, pmif-m2, pmif-p order, so path 1 is
++ * pmif-m2 (the vendor "path p" comment predates the third pair)
++ * and no USID ever selects pmif-p. Rodin mask 0x1000 routes only
++ * USID 12 to pmif-m2/spmimst-m2 (0x1c020000/0x1cc01800); MT6363
++ * USID 4, MT6368 USID 5 and nack-list USIDs 6, 7, 8, 9 route to
++ * pmif/spmimst (0x1cc04000/0x1cc01000). pmif-p/spmimst-p
++ * (0x1c014000/0x1cc08000) is declared but never mapped or touched.
++ * Probe fails closed if pmif-m2 is declared without spmi-dev-mask.
++ *
++ * RCS IRQ: vendor names are "rcs_irq" (pinctrl GPIO253) and
++ * "rcs_irq_m2" (GPIO255), plus pmif/nack GIC SPIs per master, and
++ * there is no "rcs_irq_p". Both parents feed the single RCS
++ * domain (vendor registers the domain twice, overwriting it, with
++ * one handler polling every spmimst EINT bank; hwirq is the USID).
+  *
+- * RFC / Stage 2, still to verify on hardware:
+- * - clocks: upstream requires "pmif_sys_ck", "pmif_tmr_ck" and
+- *   "spmimst_clk_mux"; the vendor MT6899 node declares no clocks, and the
+- *   vendor driver only requests them when caps == 1.
+- * - RCS IRQ: upstream looks up interrupt-names "rcs" on an SPMI 2.0 bus;
+- *   the vendor node names them "rcs_irq" (pinctrl GPIO253) and
+- *   "rcs_irq_m2" (GPIO255), plus pmif/nack GIC SPIs per master, and
+- *   has no "rcs_irq_p". With spmi_ver = 0 the RCS domain is not
+- *   registered, so PMIC interrupts do not arrive.
+- * - triple master: vendor reg ranges are pmif/spmimst (0x1cc04000/
+- *   0x1cc01000), pmif-m2/spmimst-m2 (0x1c020000/0x1cc01800) and
+- *   pmif-p/spmimst-p (0x1c014000/0x1cc08000). Only the first pair
+- *   is mapped; probe refuses a node declaring m2/p (fail-closed)
+- *   instead of silently dropping the PMICs behind those masters
+- *   (MT6363 USID 4, MT6368 USID 5, master map unmeasured).
++ * Still to verify on hardware: clocks (vendor node declares none
++ * and the vendor driver only requests them when caps == 1, here
++ * caps = 2), pinctrl/GIC parents, and the whole bus, which stays
++ * disabled in the rodin DTS.
+  */
+ static const struct pmif_data mt6899_pmif_arb = {
+ 	.regs = mt8195_regs,
+ 	.spmimst_regs = mt8195_spmi_regs,
+ 	.soc_chan = 2,
++	.spmi_ver = 2,
+ };
+ 
+ static int mtk_spmi_irq_init(struct device_node *node,
+@@ -714,17 +795,30 @@ static int mtk_spmi_irq_init(struct device_node *node,
+ 	}
+ 
+ 	pbus->irq = of_irq_get_byname(node, "rcs");
++	if (pbus->irq <= 0)
++		/* MT6899 vendor name for the same RCS parent */
++		pbus->irq = of_irq_get_byname(node, "rcs_irq");
+ 	if (pbus->irq <= 0)
+ 		return pbus->irq ? : -ENXIO;
+ 
++	if (pbus->spmimst_base_m2) {
++		pbus->irq_m2 = of_irq_get_byname(node, "rcs_irq_m2");
++		if (pbus->irq_m2 <= 0)
++			return pbus->irq_m2 ? : -ENXIO;
++	}
++
+ 	pbus->dom = irq_domain_create_tree(of_fwnode_handle(node),
+ 					   &mtk_spmi_rcs_irq_domain_ops, pbus);
+ 	if (!pbus->dom)
+ 		return -ENOMEM;
+ 
+ 	/* Clear possible unhandled interrupts coming from bootloader SPMI init */
+-	for (i = SPMI_SLV_3_0_EINT; i <= SPMI_SLV_F_C_EINT; i++)
+-		mtk_spmi_writel(arb, pbus, GENMASK(31, 0), i);
++	for (i = SPMI_SLV_3_0_EINT; i <= SPMI_SLV_F_C_EINT; i++) {
++		mtk_spmi_writel(arb, pbus->spmimst_base, GENMASK(31, 0), i);
++		if (pbus->spmimst_base_m2)
++			mtk_spmi_writel(arb, pbus->spmimst_base_m2,
++					GENMASK(31, 0), i);
++	}
+ 
+ 	return 0;
+ }
+@@ -735,6 +829,8 @@ static void mtk_spmi_irq_remove(struct pmif_bus *pbus)
+ 		return;
+ 
+ 	irq_set_chained_handler_and_data(pbus->irq, NULL, NULL);
++	if (pbus->irq_m2 > 0)
++		irq_set_chained_handler_and_data(pbus->irq_m2, NULL, NULL);
+ 	irq_domain_remove(pbus->dom);
+ }
+ 
+@@ -762,16 +858,6 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	pbus = spmi_controller_get_drvdata(ctrl);
+ 	pbus->ctrl = ctrl;
+ 
+-	/*
+-	 * Fail closed on multi-master nodes (MT6899 pmif-m2/pmif-p):
+-	 * mapping only the first pmif/spmimst pair would silently
+-	 * drop every PMIC behind the other masters.
+-	 */
+-	if (of_property_match_string(node, "reg-names", "pmif-m2") >= 0 ||
+-	    of_property_match_string(node, "reg-names", "pmif-p") >= 0)
+-		return dev_err_probe(&pdev->dev, -EOPNOTSUPP,
+-				     "pmif-m2/pmif-p masters not supported\n");
+-
+ 	idx = of_property_match_string(node, "reg-names", "pmif");
+ 	if (idx < 0)
+ 		return -EINVAL;
+@@ -788,6 +874,44 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	if (IS_ERR(pbus->spmimst_base))
+ 		return PTR_ERR(pbus->spmimst_base);
+ 
++	/*
++	 * MT6899 second master: map pmif-m2/spmimst-m2 and route
++	 * USIDs by spmi-dev-mask. Fail closed without the mask
++	 * instead of guessing which PMIC sits behind which master.
++	 * pmif-p/spmimst-p, if declared, is deliberately not mapped:
++	 * no USID routes to it from the AP (see mt6899_pmif_arb).
++	 */
++	idx = of_property_match_string(node, "reg-names", "pmif-m2");
++	if (idx >= 0) {
++		u32 mask;
++
++		if (of_property_read_u32(node, "spmi-dev-mask", &mask))
++			return dev_err_probe(&pdev->dev, -EINVAL,
++					     "pmif-m2 without spmi-dev-mask\n");
++		if (mask & ~0xffffU)
++			return dev_err_probe(&pdev->dev, -EINVAL,
++					     "spmi-dev-mask out of range\n");
++		pbus->sid_mask_m2 = mask;
++
++		pbus->base_m2 = devm_of_iomap(&pdev->dev, node, idx, NULL);
++		if (IS_ERR(pbus->base_m2))
++			return PTR_ERR(pbus->base_m2);
++
++		idx = of_property_match_string(node, "reg-names",
++					       "spmimst-m2");
++		if (idx < 0)
++			return dev_err_probe(&pdev->dev, -EINVAL,
++					     "pmif-m2 without spmimst-m2\n");
++
++		pbus->spmimst_base_m2 = devm_of_iomap(&pdev->dev, node,
++						      idx, NULL);
++		if (IS_ERR(pbus->spmimst_base_m2))
++			return PTR_ERR(pbus->spmimst_base_m2);
++	} else if (of_property_present(node, "spmi-dev-mask")) {
++		return dev_err_probe(&pdev->dev, -EINVAL,
++				     "spmi-dev-mask without pmif-m2\n");
++	}
++
+ 	pbus->nclks = ARRAY_SIZE(pmif_clock_names);
+ 	for (i = 0; i < pbus->nclks; i++) {
+ 		pbus->clks[i].id = pmif_clock_names[i];
+@@ -828,8 +952,15 @@ static int mtk_spmi_bus_probe(struct platform_device *pdev,
+ 	if (err)
+ 		goto err_remove_irq;
+ 
+-	if (pbus->dom)
+-		irq_set_chained_handler_and_data(pbus->irq, mtk_spmi_handle_chained_irq, pbus);
++	if (pbus->dom) {
++		irq_set_chained_handler_and_data(pbus->irq,
++						 mtk_spmi_handle_chained_irq,
++						 pbus);
++		if (pbus->irq_m2 > 0)
++			irq_set_chained_handler_and_data(pbus->irq_m2,
++							 mtk_spmi_handle_chained_irq,
++							 pbus);
++	}
+ 
+ 	return 0;
+ 

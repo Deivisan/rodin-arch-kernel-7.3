@@ -1,0 +1,67 @@
+diff --git a/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml b/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a565f36dbcad11226316c68ab5b417ba538f977f
+--- /dev/null
++++ b/Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml
+@@ -0,0 +1,48 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/regulator/mediatek,mt6368-regulator.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6368 PMIC Regulators
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  The MT6368 is the second SPMI PMIC (USID 5) on MT6899
++  platforms such as rodin. Only the essential regulators
++  measured in the vendor mt6368.dtsi are described here;
++  there is no upstream driver yet, so nodes stay disabled.
++  No regulator named vgpu exists in the vendor tree.
++
++properties:
++  compatible:
++    const: mediatek,mt6368-regulator
++
++patternProperties:
++  "^vbuck[1-6]$":
++    $ref: regulator.yaml#
++    unevaluatedProperties: false
++
++  "^(vaud18|vio28|vibr)$":
++    $ref: regulator.yaml#
++    unevaluatedProperties: false
++
++required:
++  - compatible
++
++additionalProperties: false
++
++examples:
++  - |
++    regulators {
++        compatible = "mediatek,mt6368-regulator";
++        status = "disabled";
++
++        vio28 {
++            regulator-name = "mt6368_vio28";
++            regulator-min-microvolt = <1200000>;
++            regulator-max-microvolt = <3500000>;
++        };
++    };
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 0b0d9ba16899dea75803602b5725b63be7428c9e..06b38157daae169cdd82287d9f88ff1ec7d8fa15 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30252,3 +30252,8 @@ MEDIATEK MT6899 RODIN BOARD
+ M:	Deivinho (Muse) <author@example.invalid>
+ S:	Maintained
+ F:	arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++
++MEDIATEK MT6368 REGULATOR
++M:	Deivinho (Muse) <author@example.invalid>
++S:	Maintained
++F:	Documentation/devicetree/bindings/regulator/mediatek,mt6368-regulator.yaml

@@ -1,0 +1,41 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index c6b43245f309013bef4e7e8a40ffbf91302bb515..f51851bb9eae498128271c4ef2539f03e15c6c38 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -289,15 +289,16 @@ mm-ccu-reserved@80000000 {
+ 			reg = <0x0 0x80000000 0x0 0x100000>;
+ 			no-map;
+ 		};
+-		consys-emi-reserved@87e00000 {
++		consys_emi: consys-emi-reserved@87e00000 {
+ 			reg = <0x0 0x87e00000 0x0 0xd00000>;
+ 			no-map;
+ 		};
+-		shared-dma-pool-wifi-reserve-memory-dma@88b00000 {
++		wifi_pool: shared-dma-pool-wifi-reserve-memory-dma@88b00000 {
++			compatible = "shared-dma-pool";
+ 			reg = <0x0 0x88b00000 0x0 0x1400000>;
+ 			no-map;
+ 		};
+-		consys-scp-emi-reserved@89f00000 {
++		consys_scp_emi: consys-scp-emi-reserved@89f00000 {
+ 			reg = <0x0 0x89f00000 0x0 0x20000>;
+ 			no-map;
+ 		};
+@@ -953,6 +954,8 @@ consys: connectivity@18000000 {
+ 			<0 0x1803c000 0 0x34>,
+ 			<0 0x1803e000 0 0x34>;
+ 		mediatek,emi-size = <0x0c00000>;
++		memory-region = <&consys_emi &wifi_pool
++				 &consys_scp_emi>;
+ 		status = "disabled";
+ 	};
+ 	soc { compatible = "simple-bus"; #address-cells = <2>; #size-cells = <2>; ranges;
+@@ -1178,6 +1181,7 @@ gpu: gpu@13000000 {
+ 			reg = <0x0 0x13000000 0x0 0x480000>;
+ 			interrupts = <0 648 4>, <0 647 4>, <0 646 4>;
+ 			interrupt-names = "job", "mmu", "gpu";
++			#cooling-cells = <2>;
+ 			status = "disabled";
+ 		};
+ 	};

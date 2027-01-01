@@ -1,0 +1,39 @@
+diff --git a/drivers/phy/mediatek/phy-mtk-ufs.c b/drivers/phy/mediatek/phy-mtk-ufs.c
+index fc19e0fa8ed551bec19efeb64ce65d1a94addabd..38f5924a2792a9e1b934a67117fd213414d8634c 100644
+--- a/drivers/phy/mediatek/phy-mtk-ufs.c
++++ b/drivers/phy/mediatek/phy-mtk-ufs.c
+@@ -53,7 +53,13 @@ static int ufs_mtk_phy_clk_init(struct ufs_mtk_phy *phy)
+ 
+ 	clks[0].id = "unipro";
+ 	clks[1].id = "mp";
+-	return devm_clk_bulk_get(dev, UFSPHY_CLKS_CNT, clks);
++
++	/*
++	 * MT6899 declares no PHY clocks: the UFS host owns the
++	 * unipro/phy_sap gates. Treat missing clocks as NULL;
++	 * clk_bulk_prepare_enable() skips NULL entries.
++	 */
++	return devm_clk_bulk_get_optional(dev, UFSPHY_CLKS_CNT, clks);
+ }
+ 
+ static void ufs_mtk_phy_set_active(struct ufs_mtk_phy *phy)
+@@ -181,6 +187,7 @@ static int ufs_mtk_phy_probe(struct platform_device *pdev)
+ 
+ static const struct of_device_id ufs_mtk_phy_of_match[] = {
+ 	{.compatible = "mediatek,mt8183-ufsphy"},
++	{.compatible = "mediatek,mt6899-ufsphy"},
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, ufs_mtk_phy_of_match);
+diff --git a/drivers/ufs/host/ufs-mediatek.c b/drivers/ufs/host/ufs-mediatek.c
+index 4f5a396dd795fca81dcad9b95eb7f043d3d1d780..9bfc351127311bb648da0d5b45073a308f99d702 100644
+--- a/drivers/ufs/host/ufs-mediatek.c
++++ b/drivers/ufs/host/ufs-mediatek.c
+@@ -51,6 +51,7 @@ static const struct ufs_dev_quirk ufs_mtk_dev_fixups[] = {
+ static const struct of_device_id ufs_mtk_of_match[] = {
+ 	{ .compatible = "mediatek,mt8183-ufshci" },
+ 	{ .compatible = "mediatek,mt8195-ufshci" },
++	{ .compatible = "mediatek,mt6899-ufshci" },
+ 	{},
+ };
+ MODULE_DEVICE_TABLE(of, ufs_mtk_of_match);

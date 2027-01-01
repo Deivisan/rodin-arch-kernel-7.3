@@ -1,0 +1,67 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index bb0eaecd635cd5c219abae0524592ab739e4e2ac..aea0a9e84626ee30498a3db27c674bdcd8faf9bf 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -295,8 +295,15 @@ pmsg@6ec00000 {
+ 		reg = <0x0 0x112bb000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
+ 	vlp_cksys_clk: syscon@1c013000 { compatible = "mediatek,mt6899-vlp_cksys", "syscon";
+ 		reg = <0x0 0x1c013000 0x0 0x1000>; #clock-cells = <1>; status = "disabled"; };
++	/* Vendor mt6899.dts:1998: clocks peri_audio/adsp_ao =
++	 * topckgen 37/52. Domain ctrl regs unmeasured upstream:
++	 * no driver data registered, disabled. IDs in
++	 * dt-bindings/power/mt6899-power.h (vendor header).
++	 */
+ 	scpsys: power-controller@1c001000 { compatible = "mediatek,mt6899-scpsys", "syscon";
+ 		reg = <0x0 0x1c001000 0x0 0x1000>;
++		clocks = <&topckgen_clk 37>, <&topckgen_clk 52>;
++		clock-names = "peri_audio", "adsp_ao";
+ 		#power-domain-cells = <1>; status = "disabled"; };
+ 	/*
+ 	 * Pinctrl Stage 9 (DD4): 16 bases do comentario vendor
+@@ -396,6 +403,17 @@ main_pmic: pmic@4 {
+ 			reg = <4 0>; /* SPMI_USID, first pmif master */
+ 			interrupts = <4 0 4>; /* RCS, level high */
+ 
++			/* Upstream mt6359-auxadc already carries MT6363
++			 * channels/regs; vendor pmic_adc is this node.
++			 * Disabled with the SPMI bus (regmap via SPMI
++			 * parent, no reg base measured for regulators).
++			 */
++			auxadc {
++				compatible = "mediatek,mt6363-auxadc";
++				#io-channel-cells = <1>;
++				status = "disabled";
++			};
++
+ 			regulators {
+ 				compatible = "mediatek,mt6363-regulator";
+ 				status = "disabled";
+@@ -491,8 +509,18 @@ panel@0 {
+ 			status = "disabled";
+ 		};
+ 	};
+-	lvts: thermal-sensor {
++	/* Vendor mt6899.dts:4034: 4 regs, SPI 892/893/290/656,
++	 * 9 eFuse e_data cells (offsets 0x2d4-0x35c, parent efuse
++	 * node not yet ported, so nvmem-cells omitted). Driver
++	 * data (sensor map/calibration) unverified: disabled.
++	 */
++	lvts: lvts@10315000 {
+ 		compatible = "mediatek,mt6899-lvts";
++		reg = <0x0 0x10315000 0x0 0x1000>,
++		      <0x0 0x10316000 0x0 0x1000>,
++		      <0x0 0x19004000 0x0 0x1000>,
++		      <0x0 0x13ff0000 0x0 0x1000>;
++		interrupts = <0 892 4>, <0 893 4>, <0 290 4>, <0 656 4>;
+ 		#thermal-sensor-cells = <1>;
+ 		status = "disabled";
+ 	};
+@@ -631,6 +659,8 @@ ufsphy: ufsphy@112a0000 {
+ 			compatible = "mediatek,mt6899-ufsphy",
+ 				     "mediatek,mt8183-ufsphy";
+ 			#phy-cells = <0>;
++			/* vendor: mt8183-ufsphy, mphy-ver 1 (mt6899.dts:15729) */
++			mediatek,mphy-ver = <1>;
+ 			reg = <0x0 0x112a0000 0x0 0x10000>; status = "disabled"; };
+ 		ufshci: ufshci@112b0000 { compatible = "mediatek,mt6899-ufshci";
+ 			reg = <0x0 0x112b0000 0x0 0x2a00>; phys = <&ufsphy>;

@@ -1,0 +1,486 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Xiaomi POCO X7 Pro (rodin, MT6899) -- Linux 7.3 bring-up board DTS.
+ *
+ * NAO-FLASHABLE: offline dtc validation only, until gates G0-G5 close
+ * and Deivison explicitly authorises hardware work.  No flash, reboot,
+ * slot switch or UFS write.
+ *
+ * Scope of this lane: exactly one peripheral enabled, uart0 (vendor
+ * serial@11001000, GIC_SPI 761, mediatek,mt6577-uart -- the same
+ * compatible the 7.3 tree already binds in 8250_mtk.c, including its
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk and pio stay
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma, pericfg_ao_clk,
+ * watchdog and the spmi/mt6685_mfd/mt6685_rtc chain stay
+ * explicitly disabled below; every other SoC block is simply not
+ * described yet.  Do not flip any of them to "okay" without its driver
+ * ported and measured on the build-host build first.
+ * OF_EARLYCON_DECLARE).  uart1-uart3, apdma and pericfg_ao_clk stay
+ * explicitly disabled below; storage (mmc1, mmc2, ufsphy, ufshci and
+ * the ufscfg syscons, mt6899-storage.dtsi) is described but likewise
+ * explicitly disabled -- UFS is the boot storage and 7.3 must not
+ * touch it.  Every other SoC block is simply not described yet.  Do
+ * not flip any of them to "okay" without its driver ported and
+ * measured on the build-host build first.
+ *
+ * Memory: vendor mt6899.dts ships memory@40000000 = 1 GiB as a
+ * placeholder the bootloader patches with the real size (12 GiB on
+ * this unit).  Kept verbatim so nobody mistakes it for a measured
+ * map; a real boot must take the bootloader-patched node.
+ *
+ * Reserved memory: only the regions the vendor DTS itself declares
+ * are described below.  Regions the LK injects into the live DT at
+ * boot (SCP share, ATF/TEE, framebuffer) are deliberately NOT
+ * described here -- duplicating an LK-owned reservation with a
+ * guessed reg would double-reserve or, worse, reserve the wrong
+ * range.  See the reserved-memory node for the full rule.
+ */
+
+/dts-v1/;
+
+#include "mt6899.dtsi"
+/* mt6363 fragment references &spmi at root level: it must be
+ * included here, not inside the soc node of mt6899.dtsi
+ * (dtc syntax error, orch3-v3 DTB proof). Node disabled. */
+#include "mt6899-mt6363.dtsi"
+#include "mt6899-clocks.dtsi"
+#include "mt6899-storage.dtsi"
+#include "mt6899-camera.dtsi"
+#include "mt6899-gpio-eint.dtsi"
+#include "mt6899-i2c-spi.dtsi"
+#include "mt6899-usb.dtsi"
+#include "mt6899-fingerprint.dtsi"
+#include "mt6899-touch-goodix.dtsi"
+#include "mt6899-sensors.dtsi"
+#include "mt6899-charger-battery.dtsi"
+
+/ {
+	model = "Xiaomi POCO X7 Pro (rodin)";
+	compatible = "xiaomi,rodin", "mediatek,mt6899";
+
+	chosen {
+		bootargs = "earlycon=mtk8250,mmio32,0x11001000 console=ttyS0,921600n8";
+		stdout-path = "serial0:921600n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0 0x40000000 0 0x40000000>;
+	};
+
+	/*
+	 * Reserved memory -- vendor mt6899.dts:1358-1407 only.
+	 *
+	 * The vendor node (marked "TODO: add reserved memory node
+	 * here") has four dynamic size/alloc-ranges children and no
+	 * fixed reg.  All four are copied verbatim but disabled:
+	 *  - mkp would allocate at 0x40000000, the kernel load
+	 *    address, with no mkp driver ported to 7.3;
+	 *  - both dpmaif pools belong to the modem (CCCI), which
+	 *    has no driver and must stay off until HS1 is proven;
+	 *  - ssmr is a 256 MiB reusable CMA pool with no consumer
+	 *    described yet; enabling it would silently shrink
+	 *    usable RAM on a NAO-FLASHABLE bring-up DT.
+	 * A disabled reserved-memory child is skipped by the early
+	 * DT scan, so none of these allocate anything.
+	 *
+	 * NOT described, on purpose (no duplicating the LK): the
+	 * SCP share (mediatek,reserve-memory-scp_share), ATF/TEE
+	 * and the LK framebuffer (atag,videolfb) exist only in the
+	 * live DT the LK builds and patches at boot, together with
+	 * the real memory banks.  They have no reg in the vendor
+	 * DTS, so any address written here would be invented and
+	 * would collide with the LK-injected node.  Extract them
+	 * from an authorised live DT before describing any of
+	 * them; until then the LK copy is the only copy.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		mkp_mem: mkp-kernel-code-protection-memory {
+			compatible = "mkp-kernel-protection";
+			size = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0x10000>;
+			status = "disabled";
+		};
+
+		dpmaif_resv_cache_mem: ccci-dpmaif-cache-memory {
+			compatible = "mediatek,dpmaif-resv-cache-mem";
+			size = <0x0 0x00190000>;
+			alignment = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+			status = "disabled";
+		};
+
+		dpmaif_resv_nocache_mem: ccci-dpmaif-nocache-memory {
+			compatible = "mediatek,dpmaif-resv-nocache-mem";
+			no-map;
+			size = <0x0 0x0050000>;
+			alignment = <0x0 0x10000>;
+			alloc-ranges = <0x0 0x40000000 0x0 0xf0000000>;
+			status = "disabled";
+		};
+
+		ssmr_cma_mem: ssmr-reserved-cma-memory {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x0 0x10000000>;
+			alignment = <0x0 0x1000000>;
+			status = "disabled";
+		};
+
+		/*
+		 * The one fixed vendor reservation (mt6899.dts:
+		 * 1393-1407): Xiaomi bootmonitor_pmsg/mtdoops_pmsg
+		 * share 0x6ec00000/0x410000.  Reserved no-map with
+		 * no compatible, protecting the area without
+		 * claiming an unmeasured ramoops layout.  If an
+		 * authorised live DT shows the LK injecting an
+		 * equivalent pmsg/ramoops node at this address,
+		 * drop this static node instead of duplicating it.
+		 */
+		pmsg@6ec00000 {
+			reg = <0x0 0x6ec00000 0x0 0x410000>;
+			no-map;
+		};
+	};
+};
+
+/* The one and only enabled peripheral in this lane. */
+&uart0 {
+	status = "okay";
+};
+
+/* Explicitly off -- redundant with mt6899.dtsi on purpose, so a future
+ * board edit cannot silently inherit an enabled node. */
+&uart1 {
+	status = "disabled";
+};
+
+&uart2 {
+	status = "disabled";
+};
+
+&uart3 {
+	status = "disabled";
+};
+
+&apdma {
+	status = "disabled";
+};
+
+&pericfg_ao_clk {
+	status = "disabled";
+};
+
+&pio {
+	status = "disabled";
+};
+
+/*
+ * Display panel -- BLOCKED (series 0119-0122), status disabled.
+ *
+ * Vendor facts (kleaf-166-v2 rodin.dts, &dsi0): two O10 DSC panel
+ * candidates share the same wiring -- panel1@0
+ * "o10_42_02_0a_dsc_vdo,lcm" (reg 0, endpoint dsi_out) and panel2@1
+ * "o10_36_02_0b_dsc_vdo,lcm" (reg 1, endpoint dsi_out2); both
+ * pm-enable-gpios = <&pio 64 0>, reset-gpios = <&pio 41 0>,
+ * dvdd-gpios = <&pio 72 0>, mi,esd-err-irq-gpio = <&pio 122 0x2002>,
+ * vio18-supply = <&mt6368_vio28> (1.8 V), vibr30-supply =
+ * <&mt6368_vibr> (3.0 V), gate-ic = <4831>.  dsi0 itself is
+ * dsi@1420a000, compatible "mediatek,mt6899-dsi", GIC_SPI 488
+ * (0121).  Live 6.6 panel is 1220x2712 on DSI-1.
+ *
+ * Why disabled and why the phandles above are comments, not
+ * properties: 0119 (disp syscons mmsys0/mmsys1/ovlsys/hfrpsys),
+ * 0120 (mutex/ovl0-2l/dsc0 pipeline), 0121 (dsi0 clocks/phys/
+ * supplies) and 0122 (display gate) are PROPOSTO/BLOCKED -- no
+ * mt6899-dsi, mipi-dphy, disp pipeline, pio or mt6368 regulator
+ * driver is ported to 7.3 yet, so referencing those providers
+ * would not compile or would defer forever.  Only self-contained
+ * facts (compatible/reg/gate-ic/endpoint graph) are described.
+ *
+ * Flip to "okay" is BLOCKED until 0119-0122 land with drivers
+ * proven on the build-host build and Deivison explicitly
+ * authorises hardware work.  NAO-FLASHABLE.
+ */
+/ {
+	soc {
+		dsi0: dsi@1420a000 {
+			compatible = "mediatek,mt6899-dsi";
+			reg = <0 0x1420a000 0 0x1000>;
+			interrupts = <GIC_SPI 488 IRQ_TYPE_LEVEL_HIGH>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			rodin_42_02_0a_dsc_vdo: panel1@0 {
+				compatible = "o10_42_02_0a_dsc_vdo,lcm";
+				reg = <0>;
+				gate-ic = <4831>;
+				status = "disabled";
+
+				port {
+					panel_in1: endpoint {
+						remote-endpoint = <&dsi_out>;
+					};
+				};
+			};
+
+			rodin_36_02_0b_dsc_vdo: panel2@1 {
+				compatible = "o10_36_02_0b_dsc_vdo,lcm";
+				reg = <1>;
+				gate-ic = <4831>;
+				status = "disabled";
+
+				port {
+					panel_in2: endpoint {
+						remote-endpoint = <&dsi_out2>;
+					};
+				};
+			};
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+
+					dsi_out: endpoint {
+						remote-endpoint = <&panel_in1>;
+					};
+				};
+
+				port@1 {
+					reg = <1>;
+
+					dsi_out2: endpoint {
+						remote-endpoint = <&panel_in2>;
+					};
+				};
+			};
+		};
+	};
+};
+
+/* Audio stays off at board level too (lane Q): no DL0 playback and
+ * no FS19xx amp until Deivison re-authorises that path by name. */
+&afe_clk {
+	status = "disabled";
+};
+
+&afe {
+	status = "disabled";
+};
+
+&audio_sram {
+	status = "disabled";
+};
+
+&btcvsd_snd {
+	status = "disabled";
+};
+
+&sound {
+	status = "disabled";
+};
+
+&snd_audio_dsp {
+	status = "disabled";
+};
+
+/* Watchdog: described in mt6899.dtsi, never armed from here.  Vendor
+ * enables it implicitly (no status); that is deliberately not copied
+ * until handoff/timeout/nowayout/pet are proven. */
+&watchdog {
+	status = "disabled";
+};
+
+/* SPMI + MT6685 MFD + RTC chain: all off.  Vendor flips the RTC to
+ * "okay" at board level; not copied -- no SPMI/MFD/RTC driver in 7.3
+ * yet, and no RTC write (set_time/alarm/wakealarm) is authorised. */
+/* SPMI + MT6368 regulators: explicitly off (see mt6899.dtsi).
+ * Board constraints from vendor rodin.dts kept for the future
+ * port (panel vio18=1.8V via VIO28, vibr30=3.0V via VIBR);
+ * they constrain nothing while the PMIC is disabled. */
+&spmi {
+	status = "disabled";
+};
+
+&mt6685_mfd {
+	status = "disabled";
+};
+
+&mt6685_rtc {
+	status = "disabled";
+};
+
+/* RTC children: implicit-enabled no vendor; explicit off here too,
+ * so a future parent flip cannot probe fg/ext-32k by accident. */
+&fg_init {
+	status = "disabled";
+};
+
+&fg_soc {
+	status = "disabled";
+};
+
+&ext_32k {
+	status = "disabled";
+};
+
+&mt6368 {
+	status = "disabled";
+};
+
+&mt6368_vio28 {
+	regulator-min-microvolt = <1800000>;
+	regulator-max-microvolt = <1800000>;
+};
+
+&mt6368_vibr {
+	regulator-min-microvolt = <3000000>;
+	regulator-max-microvolt = <3000000>;
+};
+/* Storage explicitly off -- redundant with mt6899-storage.dtsi on
+ * purpose.  Verify with scripts/check-rodin-storage-disabled.sh. */
+&mmc1 {
+	status = "disabled";
+};
+
+&mmc2 {
+	status = "disabled";
+};
+
+&ufsphy {
+	status = "disabled";
+};
+
+&ufshci {
+	status = "disabled";
+};
+
+&ufscfg_ao_clk {
+	status = "disabled";
+};
+
+&ufscfg_pdn_clk {
+	status = "disabled";
+};
+
+/* Integrator v2 board overrides: redundant disabled on purpose,
+ * so no board edit can silently enable these lanes. NAO-FLASHABLE;
+ * no enroll, no modem start, no charging actuation, no DL0. */
+&i2c3 {
+	status = "disabled";
+};
+
+&nfc_nxp {
+	status = "disabled";
+};
+
+&spi3 {
+	status = "disabled";
+};
+
+&ese_p61 {
+	status = "disabled";
+};
+
+&xiaomi_fingerprint {
+	status = "disabled";
+};
+
+&goodix_fp {
+	status = "disabled";
+};
+
+&spi2 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&goodix_touch {
+	status = "disabled";
+};
+
+&gpu {
+	status = "disabled";
+};
+
+&mddriver {
+	status = "disabled";
+};
+
+&ccifdriver {
+	status = "disabled";
+};
+
+&dpmaif {
+	status = "disabled";
+};
+
+&i2c11 {
+	status = "disabled";
+};
+
+&aw21024_led {
+	status = "disabled";
+};
+
+&irtx_pwm {
+	status = "disabled";
+};
+
+&consys {
+	status = "disabled";
+};
+
+&wifi {
+	status = "disabled";
+};
+
+&bt {
+	status = "disabled";
+};
+
+&connfem {
+	status = "disabled";
+};
+
+&mt6375 {
+	status = "disabled";
+};
+
+&mt6375_chg {
+	status = "disabled";
+};
+
+&mt6375_gauge {
+	status = "disabled";
+};
+
+&fuel_gauge {
+	status = "disabled";
+};
+
+&charge_pump_bq25985 {
+	status = "disabled";
+};
+
+&charge_pump_sc858x {
+	status = "disabled";
+};
+
+
+/* Consolidacao local: fragmentos root/&label, todos disabled. */
+#include "mt6899-mipi-dphy.dtsi"
+#include "mt6899-scp-sensorhub.dtsi"
+#include "mt6899-pinmux.dtsi"
+#include "mt6899-touch-focaltech.dtsi"

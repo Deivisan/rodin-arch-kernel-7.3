@@ -1,0 +1,41 @@
+diff --git a/MAINTAINERS b/MAINTAINERS
+index f7bca6a29ba76a6598143dc3ce773f45c187280c..9e16a5bbc58774d02c5e1deeb6905f114f188b42 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30231,3 +30231,8 @@ MEDIATEK MT6899 CLOCK DRIVERS
+ M:	Deivinho (Muse) <author@example.invalid>
+ S:	Maintained
+ F:	drivers/clk/mediatek/clk-mt6899.c
++
++MEDIATEK MT6899 PINCTRL DRIVER
++M:	Deivinho (Muse) <author@example.invalid>
++S:	Maintained
++F:	drivers/pinctrl/mediatek/pinctrl-mt6899.c
+diff --git a/drivers/pinctrl/mediatek/pinctrl-mt6899.c b/drivers/pinctrl/mediatek/pinctrl-mt6899.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c7b68827fc2c3eea0131270b076a493151d557d
+--- /dev/null
++++ b/drivers/pinctrl/mediatek/pinctrl-mt6899.c
+@@ -0,0 +1,22 @@
++// SPDX-License-Identifier: GPL-2.0
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++static int pinctrl_mt6899_probe(struct platform_device *pdev)
++{
++	/* TODO: portar pinos/funcoes/EINT do vendor, sem copiar mt6878. */
++	return -ENODEV;
++}
++
++static const struct of_device_id pinctrl_mt6899_of_match[] = {
++	{ .compatible = "mediatek,mt6899-pinctrl" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, pinctrl_mt6899_of_match);
++static struct platform_driver pinctrl_mt6899_driver = {
++	.probe = pinctrl_mt6899_probe,
++	.driver = { .name = "pinctrl-mt6899", .of_match_table = pinctrl_mt6899_of_match },
++};
++module_platform_driver(pinctrl_mt6899_driver);
++MODULE_DESCRIPTION("MediaTek MT6899 pinctrl (RFC skeleton)");
++MODULE_LICENSE("GPL");

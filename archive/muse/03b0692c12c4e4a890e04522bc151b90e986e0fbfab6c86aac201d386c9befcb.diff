@@ -1,0 +1,31 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 7039474368c2c520ca06b4d5e85b435a3453a2dc..5cea5aff5b85e44a7c7210bfd660f0480f6594d7 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -1224,7 +1224,7 @@ smi_disp_common: smi-disp-comm@1e801000 {
+ 		compatible = "mediatek,mt6899-smi-common";
+ 		reg = <0x0 0x1e801000 0x0 0x1000>;
+ 		mediatek,common-id = <0>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 	smi_mdp_common: smi-mdp-comm@1e809000 {
+ 		compatible = "mediatek,mt6899-smi-common";
+@@ -1244,7 +1244,7 @@ smi_larb0: smi-larb0@1440c000 {
+ 		compatible = "mediatek,mt6899-smi-larb";
+ 		reg = <0x0 0x1440c000 0x0 0x1000>;
+ 		mediatek,larb-id = <0>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	smi_larb1: smi-larb1@1440d000 {
+@@ -1490,7 +1490,7 @@ disp_iommu: iommu@1e816000 {
+ 		reg = <0x0 0x1e816000 0x0 0x1000>;
+ 		interrupts = <0 672 4>;
+ 		#iommu-cells = <1>;
+-		status = "disabled";
++		status = "okay";
+ 	};
+ 
+ 	mdp_iommu: iommu@1e81b000 {

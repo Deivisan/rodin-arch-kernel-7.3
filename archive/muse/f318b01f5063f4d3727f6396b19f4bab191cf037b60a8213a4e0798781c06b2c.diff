@@ -1,0 +1,73 @@
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+index 649f3c8b3660dddc9960f2f8dfabf42508531893..fd00f11d3b0768a63df34f74e5f461a3d378a4d7 100644
+--- a/include/dt-bindings/clock/mt6899-clk.h
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -1,12 +1,67 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+-/* IDs medidos em consumidores UFS/USB/scpsys; lista parcial. */
++/*
++ * MT6899 topckgen clock IDs, in vendor top_muxes order.
++ * Anchors measured from consumers/vendor order: MFG_REF=23,
++ * MFGSC_REF=24, MFG_EB=25, UART=26, AUD_INTBUS=37, USB_TOP=39,
++ * USB_XHCI=40, AES_UFSFDE=45, U=46, U_MBIST=47, ADSP=52.
++ * IDs above 52 and the factor clocks below are not registered
++ * yet; they are kept so consumers do not renumber.
++ */
++#define CLK_TOP_AXI_SEL 0
++#define CLK_TOP_P_FAXI_SEL 1
++#define CLK_TOP_U_FAXI_SEL 2
++#define CLK_TOP_PEXTP_FAXI_SEL 3
++#define CLK_TOP_BUS_AXIMEM_SEL 4
++#define CLK_TOP_MEM_SUB_SEL 5
++#define CLK_TOP_P_FMEM_SUB_SEL 6
++#define CLK_TOP_U_FMEM_SUB_SEL 7
++#define CLK_TOP_PEXTP_FMEM_SUB_SEL 8
++#define CLK_TOP_EMI_N_SEL 9
++#define CLK_TOP_EMI_S_SEL 10
++#define CLK_TOP_EMI_SLICE_N_SEL 11
++#define CLK_TOP_EMI_SLICE_S_SEL 12
++#define CLK_TOP_AP2CONN_HOST_SEL 13
++#define CLK_TOP_ATB_SEL 14
++#define CLK_TOP_CIRQ_SEL 15
++#define CLK_TOP_EFUSE_SEL 16
++#define CLK_TOP_MCU_L3GIC_SEL 17
++#define CLK_TOP_MCU_INFRA_SEL 18
++#define CLK_TOP_MCU_ACP_SEL 19
++#define CLK_TOP_TL_SEL 20
++#define CLK_TOP_EMI_INTERFACE_546_SEL 21
++#define CLK_TOP_DSP_SEL 22
++#define CLK_TOP_MFG_REF_SEL 23
++#define CLK_TOP_MFGSC_REF_SEL 24
++#define CLK_TOP_MFG_EB_SEL 25
++#define CLK_TOP_UART_SEL 26
++#define CLK_TOP_SPI0_BCLK_SEL 27
++#define CLK_TOP_SPI1_BCLK_SEL 28
++#define CLK_TOP_SPI2_BCLK_SEL 29
++#define CLK_TOP_SPI3_BCLK_SEL 30
++#define CLK_TOP_SPI4_BCLK_SEL 31
++#define CLK_TOP_SPI5_BCLK_SEL 32
++#define CLK_TOP_SPI6_BCLK_SEL 33
++#define CLK_TOP_SPI7_BCLK_SEL 34
++#define CLK_TOP_MSDC30_1_SEL 35
++#define CLK_TOP_MSDC30_2_SEL 36
+ #define CLK_TOP_AUD_INTBUS_SEL 37
++#define CLK_TOP_DISP_PWM_SEL 38
+ #define CLK_TOP_USB_TOP_SEL 39
+ #define CLK_TOP_USB_XHCI_SEL 40
++#define CLK_TOP_MSDC30_1_HCLK_SEL 41
++#define CLK_TOP_I2C_SEL 42
++#define CLK_TOP_AUD_ENGEN1_SEL 43
++#define CLK_TOP_AUD_ENGEN2_SEL 44
+ #define CLK_TOP_AES_UFSFDE_SEL 45
+ #define CLK_TOP_U_SEL 46
+ #define CLK_TOP_U_MBIST_SEL 47
++#define CLK_TOP_PEXTP_MBIST_SEL 48
++#define CLK_TOP_AUD_1_SEL 49
++#define CLK_TOP_AUD_2_SEL 50
++#define CLK_TOP_AUDIO_H_SEL 51
+ #define CLK_TOP_ADSP_SEL 52
++
++/* Factor clocks: defined, not yet registered. */
+ #define CLK_TOP_MAINPLL_D4 115
+ #define CLK_TOP_MAINPLL_D4_D2 116
+ #define CLK_TOP_UNIVPLL_D5 137

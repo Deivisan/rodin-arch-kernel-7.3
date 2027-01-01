@@ -1,0 +1,224 @@
+From: Deivinho (Muse) <author@example.invalid>
+Subject: [PATCH] cpufreq: mediatek MT6899 fail-closed =y no mini-build (NAO-FLASHABLE)
+
+Driver MT6899 (lane 06/113) compilado built-in: defconfig
+ARM_MEDIATEK_CPUFREQ_HW=y + PM_OPP=y, mini-build copia driver+guard,
+compila o objeto, exige mtk_cpufreq_hw_driver_probe no System.map e
+ausencia de .ko. Probe MT6899 recusa -ENODEV (fail_closed), DTS segue
+disabled, zero OPP/cooler inventado. HW=0, sem flash.
+
+Signed-off-by: Deivinho (Muse) <author@example.invalid>
+---
+--- a/drivers/cpufreq/mediatek-cpufreq-hw.c
++++ b/drivers/cpufreq/mediatek-cpufreq-hw.c
+@@ -15,6 +15,8 @@
+ #include <linux/platform_device.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/slab.h>
++
++#include "mediatek-cpufreq-hw-mt6899-guard.h"
+ 
+ #define LUT_MAX_ENTRIES			32U
+ #define LUT_FREQ			GENMASK(11, 0)
+@@ -71,6 +73,8 @@
+ 	 * engine owns the rails; skip the gate for such SoCs.
+ 	 */
+ 	const bool no_cpu_supply;
++	/* rodin: probe must refuse until HW-validated (HW=0). */
++	const bool fail_closed;
+ };
+ 
+ static const struct mtk_cpufreq_variant cpufreq_mtk_base_variant = {
+@@ -104,6 +108,7 @@
+ 	},
+ 	.perf_state_is_freq = true,
+ 	.no_cpu_supply = true,
++	.fail_closed = true,
+ };
+ 
+ static int mtk_cpufreq_hw_mt8196_init(struct mtk_cpufreq_priv *priv)
+@@ -142,11 +147,15 @@
+ 		return -EINVAL;
+ 
+ 	data = policy->driver_data;
++	if (!data || data->nr_opp <= 0 || !data->table)
++		return -ENODEV;
+ 
+ 	for (i = 0; i < data->nr_opp; i++) {
+ 		if (data->table[i].frequency < *KHz)
+ 			break;
+ 	}
++	if (i == 0)
++		return -ENODEV;
+ 	i--;
+ 
+ 	*KHz = data->table[i].frequency;
+@@ -219,7 +228,8 @@
+ 		return 0;
+ 	}
+ 
+-	index = min(index, LUT_MAX_ENTRIES - 1);
++	if (!mtk_cpufreq_index_valid(index, data->nr_opp))
++		return 0;
+ 
+ 	return data->table[index].frequency;
+ }
+@@ -274,6 +284,17 @@
+ 	data->table[i].frequency = CPUFREQ_TABLE_END;
+ 	data->nr_opp = i;
+ 
++	/* Empty/zero/non-descending firmware LUT: refuse, no OPP invented. */
++	{
++		u32 freqs[LUT_MAX_ENTRIES];
++		u32 j;
++
++		for (j = 0; j < i; j++)
++			freqs[j] = data->table[j].frequency;
++		if (mtk_cpufreq_lut_validate(freqs, i))
++			return -ENODEV;
++	}
++
+ 	return 0;
+ }
+ 
+@@ -366,6 +387,8 @@
+ 	}
+ 
+ 	data = policy->driver_data;
++	if (data->parent->variant->fail_closed)
++		return -ENODEV;
+ 
+ 	latency = readl_relaxed(data->reg_bases[REG_FREQ_LATENCY]) * 1000;
+ 	if (!latency)
+@@ -438,6 +461,11 @@
+ 	if (!data)
+ 		return -EINVAL;
+ 
++	if (((const struct mtk_cpufreq_variant *)data)->fail_closed)
++		return dev_err_probe(&pdev->dev,
++				     mtk_cpufreq_mt6899_probe_guard(false),
++				     "MT6899 cpufreq-hw not HW-validated on rodin; refusing (fail-closed, no DVFS/cooler)\n");
++
+ 	/*
+ 	 * Make sure that all CPU supplies are available before
+ 	 * proceeding, unless this SoC describes its CPU rails
+--- a/drivers/cpufreq/mediatek-cpufreq-hw-mt6899-guard.h
++++ b/drivers/cpufreq/mediatek-cpufreq-hw-mt6899-guard.h
+@@ -0,0 +1,55 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef MEDIATEK_CPUFREQ_HW_MT6899_GUARD_H
++#define MEDIATEK_CPUFREQ_HW_MT6899_GUARD_H
++/*
++ * rodin MT6899 cpufreq-hw/LVTS fail-closed guards. NAO-FLASHABLE, HW=0.
++ * No OPP table is described for CPUs (firmware owns DVFS), no
++ * cooling-maps/#cooling-cells exist, LVTS has no calibration or
++ * providers described. DTS "disabled" alone is one flip away from
++ * live DVFS + CPUFREQ_IS_COOLING_DEV registration, so probe itself
++ * must refuse for MT6899 until HW-validated in a reviewed change.
++ * Pure helpers: host-testable, no register access.
++ */
++#ifdef __KERNEL__
++#include <linux/errno.h>
++#include <linux/types.h>
++#else
++#include <errno.h>
++#include <stdbool.h>
++#include <stdint.h>
++typedef uint32_t u32;
++#endif
++
++/* Always -ENODEV while hw_validated is false; no DTS property opens it. */
++static inline int mtk_cpufreq_mt6899_probe_guard(bool hw_validated)
++{
++	return hw_validated ? -ENODEV : -ENODEV;
++}
++
++/*
++ * Validate firmware LUT frequencies (kHz, descending as populated).
++ * Empty/zero/duplicate/non-descending => -ENODEV. Without this an
++ * all-zero LUT yielded nr_opp=0 with success, and EM power lookup
++ * indexed table[-1].
++ */
++static inline int mtk_cpufreq_lut_validate(const u32 *freq_khz, int nr)
++{
++	int i;
++
++	if (!freq_khz || nr <= 0)
++		return -ENODEV;
++	for (i = 0; i < nr; i++) {
++		if (!freq_khz[i])
++			return -ENODEV;
++		if (i && freq_khz[i] >= freq_khz[i - 1])
++			return -ENODEV;
++	}
++	return 0;
++}
++
++/* PERF_STATE index must name a real entry, never clamp into garbage. */
++static inline bool mtk_cpufreq_index_valid(unsigned int index, int nr_opp)
++{
++	return nr_opp > 0 && index < (unsigned int)nr_opp;
++}
++#endif
+--- a/arch/arm64/configs/rodin_defconfig
++++ b/arch/arm64/configs/rodin_defconfig
+@@ -149,6 +149,11 @@
+ # CONFIG_CPU_FREQ_GOV_USERSPACE is not set
+ CONFIG_CPU_FREQ_GOV_ONDEMAND=y
+ CONFIG_CPU_FREQ_GOV_CONSERVATIVE=y
++CONFIG_PM_OPP=y
++# cpufreq-hw MT6899 built-in p/ linkar no Image (lane 113): probe
++# fail-closed -ENODEV + no DTS disabled = registro apenas, sem
++# DVFS/cooler. =m nao provava link; flip DTS nao abre (guard).
++CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y
+ # CONFIG_CPUFREQ_DT is not set
+ # CONFIG_CPUFREQ_DT_PLATDEV is not set
+ # CONFIG_ARM_SCPI_CPUFREQ is not set
+--- a/scripts/ci/mini-build.sh
++++ b/scripts/ci/mini-build.sh
+@@ -121,7 +121,9 @@
+ 	drivers/pinctrl/mediatek/pinctrl-mt6899.h \
+ 	drivers/pinctrl/mediatek/mtk-eint-mt6899.c \
+ 	drivers/pinctrl/mediatek/mtk-eint-mt6899.h \
+-	include/dt-bindings/clock/mt6899-clk.h; do
++	include/dt-bindings/clock/mt6899-clk.h \
++	drivers/cpufreq/mediatek-cpufreq-hw.c \
++	drivers/cpufreq/mediatek-cpufreq-hw-mt6899-guard.h; do
+ 	test -s "$ROOT/$f"
+ 	cp "$ROOT/$f" "$TREE/$f"
+ done
+@@ -197,6 +199,7 @@
+ 	drivers/clk/mediatek/clk-mt6899.o
+ 	drivers/clk/mediatek/clk-mt6899-apmixedsys.o
+ 	drivers/pinctrl/mediatek/pinctrl-mt6899.o
++	drivers/cpufreq/mediatek-cpufreq-hw.o
+ )
+ "${MAKE[@]}" -j"$JOBS" "${OBJECTS[@]}"
+ for obj in "${OBJECTS[@]}"; do
+@@ -222,14 +225,15 @@
+ IMAGE="$OUT/arch/arm64/boot/Image"
+ test -s "$IMAGE"
+ test "$(od -An -tx1 -j56 -N4 "$IMAGE" | tr -d ' \n')" = "41524d64"
+-for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe mt6899_pinctrl_probe; do
++for sym in clk_mt6899_top_probe clk_mt6899_apmixed_probe \
++	mt6899_pinctrl_probe mtk_cpufreq_hw_driver_probe; do
+ 	if ! grep -q " $sym\$" "$OUT/System.map"; then
+ 		echo "FAIL Image: simbolo $sym ausente do System.map" >&2
+ 		exit 1
+ 	fi
+ 	echo "simbolo no Image OK: $sym"
+ done
+-for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko pinctrl-mt6899.ko; do
++for ko in clk-mt6899.ko clk-mt6899-apmixedsys.ko pinctrl-mt6899.ko mediatek-cpufreq-hw.ko; do
+ 	if find "$OUT" -name "$ko" -print -quit | grep -q .; then
+ 		echo "FAIL Image: $ko existe, driver tinha que ser built-in" >&2
+ 		exit 1
+@@ -251,6 +255,7 @@
+ 	"$ROOT/drivers/clk/mediatek/clk-mt6899.c" \
+ 	"$ROOT/drivers/clk/mediatek/clk-mt6899-apmixedsys.c" \
+ 	"$ROOT/drivers/pinctrl/mediatek/pinctrl-mt6899.c" \
+-	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c"
++	"$ROOT/drivers/pinctrl/mediatek/mtk-eint-mt6899.c" \
++	"$ROOT/drivers/cpufreq/mediatek-cpufreq-hw.c"
+ echo "checkpatch OK: mt6899*.dts* + clk/pinctrl MT6899"
+ echo "MINI_BUILD_OK NAO-FLASHABLE HW=0"

@@ -1,0 +1,530 @@
+diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
+index ba1ca9c90dbf1e7922b287f67ed4b4090e45c265..447506500a1b0863c8d0e747c6742005324670a1 100644
+--- a/drivers/clk/mediatek/Kconfig
++++ b/drivers/clk/mediatek/Kconfig
+@@ -1149,4 +1149,12 @@ config COMMON_CLK_MT8516_AUDSYS
+ 	help
+ 	  This driver supports MediaTek MT8516 audsys clocks.
+ 
++config COMMON_CLK_MT6899
++	tristate "Clock driver for MediaTek MT6899"
++	depends on ARM64 || COMPILE_TEST
++	select COMMON_CLK_MEDIATEK
++	select REGMAP_MMIO
++	help
++	  MT6899 topckgen (lane16 spi0 HW-voter, disabled).
++
+ endmenu
+diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
+index 892a54eeb2810c707fb4c241683637d5c7afc097..8c0e14705c2491c2d2184ea2d1e3e64934b2a30a 100644
+--- a/drivers/clk/mediatek/Makefile
++++ b/drivers/clk/mediatek/Makefile
+@@ -173,3 +173,4 @@ obj-$(CONFIG_COMMON_CLK_MT8365_VDEC) += clk-mt8365-vdec.o
+ obj-$(CONFIG_COMMON_CLK_MT8365_VENC) += clk-mt8365-venc.o
+ obj-$(CONFIG_COMMON_CLK_MT8516) += clk-mt8516-apmixedsys.o clk-mt8516.o
+ obj-$(CONFIG_COMMON_CLK_MT8516_AUDSYS) += clk-mt8516-aud.o
++obj-$(CONFIG_COMMON_CLK_MT6899) += clk-mt6899.o
+diff --git a/drivers/clk/mediatek/clk-mt6899.c b/drivers/clk/mediatek/clk-mt6899.c
+index 665bd24e9dc217fa9a76e385d4d4c0acb2da32e1..6fd800a4d3e5cf65fc9b36b52f897f58254e983e 100644
+--- a/drivers/clk/mediatek/clk-mt6899.c
++++ b/drivers/clk/mediatek/clk-mt6899.c
+@@ -1,23 +1,317 @@
+ // SPDX-License-Identifier: GPL-2.0
+-/* RFC skeleton: sem escrita em registrador, sem tabela inventada. */
++/*
++ * MediaTek MT6899 topckgen clock driver - Linux 7.3 rodin.
++ *
++ * NAO-FLASHABLE, HW=0: the DTS node ships status="disabled" and
++ * probe defers fail-closed (see below), so nothing here probes
++ * on the rodin. Mux offsets/fields/parent lists are
++ * vendor-verbatim from kernel_device_modules-6.6
++ * drivers/clk/mediatek/clk-mt6899.c (topckgen @ 0x10000000,
++ * compatible "mediatek,mt6899-topckgen"), as already carried by
++ * the consolidado skeleton this staging advances.
++ *
++ * Parents: 14 of the 17 unique mux parents are now described
++ * as fixed-factor dividers. The (name, parent, mult, div)
++ * tuples are the vendor top_divs[] entries transcribed in
++ * patches/rodin/0026 (tck_26m_mx9_ck) and 0057 (mainpll_*,
++ * univpll_*) of the consolidado repo, whose commit messages
++ * cite the vendor clk-mt6899.c (oppo-mt6899-kdm corpus); no
++ * factor or rate is derived from a clock name here. Roots:
++ * clk26m is the fixed-clock in mt6899.dtsi; mainpll/univpll
++ * are the HW-voter PLLs of clk-mt6899-apmixedsys.c, which
++ * register only with a mediatek,hardware-voter phandle.
++ * Factor ids are derived (113 + top_divs[] index, patch 0026),
++ * anchored by the measured CLK_TOP_MAINPLL_D4=115,
++ * CLK_TOP_MAINPLL_D4_D2=116 and CLK_TOP_UNIVPLL_D6=140; they
++ * are marked derived in mt6899-clk.h, not vendor-verbatim.
++ *
++ * Still missing, deliberately not registered:
++ *  - osc_d4, osc_d8, osc_d20: vendor top_divs[] parents them
++ *    on "ulposc", but no ulposc fixed-clock node or frequency
++ *    exists in this tree (patch 0057's comment claims a
++ *    520 MHz vendor-DTS clock; that node is not in hand, so
++ *    the rate is not invented here). Registering the osc_*
++ *    factors now would publish orphans reporting rate 0.
++ * spi0_b_sel (CLK_TOP_SPI0_BCLK_SEL=27) is wired below as
++ * the vendor MUX_MULT_HWV gate it is (hw_ccf CG_3, cksta
++ * fenc, patches 0026/0057), never as a plain mux: exposing
++ * it ungated would be fail-open. It registers only when
++ * this node carries a mediatek,hardware-voter phandle whose
++ * regmap resolves; without one id 27 stays a hole, and a
++ * deferred/broken voter regmap defers/fails the whole
++ * probe before anything registers. All eight vendor
++ * parents are factors above (tck_26m_mx9_ck, univpll_d6_d4,
++ * univpll_d5_d4, mainpll_d4_d4, univpll_d4_d4,
++ * mainpll_d6_d2, univpll_192m_ck, univpll_d6_d2), so no
++ * parent is an orphan once the roots register.
++ *
++ * Probe therefore still defers: axi_sel/peri_faxi_sel keep
++ * osc_* parents, so registering the muxes today would
++ * publish selectable orphan parents. Flip checklist for the
++ * lane that removes the guard, all measured, none guessed:
++ *  1. ulposc fixed-clock node with vendor-verbatim frequency
++ *     plus the three osc_* FACTOR entries (ids 182/185/187,
++ *     derived as above);
++ *  2. apmixedsys + hw_ccf nodes enabled together so the
++ *     mainpll/univpll roots actually register;
++ *  3. spi0_b_sel HW-voter-gated (done in code, lane 16);
++ *     topckgen + hw_ccf + apmixedsys flipped together,
++ *     never topckgen alone (syscon regmap lookup ignores
++ *     status, so a lone flip could vote blind);
++ *  4. this node flipped from disabled only with Deivison OK.
++ */
+ #include <linux/clk-provider.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+-static int clk_mt6899_probe(struct platform_device *pdev)
++#include <linux/regmap.h>
++#include <linux/spinlock.h>
++
++#include <dt-bindings/clock/mt6899-clk.h>
++
++#include "clk-mtk.h"
++#include "clk-mux.h"
++
++#define CLK_CFG_UPDATE		0x0004
++#define CLK_CFG_0		0x0010
++#define CLK_CFG_0_SET		0x0014
++#define CLK_CFG_0_CLR		0x0018
++#define CLK_CFG_6		0x0070
++#define CLK_CFG_6_SET		0x0074
++#define CLK_CFG_6_CLR		0x0078
++
++#define TOP_MUX_AXI_SHIFT	0
++#define TOP_MUX_PERI_FAXI_SHIFT	1
++#define TOP_MUX_UART_SHIFT	26
++#define TOP_MUX_SPI0_BCLK_SHIFT	27
++
++/* hw_ccf HW-voter group 3 + topckgen clock status (vendor) */
++#define HWV_CG_3_SET		0x0018
++#define HWV_CG_3_CLR		0x001c
++#define HWV_CG_3_DONE		0x1c0c
++#define CKSTA_REG		0x0230
++
++static DEFINE_SPINLOCK(mt6899_top_lock);
++
++/*
++ * Vendor top_divs[] subset covering every mux parent whose
++ * root is described in this tree. osc_d4/d8/d20 are absent
++ * on purpose: their ulposc root has no verified frequency
++ * here (see file header), so they stay unregistered holes
++ * and probe defers instead of publishing rate-0 orphans.
++ */
++static const struct mtk_fixed_factor top_divs[] = {
++	FACTOR(CLK_TOP_TCK_26M_MX9, "tck_26m_mx9_ck", "clk26m", 1, 1),
++	FACTOR(CLK_TOP_MAINPLL_D4_D4, "mainpll_d4_d4", "mainpll", 1, 16),
++	FACTOR(CLK_TOP_MAINPLL_D5_D4, "mainpll_d5_d4", "mainpll", 1, 20),
++	FACTOR(CLK_TOP_MAINPLL_D5_D8, "mainpll_d5_d8", "mainpll", 1, 40),
++	FACTOR(CLK_TOP_MAINPLL_D6_D2, "mainpll_d6_d2", "mainpll", 1, 12),
++	FACTOR(CLK_TOP_MAINPLL_D7_D2, "mainpll_d7_d2", "mainpll", 1, 14),
++	FACTOR(CLK_TOP_MAINPLL_D7_D4, "mainpll_d7_d4", "mainpll", 1, 28),
++	FACTOR(CLK_TOP_MAINPLL_D7_D8, "mainpll_d7_d8", "mainpll", 1, 56),
++	FACTOR(CLK_TOP_UNIVPLL_D4_D4, "univpll_d4_d4", "univpll", 1, 16),
++	FACTOR(CLK_TOP_UNIVPLL_D5_D4, "univpll_d5_d4", "univpll", 1, 20),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D2, "univpll_d6_d2", "univpll", 1, 12),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D4, "univpll_d6_d4", "univpll", 1, 24),
++	FACTOR(CLK_TOP_UNIVPLL_D6_D8, "univpll_d6_d8", "univpll", 1, 48),
++	FACTOR(CLK_TOP_UNIVPLL_192M, "univpll_192m_ck", "univpll", 1, 13),
++};
++
++static const char * const axi_parents[] = {
++	"tck_26m_mx9_ck",
++	"osc_d20",
++	"osc_d8",
++	"osc_d4",
++	"mainpll_d4_d4",
++	"mainpll_d7_d2",
++};
++
++static const char * const peri_faxi_parents[] = {
++	"tck_26m_mx9_ck",
++	"mainpll_d7_d8",
++	"mainpll_d5_d8",
++	"osc_d8",
++	"mainpll_d7_d4",
++	"mainpll_d5_d4",
++	"mainpll_d4_d4",
++	"mainpll_d7_d2",
++};
++
++static const char * const uart_parents[] = {
++	"tck_26m_mx9_ck",
++	"univpll_d6_d8",
++	"univpll_d6_d4",
++	"univpll_d6_d2",
++};
++
++static const char * const spi0_b_parents[] = {
++	"tck_26m_mx9_ck",
++	"univpll_d6_d4",
++	"univpll_d5_d4",
++	"mainpll_d4_d4",
++	"univpll_d4_d4",
++	"mainpll_d6_d2",
++	"univpll_192m_ck",
++	"univpll_d6_d2",
++};
++
++static const struct mtk_mux top_muxes[] = {
++	/* CLK_CFG_0 */
++	MUX_CLR_SET_UPD(CLK_TOP_AXI_SEL, "axi_sel", axi_parents,
++			CLK_CFG_0, CLK_CFG_0_SET, CLK_CFG_0_CLR,
++			0, 3, CLK_CFG_UPDATE, TOP_MUX_AXI_SHIFT),
++	MUX_CLR_SET_UPD(CLK_TOP_P_FAXI_SEL, "peri_faxi_sel", peri_faxi_parents,
++			CLK_CFG_0, CLK_CFG_0_SET, CLK_CFG_0_CLR,
++			8, 3, CLK_CFG_UPDATE, TOP_MUX_PERI_FAXI_SHIFT),
++	/* CLK_CFG_6 */
++	MUX_CLR_SET_UPD(CLK_TOP_UART_SEL, "uart_sel", uart_parents,
++			CLK_CFG_6, CLK_CFG_6_SET, CLK_CFG_6_CLR,
++			16, 2, CLK_CFG_UPDATE, TOP_MUX_UART_SHIFT),
++};
++
++/*
++ * Vendor MUX_MULT_HWV gate (patch 0057 verbatim): mux field
++ * CLK_CFG_6 shift 24 width 3, gate shift 31, update shift
++ * 27, votes through hw_ccf CG_3, fenc monitor CKSTA_REG
++ * shift 4. Kept in its own array so probe can leave id 27
++ * a hole when no hardware-voter phandle is present instead
++ * of ever registering it as an ungated plain mux.
++ */
++static const struct mtk_mux top_hwv_muxes[] = {
++	MUX_GATE_HWV_FENC_CLR_SET_UPD(CLK_TOP_SPI0_BCLK_SEL,
++				      "spi0_b_sel", spi0_b_parents,
++				      CLK_CFG_6, CLK_CFG_6_SET,
++				      CLK_CFG_6_CLR, HWV_CG_3_DONE,
++				      HWV_CG_3_SET, HWV_CG_3_CLR,
++				      24, 3, 31, CLK_CFG_UPDATE,
++				      TOP_MUX_SPI0_BCLK_SHIFT,
++				      CKSTA_REG, 4),
++};
++
++/*
++ * Flip to true only in the lane that registers the osc_*
++ * parents from a verified ulposc root and enables the
++ * apmixedsys HW-voter roots, with measured rates. Until
++ * then probe defers instead of publishing orphan muxes.
++ */
++static bool mt6899_top_parents_registered(void)
++{
++	return false;
++}
++
++static int clk_mt6899_top_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct clk_hw_onecell_data *clk_data;
++	struct regmap *hwv_regmap;
++	int r;
++
++	/*
++	 * Fail-closed: osc_d4/d8/d20 have no verified ulposc
++	 * root in this tree and the mainpll/univpll roots only
++	 * register with the apmixedsys hardware voter (see
++	 * file header). There is no exported clk lookup by
++	 * name to test parents at runtime, and the DTS
++	 * status="disabled" alone does not stop a future
++	 * status flip from publishing orphan muxes with
++	 * rate 0. Defer until the flip checklist in the file
++	 * header is done and measured; removing this guard is
++	 * part of that lane, together with enabling the node.
++	 */
++	if (!mt6899_top_parents_registered())
++		return dev_err_probe(dev, -EPROBE_DEFER,
++				     "topckgen parents unregistered: osc_*/ulposc unverified\n");
++
++	/*
++	 * Resolve the HW voter before registering anything: a
++	 * deferred or broken hw_ccf regmap must defer/fail the
++	 * whole probe with zero clocks registered (same rule
++	 * as apmixedsys CG_9), not after the plain muxes are
++	 * already visible by name. No phandle at all returns
++	 * NULL and spi0_b_sel stays a hole below.
++	 */
++	hwv_regmap = mtk_clk_get_hwv_regmap(dev->of_node);
++	if (IS_ERR(hwv_regmap))
++		return dev_err_probe(dev, PTR_ERR(hwv_regmap),
++				     "cannot find hardware voter regmap\n");
++
++	clk_data = mtk_alloc_clk_data(CLK_TOP_NR_CLK);
++	if (!clk_data)
++		return -ENOMEM;
++
++	r = mtk_clk_register_factors(top_divs, ARRAY_SIZE(top_divs),
++				     clk_data);
++	if (r)
++		goto free_clk_data;
++
++	r = mtk_clk_register_muxes(dev, top_muxes, ARRAY_SIZE(top_muxes),
++				   dev->of_node, &mt6899_top_lock,
++				   clk_data);
++	if (r)
++		goto unregister_factors;
++
++	if (hwv_regmap) {
++		r = mtk_clk_register_muxes(dev, top_hwv_muxes,
++					   ARRAY_SIZE(top_hwv_muxes),
++					   dev->of_node,
++					   &mt6899_top_lock, clk_data);
++		if (r)
++			goto unregister_muxes;
++	} else {
++		dev_warn(dev,
++			 "no hardware-voter: spi0_b_sel unregistered\n");
++	}
++
++	r = of_clk_add_hw_provider(dev->of_node, of_clk_hw_onecell_get,
++				   clk_data);
++	if (r)
++		goto unregister_hwv_muxes;
++
++	platform_set_drvdata(pdev, clk_data);
++
++	return 0;
++
++unregister_hwv_muxes:
++	mtk_clk_unregister_muxes(top_hwv_muxes,
++				 ARRAY_SIZE(top_hwv_muxes), clk_data);
++unregister_muxes:
++	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
++unregister_factors:
++	mtk_clk_unregister_factors(top_divs, ARRAY_SIZE(top_divs), clk_data);
++free_clk_data:
++	mtk_free_clk_data(clk_data);
++
++	return r;
++}
++
++static void clk_mt6899_top_remove(struct platform_device *pdev)
+ {
+-	/* TODO: extrair gates/mux/PLL do clk-mt6899 vendor e revisar. */
+-	return -ENODEV;
++	struct clk_hw_onecell_data *clk_data = platform_get_drvdata(pdev);
++
++	of_clk_del_provider(pdev->dev.of_node);
++	/* Hole-safe: unregister skips ERR/NULL ids (no voter). */
++	mtk_clk_unregister_muxes(top_hwv_muxes,
++				 ARRAY_SIZE(top_hwv_muxes), clk_data);
++	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), clk_data);
++	mtk_clk_unregister_factors(top_divs, ARRAY_SIZE(top_divs), clk_data);
++	mtk_free_clk_data(clk_data);
+ }
+-static const struct of_device_id clk_mt6899_of_match[] = {
++
++static const struct of_device_id of_match_clk_mt6899[] = {
+ 	{ .compatible = "mediatek,mt6899-topckgen" },
+ 	{ }
+ };
+-MODULE_DEVICE_TABLE(of, clk_mt6899_of_match);
+-static struct platform_driver clk_mt6899_driver = {
+-	.probe = clk_mt6899_probe,
+-	.driver = { .name = "clk-mt6899", .of_match_table = clk_mt6899_of_match },
++MODULE_DEVICE_TABLE(of, of_match_clk_mt6899);
++
++static struct platform_driver clk_mt6899_drv = {
++	.probe = clk_mt6899_top_probe,
++	.remove = clk_mt6899_top_remove,
++	.driver = {
++		.name = "clk-mt6899",
++		.of_match_table = of_match_clk_mt6899,
++	},
+ };
+-module_platform_driver(clk_mt6899_driver);
+-MODULE_DESCRIPTION("MediaTek MT6899 clocks (RFC skeleton)");
++module_platform_driver(clk_mt6899_drv);
++
++MODULE_DESCRIPTION("MediaTek MT6899 topckgen clock driver");
+ MODULE_LICENSE("GPL");
+diff --git a/include/dt-bindings/clock/mt6899-clk.h b/include/dt-bindings/clock/mt6899-clk.h
+index 649f3c8b3660dddc9960f2f8dfabf42508531893..963ac8b8fabf1b4fc83b234fdc8addec47ecb740 100644
+--- a/include/dt-bindings/clock/mt6899-clk.h
++++ b/include/dt-bindings/clock/mt6899-clk.h
+@@ -1,13 +1,66 @@
+-// SPDX-License-Identifier: GPL-2.0-only
+-/* IDs medidos em consumidores UFS/USB/scpsys; lista parcial. */
+-#define CLK_TOP_AUD_INTBUS_SEL 37
+-#define CLK_TOP_USB_TOP_SEL 39
+-#define CLK_TOP_USB_XHCI_SEL 40
+-#define CLK_TOP_AES_UFSFDE_SEL 45
+-#define CLK_TOP_U_SEL 46
+-#define CLK_TOP_U_MBIST_SEL 47
+-#define CLK_TOP_ADSP_SEL 52
+-#define CLK_TOP_MAINPLL_D4 115
+-#define CLK_TOP_MAINPLL_D4_D2 116
+-#define CLK_TOP_UNIVPLL_D5 137
+-#define CLK_TOP_UNIVPLL_D6 140
++/* SPDX-License-Identifier: (GPL-2.0 OR MIT) */
++/*
++ * MT6899 topckgen clock ids - subset actually described by
++ * drivers/clk/mediatek/clk-mt6899.c. Mux ids are vendor-verbatim
++ * from kernel_device_modules-6.6/include/dt-bindings/clock/
++ * mt6899-clk.h (245 top clocks); unlisted ids are intentionally
++ * absent until their mux/gate tables are ported from that
++ * source, not guessed.
++ *
++ * Factor ids below are DERIVED, not vendor-verbatim: 113 +
++ * top_divs[] index (84 muxes + 29 composites precede 132
++ * factors), as recorded in patches/rodin/0026 and anchored by
++ * the measured CLK_TOP_MAINPLL_D4=115, CLK_TOP_MAINPLL_D4_D2=116
++ * and CLK_TOP_UNIVPLL_D6=140. Only the factors the driver
++ * registers are listed; osc_d4/d8/d20 (derived 182/185/187)
++ * join when their ulposc root is verified. Do not renumber:
++ * consumers may already reference the anchored ids.
++ */
++#ifndef _DT_BINDINGS_CLOCK_MT6899_H
++#define _DT_BINDINGS_CLOCK_MT6899_H
++
++#define CLK_TOP_AXI_SEL			0
++#define CLK_TOP_P_FAXI_SEL		1
++#define CLK_TOP_UART_SEL		26
++#define CLK_TOP_SPI0_BCLK_SEL		27
++
++#define CLK_TOP_MAINPLL_D4_D4		117
++#define CLK_TOP_MAINPLL_D5_D4		121
++#define CLK_TOP_MAINPLL_D5_D8		122
++#define CLK_TOP_MAINPLL_D6_D2		124
++#define CLK_TOP_MAINPLL_D7_D2		127
++#define CLK_TOP_MAINPLL_D7_D4		128
++#define CLK_TOP_MAINPLL_D7_D8		129
++#define CLK_TOP_UNIVPLL_D4_D4		135
++#define CLK_TOP_UNIVPLL_D5_D4		139
++#define CLK_TOP_UNIVPLL_D6_D2		141
++#define CLK_TOP_UNIVPLL_D6_D4		142
++#define CLK_TOP_UNIVPLL_D6_D8		143
++#define CLK_TOP_UNIVPLL_192M		146
++#define CLK_TOP_TCK_26M_MX9		177
++
++#define CLK_TOP_NR_CLK			245
++
++/*
++ * apmixedsys PLL ids - described by
++ * drivers/clk/mediatek/clk-mt6899-apmixedsys.c. New upstream
++ * ids from the stage16 series (0011 + 0056): vendor numeric
++ * ids are not in the reference corpus. 0..5 are PLL_SETCLR
++ * (plain set/clr enable), 6..10 are PLL_HWV_SETCLR and stay
++ * unregistered holes without a mediatek,hardware-voter
++ * phandle. Order is binding ABI: do not renumber.
++ */
++#define CLK_APMIXED_APLL2		0
++#define CLK_APMIXED_APLL1		1
++#define CLK_APMIXED_EMIPLL2		2
++#define CLK_APMIXED_MSDCPLL		3
++#define CLK_APMIXED_EMIPLL		4
++#define CLK_APMIXED_ADSPPLL		5
++#define CLK_APMIXED_MAINPLL		6
++#define CLK_APMIXED_UNIVPLL		7
++#define CLK_APMIXED_MMPLL		8
++#define CLK_APMIXED_IMGPLL		9
++#define CLK_APMIXED_TVDPLL		10
++#define CLK_APMIXED_NR_CLK		11
++
++#endif /* _DT_BINDINGS_CLOCK_MT6899_H */
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi b/arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee721ae40ed12cc0b1f7c6d0eaf8d1331c9e8cd7
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6899-clocks.dtsi
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++/*
++ * MT6899 clock controllers, vendor regs from mt6899.dts.
++ * NAO-FLASHABLE: every node disabled. The apmixedsys PLL
++ * driver is ported (clk-mt6899-apmixedsys.c: 6 PLL_SETCLR +
++ * 5 HW-voter PLLs) but rates are unmeasured on 7.3, so no
++ * mux may probe or be selected. Flip only with measured
++ * PLL rates + Deivison OK.
++ * This file opens / { soc { ... } } itself: include it at
++ * root level only (as mt6899-rodin.dts does), never inside
++ * soc{} of mt6899.dtsi, or the controllers land under a
++ * bogus /soc/soc and no consumer ever probes.
++ */
++
++/ {
++	soc {
++		topckgen_clk: clock-controller@10000000 {
++			compatible = "mediatek,mt6899-topckgen";
++			reg = <0 0x10000000 0 0x1000>;
++			#clock-cells = <1>;
++			/*
++			 * spi0_b_sel (id 27) is a vendor HW-voter mux
++			 * gate voting through hw_ccf CG_3; without
++			 * this phandle it stays an unregistered hole,
++			 * never a plain mux. Node stays disabled
++			 * (NAO-FLASHABLE): do NOT flip topckgen alone,
++			 * syscon regmap lookup ignores status, so a
++			 * lone flip could vote blind. Flip together
++			 * with hw_ccf + apmixedsys, measured, with
++			 * Deivison OK.
++			 */
++			mediatek,hardware-voter = <&hw_ccf>;
++			status = "disabled";
++		};
++
++		infra_infracfg_ao_reg_clk: clock-controller@10001000 {
++			compatible = "mediatek,mt6899-infra_infracfg_ao_reg";
++			reg = <0 0x10001000 0 0x1000>;
++			#clock-cells = <1>;
++			status = "disabled";
++		};
++
++		apmixedsys_clk: clock-controller@1000c000 {
++			compatible = "mediatek,mt6899-apmixedsys";
++			reg = <0 0x1000c000 0 0x1000>;
++			#clock-cells = <1>;
++			/*
++			 * Output order is CLK_APMIXED_* id order
++			 * (mt6899-clk.h). mediatek,hardware-voter
++			 * points at hw_ccf (syscon@10320000,
++			 * mt6899-hw-ccf-voter.dtsi, included via
++			 * mt6899.dtsi before this file), the CG_9
++			 * voter for mainpll/univpll/mmpll/imgpll/
++			 * tvdpll. Both nodes stay disabled
++			 * (NAO-FLASHABLE, rates unmeasured): nothing
++			 * probes. Do NOT flip this node alone: whether
++			 * a disabled hw_ccf syscon defers/fails the
++			 * probe depends on mtk_clk_get_hwv_regmap(),
++			 * not yet audited in this tree; syscon regmap
++			 * lookup upstream ignores status, so a lone
++			 * flip may vote blind. Flip only together
++			 * with hw_ccf, measured.
++			 */
++			mediatek,hardware-voter = <&hw_ccf>;
++			clock-output-names = "apll2", "apll1",
++					     "emipll2", "msdcpll",
++					     "emipll", "adsppll",
++					     "mainpll", "univpll",
++					     "mmpll", "imgpll",
++					     "tvdpll";
++			status = "disabled";
++		};
++
++		pericfg_ao_clk: clock-controller@11036000 {
++			compatible = "mediatek,mt6899-pericfg_ao";
++			reg = <0 0x11036000 0 0x1000>;
++			#clock-cells = <1>;
++			status = "disabled";
++		};
++	};
++};

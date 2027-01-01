@@ -1,0 +1,78 @@
+diff --git a/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..95ecadb332520238272930e4236367106bbd51a5
+--- /dev/null
++++ b/Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
+@@ -0,0 +1,58 @@
++# SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/spmi/mediatek,mt6899-spmi.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6899 SPMI Controller
++
++maintainers:
++  - Deivinho (Muse) <author@example.invalid>
++
++description: |
++  Flat SPMI controller on MT6899 (rodin). PMIC children sit directly
++  under this node. Known limitations: no RCS interrupt domain is
++  registered (spmi_ver = 0), so SPMI PMIC interrupts do not arrive;
++  only the pmif/spmimst masters are mapped, pmif-m2/pmif-p are ignored
++  until the PMIC-to-master map is measured on hardware.
++
++properties:
++  compatible:
++    const: mediatek,mt6899-spmi
++
++  reg:
++    minItems: 2
++    maxItems: 6
++
++  reg-names:
++    minItems: 2
++    maxItems: 6
++
++  clocks:
++    maxItems: 3
++
++  clock-names:
++    maxItems: 3
++
++  interrupts:
++    maxItems: 2
++
++  interrupt-names:
++    items:
++      - const: rcs_irq
++      - const: rcs_irq_m2
++
++  '#address-cells':
++    const: 1
++
++  '#size-cells':
++    const: 0
++
++required:
++  - compatible
++  - reg
++  - reg-names
++  - '#address-cells'
++  - '#size-cells'
++
++additionalProperties: true
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 782389bd5cd3d9e0117ebdfae707e1f61cb3e772..596888293fcde65a2fa07d1f09533a55e7fe8197 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -30220,3 +30220,9 @@ S:	Buried alive in reporters
+ T:	git git://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
+ F:	*
+ F:	*/
++
++MEDIATEK MT6899 SPMI DRIVER
++M:	Deivinho (Muse) <author@example.invalid>
++S:	Maintained
++F:	Documentation/devicetree/bindings/spmi/mediatek,mt6899-spmi.yaml
++F:	drivers/spmi/spmi-mtk-pmif.c

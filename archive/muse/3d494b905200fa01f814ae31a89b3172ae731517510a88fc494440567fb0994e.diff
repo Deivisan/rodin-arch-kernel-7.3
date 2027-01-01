@@ -1,0 +1,23 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+index 47664937a3cc6f0c1dcafe854bcb5a7e5153e2a5..e122d07e08c52486f208001302da094c2622a802 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6899-rodin.dts
+@@ -697,6 +697,18 @@ ufsphy: ufs-phy@112a0000 {
+ 	 * (so os 3 principais abaixo) e 35 LARBs (todos).
+ 	 * Clocks/power-domains/smi-supply/larb ports omitidos:
+ 	 * providers upstream nao existem; sem driver data.
++	 *
++	 * Enable plan (HH22 audit, keep disabled until all):
++	 * 1. Raise MTK_LARB_NR_MAX past 38 or remap larb ids
++	 *    (35 larbs, ids to 38; direct 6/10/24/31).
++	 * 2. GEN3 smi-common probe path + GALS/bwl/p2_ostdl,
++	 *    clocks, power-domains and smi-supply hierarchy
++	 *    (26 commons, ids 0-14/19-29, id2 is mt6991).
++	 * 3. Register mt6899 plat data (iommu disp/mdp/apu,
++	 *    banks_num still 0) and larb/common data; only
++	 *    then add clocks/power-domains/iommus consumers.
++	 * 4. Enable order: smi-common -> larb -> iommu ->
++	 *    one consumer (disp) with LK framebuffer fallback.
+ 	 */
+ 	smi_disp_common: smi-disp-comm@1e801000 {
+ 		compatible = "mediatek,mt6899-smi-common";

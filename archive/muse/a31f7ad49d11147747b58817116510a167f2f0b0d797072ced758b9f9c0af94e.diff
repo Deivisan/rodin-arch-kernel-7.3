@@ -1,0 +1,25 @@
+diff --git a/arch/arm64/configs/rodin_73_defconfig b/arch/arm64/configs/rodin_73_defconfig
+index 8762027432b067891425126a8384e7d6cb67767f..36017231b69de65de9f74c07d438bc79799653ec 100644
+--- a/arch/arm64/configs/rodin_73_defconfig
++++ b/arch/arm64/configs/rodin_73_defconfig
+@@ -297,3 +297,20 @@ CONFIG_PSTORE_COMPRESS=y
+ CONFIG_PSTORE_CONSOLE=y
+ CONFIG_PSTORE_PMSG=y
+ CONFIG_PSTORE_RAM=y
++
++# --- Stage16 bloco2: cgroup v2 controllers (II68-AR, fila II177-EW) ---
++# systemd sobe sem eles, mas MemoryMax/CPUQuota/IOWeight/TasksMax,
++# systemd-oomd (PSI) e device control v2 (CGROUP_BPF) ficam inertes.
++# Config de userspace: nenhum no DTS muda, nenhum okay novo.
++CONFIG_MEMCG=y
++CONFIG_CGROUP_PIDS=y
++CONFIG_CGROUP_SCHED=y
++CONFIG_CPUSETS=y
++CONFIG_BLK_CGROUP=y
++CONFIG_CGROUP_FREEZER=y
++CONFIG_PSI=y
++CONFIG_TMPFS_POSIX_ACL=y
++CONFIG_TMPFS_XATTR=y
++CONFIG_AUTOFS_FS=y
++CONFIG_CGROUP_BPF=y
++CONFIG_BPF_JIT=y
